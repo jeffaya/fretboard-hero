@@ -26,7 +26,6 @@
       $('#routineConfetti').append(piece);
     }
     function current(){return guides[state.index]}
-    function isFlowExercise(){return engine.profile.family==='guitar'&&['penta','triads'].includes(exercises[state.index]?.id)}
     function currentSection(){return exercises[state.index]?.sections?.[current()?.section||0]}
     function targetPitches(){
       const guide=current(),column=exercises[state.index]?.columns[guide?.index];
@@ -38,6 +37,7 @@
     function draw(animate=false){
       if(!exercises.length||state.index>=5||transition)return;
       const guided=microphone.state==='on',exercise=exercises[state.index],section=currentSection();
+      const column=exercise.columns[current().index];
       const detail=section?.diagonal?`Diagonal ${section.diagonal} · ${section.frets}`:exercise.detail;
       if(exercise.melody)$('#routineContext').textContent=t(`${detail} · ${section.label}`);
       if(exercise.rootJourney)$('#routineContext').textContent=t(`${exercise.detail} · ${section.recall?'From memory':'Ascending'}`);
@@ -46,10 +46,13 @@
       $('#routineTabScroll').hidden=Boolean(exercise.strumming);
       $('#routineLegend').hidden=false;
       $('#routineNoteProgress').hidden=!guided||Boolean(exercise.strumming);
-      microphone.setInterval?.(exercise.strumming?20:isFlowExercise()?25:80);
-      // A long FFT retains the previous shape during quick triad/liaison changes.
-      // Keep the larger window for low bass notes and the rhythm echo reference.
-      microphone.setFftSize?.(isFlowExercise()?8192:16384);
+      microphone.setInterval?.(exercise.strumming?20:16);
+      // A shorter FFT lets the isolated third emerge from the previous triad.
+      // Full chords, low bass notes and the rhythm echo reference need longer windows.
+      let fftSize=8192;
+      if(exercise.strumming||engine.profile.family==='bass')fftSize=16384;
+      else if(column?.kind==='third')fftSize=4096;
+      microphone.setFftSize?.(fftSize);
       // Match the known guide against raw instrument input. Speech-oriented
       // browser cancellation can suppress guitar and alter that reference.
       microphone.setEchoCancellation?.(false);
@@ -66,7 +69,6 @@
         const guide=current();
         const count=section?section.end-section.start:exercise.columns.length;
         if(!exercise.strumming)$('#routineNoteProgress').textContent=`${Math.min(guide.index-(section?.start||0)+1,count)} / ${count}`;
-        const column=exercise.columns[guide.index];
         $('#routineMicStatus').textContent=t(column?.holdMs?`Root: ${column.noteName} — let it ring`:'Listening…');
       }
     }
@@ -127,34 +129,34 @@
         return;
       }
       const pitches=targetPitches();if(!pitches.length)return;
-      const flow=isFlowExercise(),column=exercises[state.index].columns[current().index];
-      // Follow the arrival pitch, not a mixture of the slide and the old note.
-      const recent=samples.subarray(Math.max(0,samples.length-(flow?Math.ceil(sampleRate*.06):8192)));
-      const levelSamples=flow?recent:samples;
-      let energy=0;for(const value of levelSamples)energy+=value*value;
-      const level=Math.sqrt(energy/levelSamples.length),chord=pitches.length>1;
+      const exercise=exercises[state.index],column=exercise.columns[current().index];
+      // Use recent audio for legato arrivals. Low bass pitches need more cycles.
+      const windowSeconds=engine.profile.family==='bass' ? 0.08 : 0.06;
+      const recent=samples.subarray(-Math.ceil(sampleRate*windowSeconds));
+      let energy=0;for(const value of recent)energy+=value*value;
+      const level=Math.sqrt(energy/recent.length),chord=pitches.length>1;
       let match=false;
       if(level>=FretboardPitch.minLevel){
         if(chord)match=detector.matches(detector.analyze(spectrum,sampleRate,fftSize),pitches);
         else{
           const hz=FretboardPitch.detect(recent,sampleRate,{maxFrequency:1500});
-          match=Boolean(hz&&Math.abs(FretboardPitch.cents(hz,pitches[0]))<=(flow?45:38));
+          const tolerance=engine.profile.family==='guitar'&&(exercise.id==='penta'||exercise.id==='triads')?45:38;
+          match=Boolean(hz&&Math.abs(FretboardPitch.cents(hz,pitches[0]))<=tolerance);
           // A liaison is one isolated note. A full triad whose fundamental
           // happens to be that third must not skip the single-note target.
-          if(match&&exercises[state.index].columns[current().index].kind==='third'){
+          if(match&&column.kind==='third'){
             const result=detector.analyze(spectrum,sampleRate,fftSize);
             match=detector.matchesSingle(result,pitches[0]);
           }
         }
       }
-      if(!gate.update({match,level,now,chord,holdMs:column.holdMs??(flow?(chord?64:50):undefined),minConfirmations:flow?3:undefined,maxGapMs:flow?120:undefined}))return;
+      if(!gate.update({match,level,now,chord,holdMs:column.holdMs??32,minConfirmations:chord?3:2,maxGapMs:120}))return;
       lastPitches=pitches;current().index++;
       draw(true);
       if(current().index===(currentSection()?.end||exercises[state.index].columns.length)){advance();return}
+      // Distinct targets can follow legato. An identical sound needs a fresh attack or release.
       const next=targetPitches();gate.reset(soundKey(next)===soundKey(pitches));
-      // Different notes can follow immediately, including a slide with no new
-      // pluck. The gate still requires fresh evidence and blocks held repeats.
-      settleUntil=now+(flow?0:200);showTarget();
+      showTarget();
     }
     function cancelTransition(){
       clearTimeout(transition);transition=0;

@@ -101,7 +101,7 @@ class Node{
  constructor(){this.children=[];this.events={};this.attrs={};this.dataset={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.hidden=false;this.parentElement={clientWidth:390}}
  append(...nodes){this.children.push(...nodes)}replaceChildren(){this.children=[]}querySelectorAll(){return this.children}querySelector(){return null}getAttribute(k){return this.attrs[k]}setAttribute(k,v){this.attrs[k]=v}addEventListener(k,f){this.events[k]=f}click(){this.events.click?.()}focus(){}scrollIntoView(){}
 }
-function sessionRuntime(demo=false,enabled=true,storage=new Map(),playback=false,encouragementRandom=Math.random){
+function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=false,encouragementRandom=Math.random,instrument='guitar'}={}){
  const c=runtime(),nodes=new Map(),root={querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)}};
  c.document={createElement:()=>new Node(),createElementNS:()=>new Node(),addEventListener(){}};c.opens=0;
  c.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
@@ -117,10 +117,10 @@ function sessionRuntime(demo=false,enabled=true,storage=new Map(),playback=false
  if(playback)c.RoutineRhythmAudio={create:()=>({open:async()=>true,close(){},stop(){},schedule(){c.scheduled=(c.scheduled||0)+1}})};
  const createStrumming=c.RoutineStrumming.create;c.RoutineStrumming={create(options){const strumming=createStrumming(options),update=strumming.update;strumming.update=function(e,...rest){if(e?.strumming)c.lastExercise=e;return update.call(this,e,...rest)};return strumming}};
  vm.runInContext(fs.readFileSync(path.join(base,'core/routine-session.js'),'utf8'),c);
- const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar),session=c.window.RoutineSession.create({root,engine,refreshControls(){},random:rng(321),encouragementRandom});
+ const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS[instrument]),session=c.window.RoutineSession.create({root,engine,refreshControls(){},random:rng(321),encouragementRandom});
  const nextGroup=()=>{nodes.get('#routineNext').click();flush()};
  const stage=id=>nodes.get('#routineSteps').children.find(item=>item.children[0].dataset.exercise===id);
- return {session,nodes,c,flush,nextGroup,stage,next(){const id=c.lastExercise.id;nextGroup();while(c.lastExercise.id===id&&nodes.get('#routineFinish').hidden)nextGroup()}};
+ return {session,engine,nodes,c,flush,nextGroup,stage,next(){const id=c.lastExercise.id;nextGroup();while(c.lastExercise.id===id&&nodes.get('#routineFinish').hidden)nextGroup()}};
 }
 test('Both round trips stay in order through manual navigation and replay',()=>{
  const r=sessionRuntime(true,false);
@@ -143,7 +143,7 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
  assert.match(r.nodes.get('#routineContext').textContent,/Diagonal 1 .* Ascending/);
 });
 test('Scale sections keep progress when storage is blocked',()=>{
- const r=sessionRuntime(true,false,{get(){throw Error('Storage blocked')},set(){throw Error('Storage blocked')}});
+ const r=sessionRuntime(true,false,{storage:{get(){throw Error('Storage blocked')},set(){throw Error('Storage blocked')}}});
  r.session.enter();r.stage('scale').children[0].click();assert.equal(r.nodes.get('#routineContext').hidden,false);assert.equal(r.c.lastExercise.columns.length,8);
  assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineInstruction').textContent.includes('left to right'));
  assert.equal(r.stage('scale').classes.has('is-complete'),false);r.nextGroup();assert.equal(r.c.lastExercise.id,'penta');assert.equal(r.stage('scale').classes.has('is-complete'),true);
@@ -300,7 +300,7 @@ test('Manual continuation shows one brief celebration and cannot skip twice',()=
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.c.lastExercise.rootRecall,true);assert.equal(r.nodes.get('#routineTransition').hidden,true);
 });
 test('A complete routine uses distinct localized inspirations, keeps each credit stable and resets on replay',()=>{
- const r=sessionRuntime(true,false,new Map(),false,()=>.999);
+ const r=sessionRuntime(true,false,{encouragementRandom:()=>.999});
  const fr=JSON.parse(fs.readFileSync(path.join(base,'locales/fr.json'),'utf8'));
  r.c.window.FretboardI18n={text:key=>fr[key]||key,note:key=>key};r.session.enter();
  const seen=[];
@@ -516,7 +516,7 @@ for(const quality of ['minor','major'])test(`Audio completes all three ${quality
 });
 
 for(const rate of [44100,48000])test(`D# minor ADG journey accepts the F# at fret 9 over residual ringing at ${rate} Hz`,()=>{
- const {samples,spectrumOf,N}=require('./audio-fixtures.cjs'),r=sessionRuntime(false);r.session.enter();
+ const {samples,spectrumOf}=require('./audio-fixtures.cjs'),r=sessionRuntime(false);r.session.enter();
  r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='D#').click();
  r.stage('triads').children[0].click();
  r.nextGroup();r.nextGroup();
@@ -528,8 +528,12 @@ for(const rate of [44100,48000])test(`D# minor ADG journey accepts the F# at fre
  let now=1500;
  const progress=()=>r.nodes.get('#routineNoteProgress').textContent;
  const play=(notes,levels)=>{
-  const data=samples(notes,{rate,levels,gain:.08,pluck:.22,slope:.8}),bins=spectrumOf(data);
-  for(let i=0;i<10;i++,now+=80)r.c.audio.onFrame({samples:data,spectrum:bins,sampleRate:rate,fftSize:N,now});
+  let data,bins;
+  for(let i=0;i<10;i++,now+=80){
+   const size=r.c.fftSize;
+   if(data?.length!==size){data=samples(notes,{rate,length:size,levels,gain:.08,pluck:.22,slope:.8});bins=spectrumOf(data)}
+   r.c.audio.onFrame({samples:data,spectrum:bins,sampleRate:rate,fftSize:size,now});
+  }
  };
  play(midi(columns[0]));assert.equal(progress(),'2 / 3');
  play(midi(columns[0]));assert.equal(progress(),'2 / 3','ringing whole previous triad must not skip the liaison');
@@ -575,7 +579,7 @@ test('Every guitar triad section keeps six named strings and the notes on their 
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{
- const r=sessionRuntime(true,true,new Map(),true);
+ const r=sessionRuntime(true,true,{playback:true});
  r.session.enter();r.stage('chords').children[0].click();
  await new Promise(resolve=>setImmediate(resolve));
  const samples=new Float32Array(16384);let seed=13;
@@ -592,7 +596,7 @@ test('Ambient microphone input never displays a rhythm grade or advances progres
 });
 
 test('Microphone PCM strums validate repeats during Listen with raw instrument input in every exercise',async()=>{
- const r=sessionRuntime(true,true,new Map(),true);r.session.enter();
+ const r=sessionRuntime(true,true,{playback:true});r.session.enter();
  assert.equal(r.c.echoCancellation,false);r.stage('chords').children[0].click();
  await new Promise(setImmediate);assert.equal(r.c.echoCancellation,false);
  const rate=48000,samples=new Float32Array(16384);let sawGrade=false;
@@ -614,11 +618,16 @@ test('Microphone PCM strums validate repeats during Listen with raw instrument i
 });
 
 
-function feedPhrase(r,segments,rate,start=1500){
+function feedPhrase(r,segments,rate,start=1500,refreshRate=30){
  const {phrase,spectrumOf}=require('./audio-fixtures.cjs'),pcm=phrase(segments,{rate});
- const size=r.c.fftSize,hop=Math.round(rate/30);
- for(let end=hop;end<=pcm.length;end+=hop){
-  const data=new Float32Array(size),from=Math.max(0,end-size);
+ // Poll on display frames, as the real microphone does.
+ let last=-Infinity;
+ for(let frame=1; ;frame++){
+  const elapsed=frame*1000/refreshRate,end=Math.round(rate*elapsed/1000);
+  if(end>pcm.length)break;
+  if(elapsed-last<r.c.interval)continue;
+  last=elapsed;
+  const size=r.c.fftSize,data=new Float32Array(size),from=Math.max(0,end-size);
   data.set(pcm.subarray(from,end),size-(end-from));
   const now=start+end*1000/rate;r.c.now=now;
   r.c.audio.onFrame({samples:data,spectrum:spectrumOf(data),sampleRate:rate,fftSize:size,now});
@@ -662,9 +671,54 @@ test('A slide that stops one fret short, transient crossings, noise and a wrong 
   {midis:[midi+12],durationMs:350},{midis:[],durationMs:250}],48000);
  assert.equal(r.nodes.get('#routineNoteProgress').textContent,initial);
 });
-test('Flow capture restores the original rhythm and scale analysis settings on navigation',()=>{
+
+for(const instrument of ['guitar','bass4','ukulele'])for(const rate of [44100,48000])test(`Legato scale at 120 BPM on ${instrument} at ${rate} Hz`,()=>{
+ const r=sessionRuntime(true,true,{instrument});
+ r.session.enter();r.stage('scale').children[0].click();
+ const midis=r.c.lastExercise.columns.map(col=>r.engine.midiAt(col.notes[0].string,col.notes[0].fret));
+ const segments=midis.map((midi,i)=>({midis:[midi],durationMs:i<2?250:125,levels:[.9**i],
+  ...(i>0&&i%2===0?{fromMidi:midis[i-1],glideMs:35}:{})}));
+ feedPhrase(r,segments,rate,1500,60);
+ assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
+});
+
+for(const rate of [44100,48000])for(const fps of [30,60])test(`Quick guitar triads accept a quiet hammer-on and slide at ${rate} Hz, ${fps} fps`,()=>{
+ const r=sessionRuntime(true);r.session.enter();r.stage('triads').children[0].click();
+ // A minor, GBE: Am, C by hammer-on, first inversion, C by slide, second inversion.
+ // The moving voice has no new attack envelope, and a quiet string continues to ring.
+ const segments=[
+  {midis:[57,64,60]}, {midis:[60,64],levels:[.65,.10]},
+  {midis:[69,64,60]}, {midis:[72,64],fromMidi:69,glideMs:50,levels:[.65,.10]},
+  {midis:[72,64,69]}
+ ].map(segment=>({...segment,durationMs:150}));
+ feedPhrase(r,segments,rate,1500,fps);
+ assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
+});
+
+test('A complete neighboring triad and a passing slide cannot replace its connecting third',()=>{
+ const r=sessionRuntime(true);r.session.enter();r.stage('triads').children[0].click();
+ feedPhrase(r,[
+  {midis:[57,60,64],durationMs:450},
+  {midis:[60,64,69],durationMs:450},
+  {midis:[62],fromMidi:58,glideMs:70,durationMs:300},
+  {midis:[72],durationMs:200}
+ ],48000,1500,60);
+ assert.equal(r.nodes.get('#routineNoteProgress').textContent,'2 / 5');
+});
+
+for(const [instrument,durationMs] of [['bass4',300],['ukulele',150]])test(`Quick ${instrument} triads advance on their first playing`,()=>{
+ const r=sessionRuntime(true,true,{instrument});
+ r.session.enter();r.stage('triads').children[0].click();
+ const segments=r.c.lastExercise.columns.map(column=>({
+  midis:Array.from(column.notes,note=>r.engine.midiAt(note.string,note.fret)),durationMs
+ }));
+ feedPhrase(r,segments,48000,1500,60);
+ assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
+});
+
+test('Pitch exercises listen continuously and Rhythm keeps its strum analysis settings on navigation',()=>{
  const r=sessionRuntime(true);r.session.enter();
- for(const [step,size,interval] of [['penta',8192,25],['chords',16384,20],['triads',8192,25],['scale',16384,80],['root',16384,80]]){
+ for(const [step,size,interval] of [['penta',8192,16],['chords',16384,20],['triads',8192,16],['scale',8192,16],['root',8192,16]]){
   r.stage(step).children[0].click();
   assert.equal(r.c.fftSize,size);assert.equal(r.c.interval,interval);
  }
