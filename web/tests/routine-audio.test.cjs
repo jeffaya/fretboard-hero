@@ -154,3 +154,16 @@ for(const rate of [44100,48000])test(`Short triad FFT at ${rate} Hz keeps all to
   }
  }
 });
+
+test('A liaison keeps its written octave even with a strong second harmonic',()=>{
+ const {samples,spectrumOf}=require('./audio-fixtures.cjs'),pitch=require('../core/pitch-detector.js');
+ for(const rate of [44100,48000])for(const midi of [54,60,66]){
+  const pcm=samples([midi,midi+4],{rate,length:4096,levels:[1,.15],second:8,pluck:.35,noise:.00003,gain:.05});
+  const recent=pcm.subarray(-Math.ceil(rate*.06)),result=detector.analyze(spectrumOf(pcm),rate,pcm.length);
+  for(const target of [midi,midi+12,midi-12,midi+1,midi-1]){
+   const hz=pitch.detect(recent,rate,{maxFrequency:1500,ringingTargetMidi:target});
+   const match=Boolean(hz&&Math.abs(pitch.cents(hz,target))<=45&&detector.matchesSingle(result,target));
+   assert.equal(match,target===midi,`${rate} Hz, played ${midi}, target ${target}`);
+  }
+ }
+});

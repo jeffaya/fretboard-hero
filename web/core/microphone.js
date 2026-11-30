@@ -31,6 +31,14 @@
       });
       return configuring;
     }
+    function clearAnalysisHistory(){
+      if(!source)return;
+      // A new analyser starts with a silent buffer. Keep the live track and
+      // output graph so a player can start the next exercise immediately.
+      if(analyser){source.disconnect(analyser);analyser.disconnect()}
+      analyser=context.createAnalyser();analyser.fftSize=fftSize;analyser.smoothingTimeConstant=0;
+      source.connect(analyser);analyser.connect(silentOutput);
+    }
     function stop(){
       generation++;cancelAnimationFrame(frame);
       configuring=Promise.resolve();
@@ -57,11 +65,10 @@
         stream=captured;
         if(echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
         if(token!==generation)return;
-        analyser=context.createAnalyser();analyser.fftSize=fftSize;analyser.smoothingTimeConstant=0;
-        source=context.createMediaStreamSource(stream);source.connect(analyser);
+        source=context.createMediaStreamSource(stream);
         // Keep the graph rendering on mobile WebViews without monitoring the mic.
         silentOutput=context.createGain();silentOutput.gain.value=0;
-        analyser.connect(silentOutput);silentOutput.connect(context.destination);
+        clearAnalysisHistory();silentOutput.connect(context.destination);
         // The permission sheet / audio route can suspend the context after the
         // first resume. Resume again after acquiring the stream and wiring it.
         await pendingContext.resume();if(token!==generation)return;
@@ -93,7 +100,7 @@
         report('on');frame=requestAnimationFrame(tick);
       }catch(error){if(token!==generation)return;stop();onState('off',error)}
     }
-    const api={start,stop,setInterval(value){interval=value},setFftSize(value){
+    const api={start,stop,clearAnalysisHistory,setInterval(value){interval=value},setFftSize(value){
       if(value===fftSize)return;
       if(!Number.isInteger(value)||value<32||value>32768||(value&(value-1)))throw new RangeError('Invalid FFT size');
       if(analyser)analyser.fftSize=value;

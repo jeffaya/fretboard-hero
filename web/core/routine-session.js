@@ -17,7 +17,12 @@
     const strumming=RoutineStrumming.create({root,
       onProgress(index,progress){if(current()){current().index=index;current().rhythm=progress;renderNext()}},onComplete:advance,onRepeat:(id,success)=>rhythmPractice.record(id,success),onAudioReset:()=>{strumGate.reset();settleUntil=performance.now()+120}
     });
-    function resetGates(repeat=false){gate.reset(repeat);strumGate.reset()}
+    function resetGates(repeat=false){
+      gate.reset(repeat);strumGate.reset();
+      if(exercises[state.index]?.strumming){settleUntil=performance.now()+400;return}
+      settleUntil=0;
+      if(microphone.state==='on')microphone.clearAnalysisHistory();
+    }
     // A short CSS celebration, created once and replayed only on completion.
     const confettiColors=['#ff9814','#70f7ff','#ff4ed8','#ffe38a','#b88cff'];
     for(let i=0;i<40;i++){
@@ -101,7 +106,7 @@
       $('#routineNoteProgress').hidden=!on||Boolean(exercises[state.index]?.strumming);
       $('#routineMicStatus').classList.toggle('is-error',Boolean(error));
       $('#routineMicStatus').textContent=t(error?FretboardMicrophone.errorMessage(error):value==='pending'?'Allow microphone access':'Microphone off');
-      resetGates();settleUntil=performance.now()+400;
+      resetGates();
       if(exercises.length)renderInstruction();
       draw();
       if(on){
@@ -139,7 +144,9 @@
       if(level>=FretboardPitch.minLevel){
         if(chord)match=detector.matches(detector.analyze(spectrum,sampleRate,fftSize),pitches);
         else{
-          const hz=FretboardPitch.detect(recent,sampleRate,{maxFrequency:1500});
+          // Ringing strings weaken YIN's periodicity score. Liaisons also
+          // need independent confirmation of the dominant voice below.
+          const hz=FretboardPitch.detect(recent,sampleRate,{maxFrequency:1500,ringingTargetMidi:column.kind==='third'?pitches[0]:undefined});
           const tolerance=engine.profile.family==='guitar'&&(exercise.id==='penta'||exercise.id==='triads')?45:38;
           match=Boolean(hz&&Math.abs(FretboardPitch.cents(hz,pitches[0]))<=tolerance);
           // A liaison is one isolated note. A full triad whose fundamental
@@ -184,7 +191,7 @@
         button.addEventListener('click',()=>{
           strumming.stop();cancelTransition();state.index=i;
           if(completed.has(i)||(!exercises[state.index].strumming&&current().index===exercises[state.index].columns.length)){current().index=0;current().section=0;current().rhythm=null;current().rootRevealed=false}
-          resetGates();settleUntil=performance.now()+400;render();$('#routineTitle').focus({preventScroll:true});
+          resetGates();render();$('#routineTitle').focus({preventScroll:true});
           if(currentSection()&&current().index===currentSection().end)advance();
           else if(exercises[state.index].melody)showTarget();
         });
@@ -245,7 +252,7 @@
         if(state.index===5&&completed.size<5)state.index=exercises.findIndex((_,i)=>!completed.has(i));
       }
       if(state.index===5)microphone.stop();
-      else {resetGates(soundKey(targetPitches())===soundKey(lastPitches));settleUntil=performance.now()+400}
+      else resetGates(soundKey(targetPitches())===soundKey(lastPitches));
       render();$('#routineTitle').focus({preventScroll:true});$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
       if(hasNextSection||exercises[state.index]?.melody)showTarget();
     }
@@ -254,7 +261,7 @@
       strumming.stop();cancelTransition();completed.clear();state.index=0;encouragements.reset();lastPitches=[];
       exercises=RoutineExercises.create({engine,root:state.root,quality:state.quality,random,patterns});
       guides=exercises.map(()=>({index:0,section:0}));
-      resetGates();settleUntil=performance.now()+400;render();
+      resetGates();render();
     }
     function setup(id,values,key){
       const host=$('#'+id),feature='routine'+key[0].toUpperCase()+key.slice(1);

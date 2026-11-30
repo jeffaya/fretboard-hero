@@ -108,7 +108,7 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=fals
  const timers=new Map();let timerId=0;
  c.setTimeout=f=>{timers.set(++timerId,f);return timerId};c.clearTimeout=id=>timers.delete(id);c.now=1000;c.performance={now:()=>c.now};const frames=new Map();let frameId=0;c.requestAnimationFrame=f=>{frames.set(++frameId,f);return frameId};c.cancelAnimationFrame=id=>frames.delete(id);c.frame=now=>{c.now=now;for(const [id,f] of [...frames]){frames.delete(id);f(now)}};
  c.micPreference={get enabled(){return enabled},setEnabled(value){enabled=value}};
- c.FretboardMicrophone={preference:()=>c.micPreference,create({onFrame,onState,fftSize,interval}){let state='off';c.fftSize=fftSize;c.interval=interval;c.audio={onFrame,setInterval(value){c.interval=value},setFftSize(value){c.fftSize=value},setEchoCancellation(value){c.echoCancellation=value},start(){state='on';onState(state)},stop(){state='off';onState(state)},get state(){return state}};return c.audio}};
+ c.FretboardMicrophone={preference:()=>c.micPreference,create({onFrame,onState,fftSize,interval}){let state='off';c.fftSize=fftSize;c.interval=interval;c.audio={onFrame,clearAnalysisHistory(){},setInterval(value){c.interval=value},setFftSize(value){c.fftSize=value},setEchoCancellation(value){c.echoCancellation=value},start(){state='on';onState(state)},stop(){state='off';onState(state)},get state(){return state}};return c.audio}};
  c.window.matchMedia=()=>({matches:true});
  const flush=()=>{for(const [id,f] of timers){timers.delete(id);f()}};
  vm.runInContext(fs.readFileSync(path.join(base,'core/access.js'),'utf8'),c);
@@ -682,17 +682,30 @@ for(const instrument of ['guitar','bass4','ukulele'])for(const rate of [44100,48
  assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
 });
 
-for(const rate of [44100,48000])for(const fps of [30,60])test(`Quick guitar triads accept a quiet hammer-on and slide at ${rate} Hz, ${fps} fps`,()=>{
+for(const rate of [44100,48000])for(const fps of [30,60])for(const [lead,ring] of [[.65,.10],[.36,.12]])test(`Quick guitar triads accept a quiet hammer-on and slide at ${rate} Hz, ${fps} fps, ringing E at ${ring}/${lead}`,()=>{
  const r=sessionRuntime(true);r.session.enter();r.stage('triads').children[0].click();
  // A minor, GBE: Am, C by hammer-on, first inversion, C by slide, second inversion.
  // The moving voice has no new attack envelope, and a quiet string continues to ring.
  const segments=[
-  {midis:[57,64,60]}, {midis:[60,64],levels:[.65,.10]},
-  {midis:[69,64,60]}, {midis:[72,64],fromMidi:69,glideMs:50,levels:[.65,.10]},
+  {midis:[57,64,60]}, {midis:[60,64],levels:[lead,ring]},
+  {midis:[69,64,60]}, {midis:[72,64],fromMidi:69,glideMs:50,levels:[lead,ring]},
   {midis:[72,64,69]}
  ].map(segment=>({...segment,durationMs:150}));
  feedPhrase(r,segments,rate,1500,fps);
  assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
+});
+
+test('Pitch capture takes the first short target on entry, mic resume and a new string group',()=>{
+ const r=sessionRuntime(true);r.session.enter();r.stage('triads').children[0].click();
+ feedPhrase(r,[{midis:[57,60,64],durationMs:150}],48000,r.c.now,60);
+ assert.equal(r.nodes.get('#routineNoteProgress').textContent,'2 / 5');
+ r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();
+ feedPhrase(r,[{midis:[60],durationMs:125}],48000,r.c.now,60);
+ assert.equal(r.nodes.get('#routineNoteProgress').textContent,'3 / 5');
+ r.nextGroup();
+ const midis=Array.from(r.c.lastExercise.columns[0].notes,n=>r.engine.midiAt(n.string,n.fret));
+ feedPhrase(r,[{midis,durationMs:150}],48000,r.c.now,60);
+ assert.equal(r.nodes.get('#routineNoteProgress').textContent,'2 / 5');
 });
 
 test('A complete neighboring triad and a passing slide cannot replace its connecting third',()=>{
