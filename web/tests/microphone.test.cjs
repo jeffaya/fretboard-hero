@@ -130,7 +130,7 @@ test('Permission-sheet suspension is resumed and captured samples reach a muted 
  const r=environment(),received=[],mic=r.api.create({onFrame:f=>received.push(f)}),started=mic.start();
  const context=r.contexts[0];context.state='suspended';r.requests[0].resolve(r.stream());await started;
  assert.equal(context.resumeCalls,2);assert.equal(mic.state,'on');
- const [analyser,source,gain]=context.nodes;
+ const [source,gain,analyser]=context.nodes;
  assert.deepEqual(source.connections,[analyser]);assert.deepEqual(analyser.connections,[gain]);assert.equal(gain.gain.value,0);assert.deepEqual(gain.connections,[context.destination]);
  const tick=r.frames.values().next().value;tick(100);assert.equal(received.length,1);assert.ok(received[0].samples.every(v=>Math.abs(v-.01)<1e-6));
  mic.stop();assert.ok(context.nodes.every(node=>node.connections.length===0));
@@ -165,4 +165,22 @@ test('Changing exercise FFT size keeps one stream and delivers matching samples,
  }
  assert.equal(received[0].samples.length,8192);assert.equal(r.requests.length,1);assert.equal(r.contexts.length,1);
  mic.stop();assert.equal(r.tracks[0].readyState,'ended');
+});
+
+test('A pitch exercise can discard buffered audio while keeping the live track and muted output',async()=>{
+ const r=environment(),received=[],mic=r.api.create({fftSize:4096,onFrame:frame=>received.push(frame)});
+ mic.clearAnalysisHistory();
+ const started=mic.start();r.requests[0].resolve(r.stream());await started;
+ const ctx=r.contexts[0],[source,gain,oldAnalyser]=ctx.nodes;
+ oldAnalyser.getFloatTimeDomainData=data=>data.fill(1);
+ mic.clearAnalysisHistory();
+ const [analyser]=source.connections;
+ assert.notEqual(analyser,oldAnalyser);
+ assert.deepEqual(oldAnalyser.connections,[]);assert.deepEqual(analyser.connections,[gain]);
+ assert.deepEqual(gain.connections,[ctx.destination]);assert.equal(analyser.fftSize,4096);
+ assert.equal(r.requests.length,1);assert.equal(r.tracks[0].readyState,'live');
+ r.frames.values().next().value(100);
+ assert.ok(received[0].samples.every(value=>value<.02));
+ mic.stop();mic.clearAnalysisHistory();
+ assert.ok(ctx.nodes.every(node=>node.connections.length===0));
 });

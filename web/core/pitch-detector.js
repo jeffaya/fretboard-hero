@@ -4,7 +4,7 @@
   // Reject near-silence, not soft fingerpicking. YIN's normalized difference
   // still requires a periodic signal; lowering this floor does not relax it.
   const minLevel=0.0005;
-  function detect(samples, sampleRate, {maxFrequency=1000}={}){
+  function detect(samples, sampleRate, {maxFrequency=1000,ringingTargetMidi}={}){
     // Decimate to ~12 kHz: enough resolution for open strings, low CPU on phones.
     const step=Math.max(1,Math.floor(sampleRate/12000)), rate=sampleRate/step;
     const size=Math.floor(samples.length/step), x=new Float32Array(size);
@@ -19,12 +19,17 @@
       let sum=0;for(let i=0;i<span;i++){const delta=x[i]-x[i+lag];sum+=delta*delta;}
       total+=sum;d[lag]=total?sum*lag/total:1;
     }
+    // A quieter liaison can still be periodic under a ringing string. Only its
+    // requested pitch may use the weaker valley; strong harmonics still need
+    // the original threshold to displace the fundamental.
+    const threshold=ringingTargetMidi===undefined ? 0.12 : 0.24;
     for(let lag=Math.max(2,min);lag<max;lag++){
-      if(d[lag]>=0.12)continue;
+      if(d[lag]>=threshold)continue;
       while(lag+1<max&&d[lag+1]<d[lag])lag++;
       const a=d[lag-1],b=d[lag],c=d[lag+1],den=a-2*b+c;
       const offset=den?(a-c)/(2*den):0;
-      return rate/(lag+Math.max(-1,Math.min(1,offset)));
+      const hz=rate/(lag+Math.max(-1,Math.min(1,offset)));
+      if(d[lag]<0.12||Math.abs(cents(hz,ringingTargetMidi))<=45)return hz;
     }
     return null;
   }
