@@ -66,5 +66,5 @@
       label.style.visibility=openBadges.has(Number(label.dataset.string))?'hidden':'';
     }
   }
-  window.RoutineRenderer=Object.freeze({render,windowFor});
+  window.RoutineRenderer=Object.freeze({render});
 })();

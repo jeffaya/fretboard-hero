@@ -77,9 +77,10 @@ async function capture(browser,v,base){
   await page.click('#routineSteps [data-exercise="triads"]');record.outputs.push(await save(page,v,names[1]));
   await home(page);await page.click('#home [data-go="learn"]');record.outputs.push(await save(page,v,names[2]));
   await home(page);await routine(page,'root');await page.click('#routineMic');await page.waitForFunction(()=>document.querySelector('#routineMicStatus').textContent.includes(FretboardI18n.text('Listening…')));
-  const firstRoot=await page.evaluate(()=>{const course=FRETBOARD_ACTIVE_INSTRUMENT.courses[0];return course.midi+MusicTheory.mod(MusicTheory.PC.A-course.pc)});
+  const firstRoot=await page.locator('#routineBoard [data-state="target"]').evaluate(note=>
+    FRETBOARD_ACTIVE_INSTRUMENT.courses[Number(note.dataset.string)].midi+Number(note.dataset.fret));
   await pause(page,600);await tone(page,[firstRoot]);
-  await page.waitForSelector('#routineTab .is-played');await tone(page,[]);await pause(page,350);
+  await page.waitForSelector('#routineBoard [data-state="played"]');await tone(page,[]);await pause(page,350);
   record.outputs.push(await save(page,v,names[3]));
   await home(page);await page.click('#home [data-go="quiz"]');await page.click('#startQuizButton');await pause(page,500);
   for(let n=0;n<4;n++){

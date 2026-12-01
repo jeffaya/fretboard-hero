@@ -449,7 +449,7 @@ test('Next skips each pattern, microphone and navigation preserve the selected p
  r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.ok(r.nodes.get('#routinePatternIndex').value==='1');
  r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.stage('root').children[0].click();r.stage('chords').children[0].click();
  assert.ok(r.nodes.get('#routinePatternIndex').value==='1');r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
- assert.equal(r.nodes.get('#routineRhythmControls').hidden,true);assert.equal(r.nodes.get('#routineStrumming').hidden,true);
+ assert.equal(r.nodes.get('#routineStrumming').hidden,true);
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{

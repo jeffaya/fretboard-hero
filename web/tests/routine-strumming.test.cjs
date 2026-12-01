@@ -11,7 +11,7 @@ function runtime(open=async()=>true,playback=null){
  const document={hidden:false,createElement:()=>new Node(),createElementNS:()=>new Node(),querySelector:()=>tuner,addEventListener:(name,f)=>events[name]=f};
  const c={window:{},document,RoutineRhythm:rhythm,RoutineEcho:require('../core/routine-echo.js'),RoutineRhythmAudio:{create:()=>audio},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../core/routine-strumming.js'),'utf8'),c);
- const exercise={strumming:true,patterns:defaults()},controller=c.window.RoutineStrumming.create({root,onProgress:(_,p)=>progress=p,onComplete:()=>completed++,onRepeat(){},onAudioReset(){}});
+ const exercise={strumming:true,patterns:defaults()},controller=c.window.RoutineStrumming.create({root,onProgress:(index,p)=>progress={index,...p},onComplete:()=>completed++,onRepeat(){},onAudioReset(){}});
  controller.update(exercise,0,true);
  return {nodes,controller,exercise,audio,scheduled,document,events,get progress(){return progress},get completed(){return completed},setTime(t){now=t},setTuner(value){tuner=value},frame(t){now=t;for(const [id,f] of [...frames]){frames.delete(id);f(t)}},click(s){return nodes.get(s).events.click()}};
 }
