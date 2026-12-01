@@ -17,8 +17,6 @@
 .quiz-head h2 {
   font-size: clamp(30px,8vw,56px);
   margin: 8px 0 2px;
-  font-style: italic;
-  text-shadow: 0 0 18px #ff3ec955;
 }
 
 .quiz-head p { margin: 0; color: #bcd4e2; }
@@ -91,7 +89,6 @@
   .quiz-screen .fretboard-wrap { max-height: 60vh; }
 }
 
-.quiz-head h2,
 .result-modal h2 { letter-spacing: .035em; font-family: "Permanent Marker",var(--ui-font); font-weight: 400; }
 
 .result-modal,
@@ -777,7 +774,6 @@
   filter: url(#qglow);
 }
 
-#quizChord { color: var(--pink); text-shadow: 0 0 8px rgba(255,62,201,.7),0 0 22px rgba(255,62,201,.35); }
 
 #quizPrompt strong { color: var(--cyan); text-shadow: 0 0 8px rgba(39,215,255,.8),0 0 18px rgba(39,215,255,.35); }
 

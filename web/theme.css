@@ -93,6 +93,15 @@ body[data-screen]:not([data-screen="home"]) .stage-light { opacity: .08; animati
 
 .learn-card { --ui-accent: var(--ui-purple); --ui-tint: #2b073e; }
 
+.practice-key {
+  font-family: "Permanent Marker",var(--ui-font);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: .035em;
+  color: var(--pink);
+  text-shadow: 0 0 8px rgba(255,62,201,.7),0 0 22px rgba(255,62,201,.35);
+}
+
 .quiz-card,
 .routine-card { --ui-accent: var(--ui-orange); --ui-tint: #32140a; }
 

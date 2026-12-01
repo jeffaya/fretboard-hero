@@ -48,7 +48,7 @@
       text('#routinePatternLabel',t('Warm-up patterns'));
       text('#routineGuideLabel',t('Rhythm guide'));
       text('#routineTitle',t(p.name));
-      text('#routineContext',t('Right-hand warm-up'));
+      text('#routineDetail',t('Right-hand warm-up'));
       text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
       const timing=t('Numbers = beats · & = halfway between beats · Beams = one beat');
       text('#routineLegend',[

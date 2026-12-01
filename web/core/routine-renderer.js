@@ -9,7 +9,7 @@
     return [last<=12?0:Math.min(...frets,last-11),last];
   }
   function render(svg,exercise,engine,index,{renderCore,appearance,svgEl}){
-    const width=svg.clientWidth,height=svg.clientHeight;
+    const {clientWidth:width,clientHeight:height}=svg.parentElement;
     if(!width||!height)return;
     const {columns,rootRecall}=exercise;
     const [start,end]=windowFor(exercise.rangeColumns||columns);

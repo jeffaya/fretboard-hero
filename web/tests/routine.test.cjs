@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const base=path.join(__dirname,'..');
-function runtime(){const c={window:{}};vm.createContext(c);for(const name of ['core/music-theory','instruments/guitar','instruments/bass-4','instruments/ukulele','core/fretboard-engine','core/triad-engine','core/chord-engine','core/pentatonic-renderer','core/routine-melody','core/routine-patterns','core/routine-exercises','core/routine-guide','core/routine-rhythm','core/routine-echo','core/routine-rhythm-audio','core/routine-strumming','core/routine-encouragement','core/chord-detector','core/pitch-detector']){vm.runInContext(fs.readFileSync(path.join(base,name+'.js'),'utf8'),c);Object.assign(c,c.window)}return c}
+function runtime(){const c={window:{}};vm.createContext(c);for(const name of ['core/i18n','core/music-theory','instruments/guitar','instruments/bass-4','instruments/ukulele','core/fretboard-engine','core/triad-engine','core/chord-engine','core/pentatonic-renderer','core/routine-melody','core/routine-patterns','core/routine-exercises','core/routine-guide','core/routine-rhythm','core/routine-echo','core/routine-rhythm-audio','core/routine-strumming','core/routine-encouragement','core/chord-detector','core/pitch-detector']){vm.runInContext(fs.readFileSync(path.join(base,name+'.js'),'utf8'),c);Object.assign(c,c.window)}return c}
 function rng(seed){return()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)}
 const flatten=e=>e.columns.flatMap(c=>c.notes);
 const playedStrings=e=>[...new Set(flatten(e).map(n=>n.string))].sort().join(',');
@@ -131,7 +131,7 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
    r.stage('root').children[0].click();r.stage('penta').children[0].click();
    r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.session.resize();
   }
-  assert.equal(r.nodes.get('#routineContext').textContent,context);
+  assert.equal(r.nodes.get('#routineKey').textContent+r.nodes.get('#routineDetail').textContent,context);
   assert.equal(r.c.lastExercise.columns.length,i%2?14:15);
   assert.equal(r.nodes.get('#routineNext').textContent,['Return →','Diagonal 2 →','Return →','Next →'][i]);
   assert.equal(r.stage('penta').classes.has('is-complete'),false);
@@ -140,12 +140,12 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
  assert.equal(r.c.lastExercise.id,'triads');assert.equal(r.stage('penta').classes.has('is-complete'),true);
  while(r.nodes.get('#routineFinish').hidden)r.next();
  r.nodes.get('#routineReplay').click();r.stage('penta').children[0].click();
- assert.match(r.nodes.get('#routineContext').textContent,/Diagonal 1 · Ascending/);
+ assert.match(r.nodes.get('#routineDetail').textContent,/Diagonal 1 · Ascending/);
 });
 test('Scale sections keep progress when storage is blocked',()=>{
  const r=sessionRuntime(true,false,{storage:{get(){throw Error('Storage blocked')},set(){throw Error('Storage blocked')}}});
- r.session.enter();r.stage('scale').children[0].click();assert.equal(r.nodes.get('#routineContext').hidden,false);assert.equal(r.c.lastExercise.columns.length,8);
- assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineContext').textContent.includes('Returning'));
+ r.session.enter();r.stage('scale').children[0].click();assert.equal(r.nodes.get('#routineDetail').hidden,false);assert.equal(r.c.lastExercise.columns.length,8);
+ assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineDetail').textContent.includes('Returning'));
  assert.equal(r.stage('scale').classes.has('is-complete'),false);r.nextGroup();assert.equal(r.c.lastExercise.id,'penta');assert.equal(r.stage('scale').classes.has('is-complete'),true);
 });
 test('Demo permits all five stages and Done, but blocks other roots and major without resetting progress',()=>{
@@ -176,7 +176,7 @@ test('Progress navigation reuses exercises and marks the active step',()=>{
  r.stage('chords').children[0].click();assert.equal(r.c.lastExercise.id,'chords');
  assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,0);
  r.stage('root').children[0].click();assert.equal(JSON.stringify(r.c.lastExercise),JSON.stringify(first));
- assert.equal(r.nodes.get('#routineContext').hidden,false);
+ assert.equal(r.nodes.get('#routineDetail').hidden,false);
  assert.equal(r.stage('root').children[0].attrs['aria-current'],'step');
 });
 

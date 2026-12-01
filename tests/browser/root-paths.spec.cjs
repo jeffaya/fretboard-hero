@@ -9,6 +9,48 @@ const board=page=>page.locator('#routineBoard');
 async function positions(page){
   return board(page).locator('[data-state]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.fret)).sort((a,b)=>a-b).map(String));
 }
+test('Routine uses the Map toolbar and full-width neck across desktop, tablet and phone layouts',async({page})=>{
+  test.slow();
+  await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
+  await page.goto('/?instrument=guitar&lang=fr');await ready(page);
+  for(const [width,height,compact] of [[1920,1080,false],[1920,900,false],[1440,900,false],[1366,768,false],[1024,768,false],[820,1180,false],[768,1024,false],[932,430,true],[393,852,true]]){
+    await page.setViewportSize({width,height});
+    await openMenu(page,'fretmap');
+    const map=page.locator('#mapFretboard'),mapWidth=(await map.locator('[data-neck-texture]').boundingBox()).width;
+    await expect(page.locator('#mapMenuBtn')).toBeVisible({visible:compact});
+    await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'routine');
+    const toggle=page.locator('#routineMenuBtn'),panel=page.locator('#routineDrawer'),mic=page.locator('#routineMic');
+    await expect(toggle).toBeVisible({visible:compact});await expect(panel).toHaveAttribute('aria-hidden',String(compact));
+    await expect(mic).toBeInViewport();
+    if(compact)await toggle.click();
+    await expect(panel).toHaveJSProperty('inert',false);await expect(page.locator('#routineTuner')).toBeInViewport();
+    if(compact)await page.locator('#routineMenuClose').click();
+    const neck=page.locator('#routineBoard');
+    expect((await neck.locator('..').boundingBox()).width).toBeCloseTo(width,0);
+    if(width>=1024&&width>height){
+      const wood=await neck.locator('[data-neck-texture]').boundingBox();
+      expect(wood.width).toBeGreaterThan(mapWidth*.95);
+    }
+    await expect(page.locator('#routineNext')).toBeInViewport();
+    await page.locator('#routine [data-go=home]').click();
+  }
+});
+test('Quiz and Routine use the same localized musical label',async({page})=>{
+  await start(page);
+  const routineKey=page.locator('#routineKey'),quizKey=page.locator('#quizChord');
+  const labelStyle=node=>{
+    const style=getComputedStyle(node);
+    return [style.color,style.fontFamily,style.fontStyle,style.fontWeight,style.textShadow];
+  };
+  const expected=await page.evaluate(()=>FretboardI18n.keyName('A','minor'));
+  await expect(routineKey).toHaveText(expected);
+  const style=await routineKey.evaluate(labelStyle);
+  await page.locator('#routine [data-go=home]').click();await openMenu(page,'quiz');
+  await page.evaluate(()=>{Math.random=()=>0});
+  await page.locator('#startQuizButton').click();
+  await expect(quizKey).toHaveText('La');
+  expect(await quizKey.evaluate(labelStyle)).toEqual(style);
+});
 test('Guitar roots remember played positions, clear the outward path and reveal memory targets on demand',async({page})=>{
   await start(page);
   const outward=['0','2','5','5','7','10','12'];

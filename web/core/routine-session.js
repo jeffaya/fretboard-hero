@@ -3,6 +3,7 @@
   function create({root=document,engine,refreshControls,renderBoard,random=Math.random,encouragementRandom=Math.random}){
     const $=s=>root.querySelector(s),access=window.FRETBOARD_ACCESS||{unlocked:true},premium=window.FRETBOARD_PREMIUM;
     const t=value=>window.FretboardI18n?.text(value)||value;
+    const board=$('#routineBoard'),stage=board.parentElement;
     const state={root:'A',quality:'minor',index:0},completed=new Set(),gate=RoutineGuide.createGate(),strumGate=RoutineGuide.createStrumGate();
     let storage;try{storage=localStorage}catch{}
     const rhythmPractice=RoutinePatterns.practice(storage);let patterns=RoutinePatterns.defaults();
@@ -45,7 +46,8 @@
       const column=exercise.columns[current().index];
       const rootRecall=Boolean(exercise.rootJourney&&section.recall&&!current().rootRevealed);
       $('#routineRootReveal').hidden=!rootRecall;
-      $('#routineBoardWrap').hidden=Boolean(exercise.strumming);
+      $('#routineKey').hidden=Boolean(exercise.strumming);
+      stage.hidden=Boolean(exercise.strumming);
       $('#routineNoteProgress').hidden=Boolean(exercise.strumming);
       $('#routineCountUnit').hidden=Boolean(exercise.strumming);
       $('#routineRepeatProgress').hidden=!exercise.strumming;
@@ -62,15 +64,15 @@
       if(!exercise.strumming){
         const columns=section?exercise.columns.slice(section.start,section.end):exercise.columns;
         const index=current().index-(section?.start||0);
-        const context=[t(`${state.root} ${state.quality}`)];
+        const context=[];
+        $('#routineKey').textContent=FretboardI18n.keyName(state.root,state.quality);
         if(section?.diagonal)context.push(t(`Diagonal ${section.diagonal}`));
         if(section?.label)context.push(t(section.label));
         if(section?.set)context.push(t(`Strings ${section.set}`));
         if(exercise.rootJourney)context.push(t(section.recall?'From memory':'Ascending'));
-        $('#routineContext').textContent=context.join(' · ');
+        $('#routineDetail').textContent=context.length?' · '+context.join(' · '):'';
         $('#routineNoteProgress').textContent=`${Math.min(index+1,columns.length)} / ${columns.length}`;
         $('#routineCountUnit').textContent=t(exercise.columns.some(col=>col.notes.length>1)?'Positions':'Notes');
-        const board=$('#routineBoard');
         if(column&&index<columns.length){
           const {notes}=column,note=notes[0],course=engine.courses[note.string].name,string=engine.stringCount-note.string;
           const names=notes.map(n=>{
@@ -189,9 +191,12 @@
       $('#routineInstruction').hidden=!done;
       if(done){
         $('#routineTitle').textContent=t('Routine complete!');
-        $('#routineContext').textContent=t(`${state.root} ${state.quality} · Five exercises completed`);
+        $('#routineKey').hidden=false;
+        $('#routineKey').textContent=FretboardI18n.keyName(state.root,state.quality);
+        $('#routineDetail').textContent=' · '+t('Five exercises completed');
         $('#routineInstruction').textContent=t('Five exercises. One key. You did it! Keep building your skills in Learn, or put your knowledge to the test in Quiz.');
-        for(const id of ['routineBoardWrap','routineNoteProgress','routineCountUnit','routineRepeatProgress','routineRootReveal'])$('#'+id).hidden=true;
+        stage.hidden=true;
+        for(const id of ['routineNoteProgress','routineCountUnit','routineRepeatProgress','routineRootReveal'])$('#'+id).hidden=true;
         strumming.update(null);
       }
       $('#routineCelebration').hidden=!done;$('#routineExercise').classList.toggle('is-complete',done);
@@ -274,11 +279,11 @@
       draw();
       if(current().index===(currentSection()?.end||exercises[state.index].columns.length))advance();
     }
-    $('#routineBoard').addEventListener('click',manualNote);
-    $('#routineBoard').addEventListener('keydown',event=>{
+    board.addEventListener('click',manualNote);
+    board.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){event.preventDefault();manualNote()}
     });
-    if(window.ResizeObserver)new window.ResizeObserver(()=>draw()).observe($('#routineBoardWrap'));
+    if(window.ResizeObserver)new window.ResizeObserver(()=>draw()).observe(stage);
     return {
       resize(){draw()},
       leave(){active=false;cancelTransition();microphone.stop();strumming.stop()},

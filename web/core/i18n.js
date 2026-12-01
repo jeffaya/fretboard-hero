@@ -54,8 +54,9 @@
     }
     return result===undefined?input:input.slice(0,input.indexOf(core))+result+input.slice(input.indexOf(core)+core.length);
   }
+  const keyName=(root,quality)=>quality?text(`${root} ${quality}`):note(root);
   const rendered=new WeakMap();
-  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,#quizChord,.degree-chord strong,#circleRelative,#circleSignature';
+  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,.degree-chord strong,#circleRelative,#circleSignature';
   const skip=element=>!element||element.closest('script,style,code,[data-no-i18n],.language-picker');
   function translateNode(node){
     if(node.nodeType===3){if(skip(node.parentElement))return;if(rendered.get(node)===node.data)return;const value=node.parentElement.closest(musicalContext)&&!/^([A-G][#♯♭]?)\s+(major|minor)$/i.test(node.data.trim())?text(music(node.data)):text(node.data);rendered.set(node,value);if(value!==node.data)node.data=value;return}
@@ -147,6 +148,6 @@
     return locale;
   }
   if(typeof module==='object'&&module.exports)module.exports={formatNote};
-  if(typeof window!=='undefined')window.FretboardI18n={initialize,mount,text,note,music,detect,match,languages,get locale(){return locale}};
+  if(typeof window!=='undefined')window.FretboardI18n={initialize,mount,text,note,keyName,music,detect,match,languages,get locale(){return locale}};
 })();
 

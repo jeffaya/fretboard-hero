@@ -45,13 +45,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/instruments/guitar/apple-touch-icon-180.png">
   <link rel="stylesheet" href="/styles.css?v=10.49.13">
   <link rel="stylesheet" href="/controls.css?v=10.49.13">
-  <link rel="stylesheet" href="/fretboard.css?v=10.32.1">
-  <link rel="stylesheet" href="/quiz.css?v=10.49.14">
+  <link rel="stylesheet" href="/fretboard.css?v=10.59.2">
+  <link rel="stylesheet" href="/quiz.css?v=10.59.2">
   <link rel="stylesheet" href="/circle.css?v=10.31.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.57.0">
-  <link rel="stylesheet" href="/theme.css?v=10.52.0">
-  <link rel="stylesheet" href="/routine.css?v=10.59.1">
+  <link rel="stylesheet" href="/theme.css?v=10.59.2">
+  <link rel="stylesheet" href="/routine.css?v=10.59.2">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.59.1">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -129,57 +129,53 @@
       <div id="routineDrawer" class="responsive-drawer" aria-hidden="true">
         <div class="drawer-head"><strong>ROUTINE SETUP</strong><button id="routineMenuClose" class="icon-btn" aria-label="Close menu">×</button></div>
         <section class="control-panel">
-          <div class="control-group is-select" data-control-group="root"><label>NOTE</label><div id="routineRootControls" class="control-options"></div><div class="control-select" data-select-for="routineRootControls"></div></div>
-          <div class="control-group is-select" data-control-group="quality"><label>KEY</label><div id="routineQualityControls" class="control-options"></div><div class="control-select" data-select-for="routineQualityControls"></div></div>
+          <div class="control-group" data-control-group="root"><label>NOTE</label><div id="routineRootControls" class="control-options"></div><div class="control-select" data-select-for="routineRootControls"></div></div>
+          <div class="control-group" data-control-group="quality"><label>KEY</label><div id="routineQualityControls" class="control-options"></div><div class="control-select" data-select-for="routineQualityControls"></div></div>
           <button id="routineRootReveal" class="ui-secondary" type="button" aria-controls="routineBoard" hidden>Show frets</button>
           <button id="routineTuner" class="tuner-launch ui-secondary" type="button" data-open-tuner><span class="tuner-launch-icon" data-control-group="tuner" aria-hidden="true"></span><span>Tuner</span></button>
         </section>
       </div>
       <div id="routineDrawerBackdrop" class="drawer-backdrop"></div>
-      <div class="routine-content">
-        <article id="routineExercise" class="routine-exercise">
-          <ol id="routineSteps" class="routine-steps ui-steps" aria-label="Routine progress"></ol>
-          <div id="routineCelebration" class="routine-celebration" aria-hidden="true" hidden>
-            <div id="routineConfetti" class="routine-confetti"></div>
-            <div class="routine-medal"><svg viewBox="0 0 64 64"><path d="M20 9h24v15c0 12-6 18-12 18s-12-6-12-18Z M20 13H9v8c0 8 5 12 13 12 M44 13h11v8c0 8-5 12-13 12 M32 42v11 M22 56h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m26 24 4 4 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <article id="routineExercise" class="routine-exercise">
+        <ol id="routineSteps" class="routine-steps ui-steps" aria-label="Routine progress"></ol>
+        <div id="routineCelebration" class="routine-celebration" aria-hidden="true" hidden>
+          <div id="routineConfetti" class="routine-confetti"></div>
+          <div class="routine-medal"><svg viewBox="0 0 64 64"><path d="M20 9h24v15c0 12-6 18-12 18s-12-6-12-18Z M20 13H9v8c0 8 5 12 13 12 M44 13h11v8c0 8-5 12-13 12 M32 42v11 M22 56h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m26 24 4 4 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="routine-cue" data-no-i18n>
+          <div><p id="routineContext"><span id="routineKey" class="practice-key"></span><span id="routineDetail"></span></p><div class="routine-prompt"><h2 id="routineTitle" tabindex="-1"></h2><span id="routinePosition"></span></div></div>
+          <div class="routine-count"><strong id="routineNoteProgress"></strong><small id="routineCountUnit"></small>
+            <div id="routineRepeatProgress" hidden><strong id="routineRepeatCount"></strong><small id="routineRepeatLabel"></small></div>
           </div>
-          <div class="routine-cue" data-no-i18n>
-            <div><p id="routineContext"></p><div class="routine-prompt"><h2 id="routineTitle" tabindex="-1"></h2><span id="routinePosition"></span></div></div>
-            <div class="routine-count"><strong id="routineNoteProgress"></strong><small id="routineCountUnit"></small>
-              <div id="routineRepeatProgress" hidden><strong id="routineRepeatCount"></strong><small id="routineRepeatLabel"></small></div>
+        </div>
+        <p id="routineInstruction" hidden></p>
+        <div id="routineTransition" class="routine-transition ui-modal" role="status" aria-live="polite" aria-atomic="true" data-no-i18n hidden>
+          <div class="routine-transition-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="routine-transition-badge" aria-hidden="true"><span>✓</span></div>
+          <strong id="routineEncouragement"></strong>
+          <div class="routine-transition-inspiration">
+            <p id="routineEncouragementDetail"></p>
+            <span class="routine-transition-author"><span id="routineEncouragementCredit"></span> <b id="routineEncouragementAuthor"></b></span>
+          </div>
+        </div>
+        <div class="fretboard-wrap fretboard-stage full-width-board"><svg id="routineBoard" role="img"></svg></div>
+        <div id="routineStrumming" class="routine-strumming" hidden data-no-i18n>
+          <div class="routine-rhythm-tools">
+            <label class="routine-pattern"><span id="routinePatternLabel"></span> <select id="routinePatternIndex"></select></label>
+            <div class="routine-rhythm-controls">
+              <button id="routineRhythmPreview" class="ui-secondary" type="button" aria-pressed="false"></button>
+              <label>BPM <select id="routineTempo" aria-label="Tempo"><option>20</option><option>24</option><option>30</option><option>36</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option selected>80</option><option>100</option><option>120</option></select></label>
             </div>
           </div>
-          <p id="routineInstruction" hidden></p>
-          <div id="routineTransition" class="routine-transition ui-modal" role="status" aria-live="polite" aria-atomic="true" data-no-i18n hidden>
-            <div class="routine-transition-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="routine-transition-badge" aria-hidden="true"><span>✓</span></div>
-            <strong id="routineEncouragement"></strong>
-            <div class="routine-transition-inspiration">
-              <p id="routineEncouragementDetail"></p>
-              <span class="routine-transition-author"><span id="routineEncouragementCredit"></span> <b id="routineEncouragementAuthor"></b></span>
-            </div>
+          <div class="routine-rhythm-tab">
+            <svg id="routineRhythmTab" role="img" aria-describedby="routineLegend"></svg>
+            <div id="routineRhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden><strong id="routineRhythmGrade"></strong></div>
           </div>
-          <div class="routine-practice">
-            <div id="routineBoardWrap"><svg id="routineBoard" role="img"></svg></div>
-            <div id="routineStrumming" class="routine-strumming" hidden data-no-i18n>
-              <div class="routine-rhythm-tools">
-                <label class="routine-pattern"><span id="routinePatternLabel"></span> <select id="routinePatternIndex"></select></label>
-                <div class="routine-rhythm-controls">
-                  <button id="routineRhythmPreview" class="ui-secondary" type="button" aria-pressed="false"></button>
-                  <label>BPM <select id="routineTempo" aria-label="Tempo"><option>20</option><option>24</option><option>30</option><option>36</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option selected>80</option><option>100</option><option>120</option></select></label>
-                </div>
-              </div>
-              <div class="routine-rhythm-tab">
-                <svg id="routineRhythmTab" role="img" aria-describedby="routineLegend"></svg>
-                <div id="routineRhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden><strong id="routineRhythmGrade"></strong></div>
-              </div>
-              <p id="routineAudioError" role="status" hidden></p>
-              <details><summary id="routineGuideLabel"></summary><p id="routinePatternHelp"></p><p id="routineLegend" class="routine-legend"></p><p id="routineRepeatHint"></p></details>
-            </div>
-          </div>
+          <p id="routineAudioError" role="status" hidden></p>
+          <details><summary id="routineGuideLabel"></summary><p id="routinePatternHelp"></p><p id="routineLegend" class="routine-legend"></p><p id="routineRepeatHint"></p></details>
+        </div>
         <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button">Next →</button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button class="learn-card" type="button" data-go="learn"><img src="/assets/home/learn.svg" alt="" width="28" height="28">Learn</button><button class="quiz-card" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
-        </article>
-      </div>
+      </article>
     </section>
 
     <section id="learn" class="screen learn-screen" aria-label="Learn">
@@ -230,7 +226,7 @@
         </div>
       </div>
       <div id="mapDrawerBackdrop" class="drawer-backdrop"></div>
-      <div class="fretboard-wrap fretboard-stage map-board"><svg id="mapFretboard" role="img" aria-label="All notes on the fretboard"></svg></div>
+      <div class="fretboard-wrap fretboard-stage full-width-board"><svg id="mapFretboard" role="img" aria-label="All notes on the fretboard"></svg></div>
       
     </section>
 
@@ -266,7 +262,7 @@
         <div class="hud-stat hud-time"><span>TIME LEFT</span><strong><b id="quizTime">60.0</b>s</strong></div>
       </div>
       <div class="quiz-head">
-        <h2 id="quizChord">A MINOR</h2>
+        <h2 id="quizChord" class="practice-key" data-no-i18n></h2>
         <p id="quizPrompt">Find the <strong>NOTE</strong></p>
         <div id="quizFeedback" class="quiz-feedback">Touch any correct occurrence on the fretboard.</div>
       </div>
@@ -309,7 +305,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.59.1" defer></script>
+  <script src="/bootstrap.js?v=10.59.2" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>
