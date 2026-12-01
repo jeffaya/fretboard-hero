@@ -64,11 +64,14 @@ for(const [instrument,strings] of instruments){
       const rhythm=await page.locator('#routineStrumming').isVisible();
       await visibleDrawing(page,rhythm?'#routineRhythmTab':'#routineBoard',{notes:false,minHeight:40});
       await expect(page.locator('#routineNext')).toBeEnabled();
+      if(!rhythm){
+        await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
+        await expect(page.locator('#routineSummary')).toBeHidden();
+      }
       if(instrument==='guitar'&&i===2){
         for(const [context,count] of [['A minor · Diagonal 1 · Ascending',15],['A minor · Diagonal 1 · Returning',14],
           ['A minor · Diagonal 2 · Ascending',15],['A minor · Diagonal 2 · Returning',14]]){
-          await expect(page.locator('#routineContext')).toHaveText('Pentatonic A minor');
-          await expect(page.locator('#routineDetail')).toHaveText(context.slice(10)+' · Frets '+(context.includes('Diagonal 1')?'0–12':'6–17'));
+          await expect(page.locator('#routineHint')).toContainText(context.slice(10)+' · Frets '+(context.includes('Diagonal 1')?'0–12':'6–17'));
           await expect(page.locator('#routineNoteProgress')).toHaveText(`1 / ${count}`);
           const frets=page.locator('#routineBoard [data-fret-label]'),first=context.includes('Diagonal 1');
           await expect(frets.first()).toHaveText(first?'0':'6');

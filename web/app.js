@@ -212,19 +212,11 @@
   const {surface:premiumSurface,fret:premiumFret,string:premiumString}=appearance;
 
 
-  // Shared neck renderer for Learn, Map and Quiz.
-  // Modes only add their own overlays, notes and interactions on top of this shared core.
-  function renderFretboardCore(svg,{prefix,maxFret,onSurface,fretOffset=0,fitPortrait=false}={}){
-    const vertical=portrait();
+  // Each screen draws its overlays on the same instrument geometry.
+  function renderFretboardCore(svg,{prefix,maxFret,onSurface,fretOffset=0}={}){
     const stage=svg.parentElement;
-    const ratio=stage.clientHeight?stage.clientWidth/stage.clientHeight:0;
-    const size={stageRatio:stage.classList.contains('full-width-board')?ratio:0};
-    if(vertical&&fitPortrait&&ratio){
-      // Preserve the native 26-unit note radius even on short twelve-fret boards.
-      size.height=Math.max(155+maxFret*72,520/ratio);
-      size.width=size.height*ratio;
-    }
-    const layout=FretboardLayout.create({portrait:vertical,stringCount:STRING_COUNT,maxFret,...size});
+    const stageRatio=stage.classList.contains('full-width-board')&&stage.clientHeight?stage.clientWidth/stage.clientHeight:0;
+    const layout=FretboardLayout.create({portrait:portrait(),stringCount:STRING_COUNT,maxFret,stageRatio});
     const {isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos}=layout;
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML='';
     svg.dataset.noteRadius=String(Math.min(isP?26:24,(fretPos(1)-fretPos(0)-20)/2));
