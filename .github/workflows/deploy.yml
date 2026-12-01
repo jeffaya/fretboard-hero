@@ -115,7 +115,7 @@ jobs:
         with:
           name: microphone-test-bundle
           path: ${{ runner.temp }}/mic
-      - name: Install the release bundle as an APK for the emulator
+      - name: Create the emulator APK from the release bundle
         working-directory: ${{ runner.temp }}/mic
         run: |
           curl --fail --location --retry 3 --output bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
@@ -123,6 +123,13 @@ jobs:
           keytool -genkeypair -keystore emulator.jks -alias ci -storepass android -keypass android -keyalg RSA -validity 2 -dname "CN=CI Test Only"
           java -jar bundletool.jar build-apks --bundle=fretboard-hero-guitar-store-release.aab --output=release.apks --mode=universal --ks=emulator.jks --ks-key-alias=ci --ks-pass=pass:android --key-pass=pass:android
           unzip -p release.apks universal.apk > release.apk
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - working-directory: tests/browser
+        run: npm ci
       - name: Give the runner access to KVM
         run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
       - name: Exercise microphone denial, retry and capture inside the installed app
@@ -134,6 +141,12 @@ jobs:
           profile: pixel_6
           script: |
             adb install "$RUNNER_TEMP/mic/release.apk"
+            adb shell am set-debug-app --persistent com.android.chrome
+            adb shell pm grant com.android.chrome android.permission.RECORD_AUDIO
+            adb reverse tcp:4173 tcp:4173
+            node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
+            node tests/browser/android-device-microphone.cjs
+            node tests/browser/android-device-microphone.cjs https://fretboard-hero.com
             python3 tests/android/microphone.py
   browser:
     name: Browser / ${{ matrix.project }}
