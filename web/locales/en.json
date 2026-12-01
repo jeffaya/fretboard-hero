@@ -278,6 +278,7 @@
   "Skills included": "Skills included",
   "Scan to open the store": "Scan to open the store",
   "{store} — store link not configured": "{store} — store link not configured",
+  "{note} string, fret {fret}": "{note} string, fret {fret}",
   "{note} string {string}, fret {fret}": "{note} string {string}, fret {fret}",
   "Google Play is unavailable. Please try again.": "Google Play is unavailable. Please try again.",
   "App Store is unavailable. Please try again.": "App Store is unavailable. Please try again.",

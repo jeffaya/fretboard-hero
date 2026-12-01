@@ -93,6 +93,18 @@ body[data-screen]:not([data-screen="home"]) .stage-light { opacity: .08; animati
 
 .learn-card { --ui-accent: var(--ui-purple); --ui-tint: #2b073e; }
 
+.practice-key {
+  display: inline-block;
+  padding: .02em .36em;
+  border: 1px solid #70f7ff80;
+  border-radius: .35em;
+  background: #0c373e;
+  color: #70f7ff;
+  font: inherit;
+  font-weight: 700;
+  text-shadow: 0 0 8px #70f7ff44;
+}
+
 .quiz-card,
 .routine-card { --ui-accent: var(--ui-orange); --ui-tint: #32140a; }
 

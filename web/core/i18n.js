@@ -54,8 +54,13 @@
     }
     return result===undefined?input:input.slice(0,input.indexOf(core))+result+input.slice(input.indexOf(core)+core.length);
   }
+  function keyName(root,quality){
+    if(!quality)return note(root);
+    if(locale==='fr')return note(root)+' '+text(quality).toLocaleLowerCase(locale);
+    return text(`${root} ${quality}`);
+  }
   const rendered=new WeakMap();
-  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,#quizChord,.degree-chord strong,#circleRelative,#circleSignature';
+  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,.degree-chord strong,#circleRelative,#circleSignature';
   const skip=element=>!element||element.closest('script,style,code,[data-no-i18n],.language-picker');
   function translateNode(node){
     if(node.nodeType===3){if(skip(node.parentElement))return;if(rendered.get(node)===node.data)return;const value=node.parentElement.closest(musicalContext)&&!/^([A-G][#♯♭]?)\s+(major|minor)$/i.test(node.data.trim())?text(music(node.data)):text(node.data);rendered.set(node,value);if(value!==node.data)node.data=value;return}
@@ -140,13 +145,13 @@
     const requested=new URL(location.href).searchParams.get('lang');
     locale=supported.has(pageLocale)?pageLocale:match(requested)||match(saved)||detect(navigator.languages?.length?navigator.languages:[navigator.language]);
     if(locale!=='en'){
-      try{const response=await fetch('/locales/'+locale+'.json?v=10.59.0');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
+      try{const response=await fetch('/locales/'+locale+'.json?v=10.59.3');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
     }
     document.querySelector('a[href^="https://fretboard-hero.com/privacy"]')?.setAttribute('href','https://fretboard-hero.com/privacy?lang='+locale);
     document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';
     return locale;
   }
   if(typeof module==='object'&&module.exports)module.exports={formatNote};
-  if(typeof window!=='undefined')window.FretboardI18n={initialize,mount,text,note,music,detect,match,languages,get locale(){return locale}};
+  if(typeof window!=='undefined')window.FretboardI18n={initialize,mount,text,note,keyName,music,detect,match,languages,get locale(){return locale}};
 })();
 

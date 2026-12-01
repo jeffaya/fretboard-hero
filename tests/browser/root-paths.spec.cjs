@@ -9,30 +9,90 @@ const board=page=>page.locator('#routineBoard');
 async function positions(page){
   return board(page).locator('[data-state]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.fret)).sort((a,b)=>a-b).map(String));
 }
-test('Guitar roots remember played positions, clear the outward path and reveal memory targets on demand',async({page})=>{
+test('Routine uses the Map toolbar and full-width neck across desktop, tablet and phone layouts',async({page})=>{
+  test.slow();
+  await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
+  await page.goto('/?instrument=guitar&lang=fr');await ready(page);
+  for(const [width,height,compact] of [[1920,1080,false],[1920,900,false],[1440,900,false],[1366,768,false],[1024,768,false],[820,1180,false],[768,1024,false],[932,430,true],[393,852,true]]){
+    await page.setViewportSize({width,height});
+    await openMenu(page,'fretmap');
+    const map=page.locator('#mapFretboard'),mapWidth=(await map.locator('[data-neck-texture]').boundingBox()).width;
+    await expect(page.locator('#mapMenuBtn')).toBeVisible({visible:compact});
+    await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'routine');
+    const toggle=page.locator('#routineMenuBtn'),panel=page.locator('#routineDrawer'),mic=page.locator('#routineMic');
+    await expect(toggle).toBeVisible({visible:compact});await expect(panel).toHaveAttribute('aria-hidden',String(compact));
+    await expect(mic).toBeInViewport();
+    if(compact)await toggle.click();
+    await expect(panel).toHaveJSProperty('inert',false);await expect(page.locator('#routineTuner')).toBeInViewport();
+    if(compact)await page.locator('#routineMenuClose').click();
+    const neck=page.locator('#routineBoard');
+    expect((await neck.locator('..').boundingBox()).width).toBeCloseTo(width,0);
+    if(width>=1024&&width>height){
+      const wood=await neck.locator('[data-neck-texture]').boundingBox();
+      expect(wood.width).toBeGreaterThan(mapWidth*.95);
+    }
+    await expect(page.locator('#routineNext')).toBeInViewport();
+    await page.locator('#routine [data-go=home]').click();
+  }
+});
+test('Quiz and Routine use the same localized musical label',async({page})=>{
+  await start(page);
+  const routineKey=page.locator('#routineKey'),quizKey=page.locator('#quizChord');
+  const labelStyle=node=>{
+    const style=getComputedStyle(node);
+    return [style.color,style.fontFamily,style.fontStyle,style.fontWeight,style.textShadow,style.backgroundColor,style.borderColor];
+  };
+  const expected=await page.evaluate(()=>FretboardI18n.keyName('A','minor'));
+  expect(expected).toBe('La mineur');
+  await expect(routineKey).toHaveText(expected);
+  const style=await routineKey.evaluate(labelStyle);
+  await page.locator('#routine [data-go=home]').click();await openMenu(page,'quiz');
+  await page.evaluate(()=>{Math.random=()=>0});
+  await page.locator('#startQuizButton').click();
+  await expect(quizKey).toHaveText('La');
+  expect(await quizKey.evaluate(labelStyle)).toEqual(style);
+});
+test('Guitar roots remember played positions, clear the outward path and highlight each return target',async({page})=>{
   await start(page);
   const outward=['0','2','5','5','7','10','12'];
-  await expect(page.locator('#routineTitle')).toHaveText('La');
+  await expect(page.locator('#routineTarget')).toHaveText('La');
   await expect.poll(()=>positions(page)).toEqual(outward);
   const footerTop=(await page.locator('#routineNext').boundingBox()).y;
   await board(page).focus();await page.keyboard.press('Enter');
   await expect(board(page).locator('[data-state=played] text')).toHaveText(['La']);
-  await expect(page.locator('#routineNext')).toHaveText('Essaie de mémoire →');
+  await expect(page.locator('#routineNext')).toHaveText('Retour →');
   await next(page);
   await expect.poll(()=>positions(page)).toEqual(['12']);
-  await expect(page.locator('#routineContext')).toContainText('De mémoire');
+  await expect(page.locator('#routineDetail')).toContainText('Retour');
   await board(page).focus();await page.keyboard.press('Space');
-  await expect(board(page).locator('[data-state=target]')).toHaveCount(0);
+  await expect(board(page).locator('[data-state=target]')).toHaveAttribute('data-fret','10');
+  await expect(board(page).locator('[data-state=target] text')).toHaveText('La');
   await expect(board(page).locator('[data-state=played]')).toHaveAttribute('data-fret','12');
-  await expect(page.locator('#routinePosition')).not.toContainText('10');
+  await expect(page.locator('#routinePosition')).toHaveText('corde de Si · case 10');
   const size=page.viewportSize();await page.setViewportSize({width:size.height,height:size.width});await page.clock.runFor(150);
-  await expect.poll(()=>positions(page)).toEqual(['12']);
+  await expect.poll(()=>positions(page)).toEqual(['10','12']);
   await page.setViewportSize(size);await page.clock.runFor(150);
   await drawer(page,'routine',true);await page.locator('#routineRootReveal').click();await drawer(page,'routine',false);
   await expect.poll(()=>positions(page)).toEqual(outward);
-  await next(page);await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
+  for(const [string,fret] of [[4,10],[2,7],[5,5],[0,5],[3,2],[1,0]]){
+    const target=board(page).locator('[data-state=target]');
+    await expect(target).toHaveAttribute('data-string',String(string));
+    await expect(target).toHaveAttribute('data-fret',String(fret));
+    await board(page).click();
+  }
+  await expect(page.locator('#routineNoteProgress')).toHaveText('7 / 7');
+  await page.clock.runFor(2800);
+  await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
   await page.locator('#routineSteps button').last().click();
-  await expect(page.locator('#routineStrumming')).toBeVisible();
+  await expect(page.locator('#routineTitle')).toHaveText('Échauffement main droite');
+  await expect(page.locator('#routinePosition')).toHaveText('Un accord au choix, ou les cordes étouffées.');
+  await expect(page.locator('#routinePatternSteps li')).toHaveCount(3);
+  await expect(page.locator('#routineRepeatCount')).toHaveText('0 / 3');
+  await expect(page.locator('#routineRepeatDots span')).toHaveCount(3);
+  await expect(page.locator('#routineLegend')).toBeVisible();
+  expect((await page.locator('#routineRepeatCount').boundingBox()).y).toBeGreaterThan((await page.locator('#routineRhythmTab').boundingBox()).y);
+  await page.locator('#routineNext').click();
+  await expect(page.locator('#routinePatternSteps li').nth(1)).toHaveAttribute('aria-current','step');
   expect(Math.abs((await page.locator('#routineNext').boundingBox()).y-footerTop)).toBeLessThan(2);
   await page.locator('#routineSteps button').first().click();
   await expect.poll(()=>positions(page)).toEqual(outward);
@@ -41,12 +101,14 @@ test('Guitar roots remember played positions, clear the outward path and reveal 
 test('Pentatonic progress preserves the neck and its native badges, then triads light three strings together',async({page})=>{
   await start(page);
   await page.locator('#routineSteps button').nth(2).click();
+  await expect(page.locator('#routineContext')).toHaveText('Pentatonique La mineur');
   const neck=board(page),texture=await neck.locator('[data-neck-texture]').elementHandle();
   for(let i=0;i<4;i++)await neck.click();
   const target=neck.locator('.neck-note[data-state=target]'),played=neck.locator('.neck-note[data-state=played]');
   await expect(target).toHaveAttribute('data-string','1');
   await expect(target).toHaveAttribute('data-fret','7');
   await expect(target.locator('text')).toHaveText('Mi');
+  await expect(page.locator('#routinePosition')).toHaveText('corde de La · case 7');
   await expect(target.locator('circle[fill="url(#routineNoteGlass)"]')).toHaveAttribute('stroke','#ff3ec9');
   await expect(played.locator('circle[fill="url(#routineNoteGlass)"][stroke="#969696"]')).toHaveCount(4);
   await expect(played.locator('text')).toHaveText(['Sol','La','Do','Ré']);
@@ -67,6 +129,7 @@ for(const [instrument,frets] of [['bass-4',['0','2','5','7','12']],['ukulele',['
   });
 }
 test('Changing the guitar key or quality recalculates the root positions from the nut',async({page})=>{
+  test.slow();
   await start(page,{locale:'en',unlocked:true});
   const tuning=[4,9,2,7,11,4];
   for(const [pc,root] of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].entries()){

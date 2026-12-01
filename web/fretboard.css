@@ -146,10 +146,10 @@
 
 .fretmap-screen { flex-direction: column; height: 100dvh; overflow: hidden; }
 
-.map-board { margin-bottom: 0; }
+.full-width-board { margin-bottom: 0; }
 
 @media (max-width:800px) {
-  .map-board { margin: 0 10px; }
+  .full-width-board { margin: 0 10px; }
 }
 
 .legend-pair { display: inline-flex; align-items: center; gap: 6px; }
@@ -241,7 +241,7 @@
 }
 
 .learn-board,
-.map-board {
+.full-width-board {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,7 +250,7 @@
 }
 
 .learn-board svg,
-.map-board svg {
+.full-width-board svg {
   max-height: 100%;
   height: auto;
   filter: saturate(1.05) contrast(1.08) drop-shadow(0 16px 24px #000b) drop-shadow(0 0 18px #27d7ff12);
@@ -258,7 +258,7 @@
 
 @media (max-width:1024px), (orientation:portrait) {
   .learn-board,
-  .map-board { margin-inline: auto; }
+  .full-width-board { margin-inline: auto; }
 }
 
 .learn-board {
@@ -272,7 +272,7 @@
   flex: 1 1 auto;
 }
 
-.map-board {
+.full-width-board {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   padding-left: 0;
@@ -282,7 +282,7 @@
 }
 
 .learn-board svg,
-.map-board svg {
+.full-width-board svg {
   width: 100%;
   max-width: none;
   margin: 0;
@@ -344,14 +344,14 @@
 
   .learn-learning-area .legend-filter small { font-size: 9px; margin: 0; }
 
-  .map-board {
+  .full-width-board {
     width: 100vw;
     max-width: none;
     min-height: 0;
     flex: 1 1 auto;
   }
 
-  .map-board svg {
+  .full-width-board svg {
     height: 100%;
     width: 100%;
     max-height: 100%;
@@ -372,7 +372,7 @@
   .learn-learning-area .learn-legend-row { flex: 0 0 auto; }
 
   .learn-board,
-  .map-board {
+  .full-width-board {
     width: 100vw;
     max-width: none;
     margin-left: calc(50% - 50vw);
@@ -408,7 +408,7 @@
 
 @media (min-width:1200px) {
   .learn-board,
-  .map-board { margin-top: 4px; }
+  .full-width-board { margin-top: 4px; }
 }
 
 @media (orientation:portrait) and (max-width:1199px) {
@@ -421,7 +421,7 @@
   }
 
   .learn-board,
-  .map-board {
+  .full-width-board {
     flex: 1 1 auto;
     min-height: 0;
     width: 100vw;
@@ -433,7 +433,7 @@
   }
 
   .learn-board svg,
-  .map-board svg {
+  .full-width-board svg {
     display: block;
     width: auto;
     height: 100%;
@@ -458,10 +458,10 @@
 }
 
 @media (min-width:768px) and (max-width:1199px) and (orientation:portrait) {
-  .map-board { min-height: 0; }
+  .full-width-board { min-height: 0; }
 
   .learn-board svg,
-  .map-board svg { max-width: 92vw; }
+  .full-width-board svg { max-width: 92vw; }
 
   .learn-learning-area .learn-board { flex: 1 1 0; min-height: 0; margin: 0; }
 

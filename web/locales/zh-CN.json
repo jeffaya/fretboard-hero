@@ -278,6 +278,7 @@
   "Skills included": "包含的功能",
   "Scan to open the store": "扫码打开商店",
   "{store} — store link not configured": "{store} — 尚未配置链接",
+  "{note} string, fret {fret}": "{note}弦 · 第{fret}品",
   "{note} string {string}, fret {fret}": "第{string}弦（{note}），第{fret}品",
   "Google Play is unavailable. Please try again.": "Google Play暂不可用，请重试。",
   "App Store is unavailable. Please try again.": "App Store暂不可用，请重试。",

@@ -278,6 +278,7 @@
   "Skills included": "Enthaltene Funktionen",
   "Scan to open the store": "Scannen, um den Store zu öffnen",
   "{store} — store link not configured": "{store} — Store-Link nicht eingerichtet",
+  "{note} string, fret {fret}": "{note}-Saite · Bund {fret}",
   "{note} string {string}, fret {fret}": "Saite {string} ({note}), Bund {fret}",
   "Google Play is unavailable. Please try again.": "Google Play ist nicht verfügbar. Versuche es erneut.",
   "App Store is unavailable. Please try again.": "App Store ist nicht verfügbar. Versuche es erneut.",

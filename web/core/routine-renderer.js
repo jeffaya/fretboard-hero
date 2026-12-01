@@ -9,10 +9,10 @@
     return [last<=12?0:Math.min(...frets,last-11),last];
   }
   function render(svg,exercise,engine,index,{renderCore,appearance,svgEl}){
-    const width=svg.clientWidth,height=svg.clientHeight;
+    const {clientWidth:width,clientHeight:height}=svg.parentElement;
     if(!width||!height)return;
     const {columns,rootRecall}=exercise;
-    const [start,end]=windowFor(exercise.rangeColumns||columns);
+    const [start,end]=exercise.fretRange;
     const {maxFret,localFret}=FretboardLayout.fretWindow(start,end);
     const key=[start,end,width,height,engine.stringCount].join(':');
     let surface=surfaces.get(svg);
@@ -26,8 +26,7 @@
     layer.replaceChildren();
     const points=new Map(),route=[],openBadges=new Set();
     for(const [i,column] of columns.entries()){
-      // On the return journey only the starting note and confirmed notes are disclosed.
-      if(rootRecall&&i>=index&&i!==0)break;
+      if(rootRecall&&i>index)break;
       for(const note of column.notes){
         const {string,fret}=note,id=string+':'+fret;
         const along=FretboardLayout.fretCenter(localFret(fret),core.fretPos),across=core.visualStringPos(string);
@@ -66,5 +65,5 @@
       label.style.visibility=openBadges.has(Number(label.dataset.string))?'hidden':'';
     }
   }
-  window.RoutineRenderer=Object.freeze({render});
+  window.RoutineRenderer=Object.freeze({windowFor,render});
 })();

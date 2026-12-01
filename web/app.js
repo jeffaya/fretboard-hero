@@ -39,7 +39,7 @@
   }));
   window.FretboardNavigation?.subscribe(screen=>go(screen==='tuner'?'home':screen,{history:false}));
   // Shared controls live in core/controls.js.
-  ['learn','map','routine'].forEach(name=>FretboardControls.bindDrawer({name,alwaysCollapsible:name==='routine'}));
+  ['learn','map','routine'].forEach(name=>FretboardControls.bindDrawer({name}));
 
   // Adaptive select-buttons proxy the existing buttons, so gameplay has
   // one source of truth regardless of responsive presentation.
@@ -77,10 +77,9 @@
   document.addEventListener('click',e=>{if(!e.target.closest('.control-select'))$$('.control-select.select-open').forEach(x=>{x.classList.remove('select-open');x.querySelector('.select-trigger')?.setAttribute('aria-expanded','false')})});
 
   function updateAdaptiveControls(){
-    const mobile=matchMedia('(max-width:767px), (orientation:landscape) and (max-width:1000px) and (max-height:599px)').matches;
     const toolbars=[$('#learnDrawer'),$('#mapDrawer'),$('#routineDrawer')].filter(Boolean);
-    toolbars.forEach(toolbar=>toolbar.querySelectorAll('.control-group').forEach(g=>g.classList.toggle('is-select',toolbar.id==='routineDrawer')));
-    if(mobile)return;
+    toolbars.forEach(toolbar=>toolbar.querySelectorAll('.control-group').forEach(g=>g.classList.remove('is-select')));
+    if(FretboardControls.compactLayout.matches)return;
 
     toolbars.forEach(toolbar=>{
       const row=toolbar.querySelector('.control-panel')||toolbar;
@@ -91,10 +90,11 @@
       const fits=()=>{
         const style=getComputedStyle(row);
         const gap=parseFloat(style.columnGap||style.gap)||0;
-        const required=groups.reduce((sum,g)=>sum+g.getBoundingClientRect().width,0)+gap*Math.max(0,groups.length-1);
+        const widths=[...row.children].map(child=>child.getBoundingClientRect().width).filter(width=>width>0);
+        const required=widths.reduce((sum,width)=>sum+width,0)+gap*Math.max(0,widths.length-1);
         return required<=row.getBoundingClientRect().width+1;
       };
-      // Same degradation order on Learn and Map. Wide controls collapse first.
+      // Collapse wide controls first on every practice toolbar.
       const order=['fretboard','root','note','context','quality','mode'];
       for(const type of order){
         if(fits())break;
@@ -114,7 +114,7 @@
   window.addEventListener('resize',scheduleControlsRefresh);
 
   const routineSession=RoutineSession.create({
-    engine,refreshControls:refreshAllSelects,
+    engine,refreshControls:refreshAllSelects,pulseCount,
     renderBoard:(...args)=>RoutineRenderer.render(...args,{appearance,renderCore:renderFretboardCore,svgEl})
   });
 
@@ -216,9 +216,10 @@
   // Modes only add their own overlays, notes and interactions on top of this shared core.
   function renderFretboardCore(svg,{prefix,maxFret,onSurface,fretOffset=0,fitPortrait=false}={}){
     const vertical=portrait();
-    const size={};
-    if(vertical&&fitPortrait){
-      const ratio=svg.clientWidth/svg.clientHeight;
+    const stage=svg.parentElement;
+    const ratio=stage.clientHeight?stage.clientWidth/stage.clientHeight:0;
+    const size={stageRatio:stage.classList.contains('full-width-board')?ratio:0};
+    if(vertical&&fitPortrait&&ratio){
       // Preserve the native 26-unit note radius even on short twelve-fret boards.
       size.height=Math.max(155+maxFret*72,520/ratio);
       size.width=size.height*ratio;
@@ -352,7 +353,7 @@
     if(state.quiz?.timer)clearInterval(state.quiz.timer);
     state.quiz={correct:0,multiplier:1,score:0,current:null,locked:true,inputEnabledAt:Infinity,questionId:0,timer:null,endsAt:null,finished:false,started:false};
     state.quizReveal=null;resetQuizHud();
-    $('#quizChord').textContent='READY?';$('#quizPrompt').innerHTML='Find the <strong>NOTE</strong>';$('#quizFeedback').textContent='The clock starts when you press START QUIZ.';
+    $('#quizChord').textContent=FretboardI18n.text('READY?');$('#quizPrompt').innerHTML='Find the <strong>NOTE</strong>';$('#quizFeedback').textContent='The clock starts when you press START QUIZ.';
     const board=$('#quizFretboard');if(board)board.replaceChildren();
     showQuizIntro();
   }
@@ -380,7 +381,7 @@
   function nextQuestion(){
     const qz=state.quiz;if(!qz||qz.finished)return;if(performance.now()>=qz.endsAt){finishQuiz();return}
     const questionMultiplier=Math.max(1,Math.min(QUIZ_MAX_MULTIPLIER,Number(qz.multiplier)||1));qz.current=randomQuestion(questionMultiplier);if(questionMultiplier<3)qz.current.target='root';qz.current.multiplierAtStart=questionMultiplier;qz.current.window=pickQuizWindow(qz.correct);qz.questionId++;qz.locked=false;qz.inputEnabledAt=performance.now()+120;
-    const chordEl=$('#quizChord');chordEl.textContent=qz.current.target==='third'?`${qz.current.root} ${qz.current.quality.toUpperCase()}`:qz.current.root;
+    const chordEl=$('#quizChord');chordEl.textContent=FretboardI18n.keyName(qz.current.root,qz.current.quality);
     const lab=qz.current.target==='root'?'ROOT':qz.current.target==='third'?(qz.current.quality==='minor'?'♭3RD':'3RD'):'5TH';
     $('#quizPrompt').innerHTML=`Find the <strong>${lab}</strong>`;const targetEl=$('#quizPrompt strong');
     [chordEl,targetEl].forEach(el=>{if(!el)return;el.classList.remove('quiz-target-change');void el.offsetWidth;el.classList.add('quiz-target-change')});
@@ -392,7 +393,13 @@
     if(n)n.textContent=(remaining/1000).toFixed(1);const timeCell=$('.hud-time');timeCell?.classList.toggle('time-warning',remaining<=10000&&remaining>0);timeCell?.classList.toggle('time-critical',remaining<=5000&&remaining>0);
     if(remaining<=0)finishQuiz();
   }
-  function animateHud(el,cls,duration=650){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),duration)}
+  function animateHud(el,cls,duration=650){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);return setTimeout(()=>el.classList.remove(cls),duration)}
+  const countPulses=new WeakMap();
+  function pulseCount(el){
+    if(!el)return;
+    clearTimeout(countPulses.get(el));
+    countPulses.set(el,animateHud(el,'hud-score-pop',520));
+  }
   function animateScore(el,from,to){if(!el)return;const safeFrom=Math.min(from,to),token=String((Number(el.dataset.scoreAnim)||0)+1);el.dataset.scoreAnim=token;const start=performance.now(),duration=460;function tick(now){if(el.dataset.scoreAnim!==token)return;const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3),v=Math.max(safeFrom,Math.round(safeFrom+(to-safeFrom)*ease));el.textContent=v.toLocaleString(window.FretboardI18n?.locale||'en-US');if(t<1)requestAnimationFrame(tick);else el.textContent=to.toLocaleString(window.FretboardI18n?.locale||'en-US')}requestAnimationFrame(tick)}
   function quizRankProgress(score){if(score<=0)return 0;const current=quizRank(score);const idx=QUIZ_RANKS.findIndex(r=>r[2]===current.rank);if(idx<=0)return 100;const next=QUIZ_RANKS[idx-1][0],floor=current.min;return Math.max(0,Math.min(100,((score-floor)/(next-floor))*100))}
   function updateQuizStats({scoreGain=0,rankChanged=false,multiplierChanged=false,previousScore=null,error=false}={}){
@@ -400,7 +407,7 @@
     const score=$('#scoreCount'),combo=$('#comboCount'),rank=$('#liveRank'),meter=$('#rankProgress'),hud=$('.quiz-hud');
     if(score){if(scoreGain&&previousScore!==null)animateScore(score,previousScore,qz.score);else score.textContent=qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')}if(combo)combo.textContent=qz.multiplier;
     const r=qz.score>0?quizRank(qz.score):null;if(rank)rank.textContent=r?`${r.emoji} ${r.rank}`:'—';if(meter)meter.style.width=`${quizRankProgress(qz.score)}%`;
-    if(scoreGain){const gain=$('#scoreGain');if(gain){gain.textContent=`+${scoreGain.toLocaleString(window.FretboardI18n?.locale||'en-US')}`;animateHud(gain,'hud-gain-pop',720)}animateHud(score,'hud-score-pop',520)}
+    if(scoreGain){const gain=$('#scoreGain');if(gain){gain.textContent=`+${scoreGain.toLocaleString(window.FretboardI18n?.locale||'en-US')}`;animateHud(gain,'hud-gain-pop',720)}pulseCount(score)}
     if(multiplierChanged){animateHud($('#comboWrap'),error?'hud-combo-break':'hud-flip',620);animateHud($('.hud-combo'),error?'hud-cell-break':'hud-cell-charge',620)}
     if(rankChanged){animateHud($('.hud-rank'),'hud-rank-card-up',900);animateHud(rank,'hud-rank-up',900);animateHud(hud,'hud-rank-flash',900)}
     hud?.classList.toggle('hud-hot',qz.multiplier===4);hud?.classList.toggle('hud-on-fire',qz.multiplier>=5);

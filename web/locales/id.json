@@ -278,6 +278,7 @@
   "Skills included": "Fitur yang tersedia",
   "Scan to open the store": "Pindai untuk membuka toko",
   "{store} — store link not configured": "{store} — tautan belum diatur",
+  "{note} string, fret {fret}": "senar {note} · fret {fret}",
   "{note} string {string}, fret {fret}": "Senar {string} ({note}), fret {fret}",
   "Google Play is unavailable. Please try again.": "Google Play tidak tersedia. Coba lagi.",
   "App Store is unavailable. Please try again.": "App Store tidak tersedia. Coba lagi.",

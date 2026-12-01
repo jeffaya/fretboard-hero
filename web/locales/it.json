@@ -278,6 +278,7 @@
   "Skills included": "Abilità incluse",
   "Scan to open the store": "Scansiona per aprire lo store",
   "{store} — store link not configured": "{store} — collegamento allo store non configurato",
+  "{note} string, fret {fret}": "corda di {note} · tasto {fret}",
   "{note} string {string}, fret {fret}": "Corda {note}, numero {string}, tasto {fret}",
   "Google Play is unavailable. Please try again.": "Google Play non è disponibile. Riprova.",
   "App Store is unavailable. Please try again.": "App Store non è disponibile. Riprova.",

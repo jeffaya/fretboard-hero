@@ -1,8 +1,7 @@
 /* The practice surface uses the shared neck and note appearance from Learn and Map. */
 .routine-screen { flex-direction:column; height:100dvh; min-height:0; overflow:hidden; }
-#routine>.topbar { flex:none; grid-template-columns:42px minmax(0,1fr) 44px 42px; }
-#routine>.topbar>.section-heading { align-items:flex-start; text-align:start; }
-#routineMenuBtn { grid-column:4; display:flex; }
+#routine>.topbar { flex:none; }
+#routineMenuBtn { grid-column:4; }
 #routineListening { grid-column:3; grid-row:1; position:relative; }
 #routine [hidden] { display:none !important; }
 #routineMic { position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; }
@@ -14,59 +13,46 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 #routineListening:has(.is-error) #routineMic { color:#ffb79b; }
 #routineListening:is(:hover,:focus-within) #routineMicStatus.is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
-.routine-content { width:min(1280px,100%); margin-inline:auto; display:flex; flex:1; min-height:0; }
-.routine-exercise { position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
+.routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
 .routine-steps.ui-steps { flex:none; margin:9px 12px 0; }
 .routine-cue { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px; }
-#routineContext { margin:0 0 3px; color:var(--ui-muted); font-size:clamp(15px,2vw,19px); }
-.routine-prompt { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
-#routineTitle { margin:0; color:white; font-size:clamp(28px,4vw,38px); line-height:1.1; }
-#routineTitle:focus { outline:none; }
-#routinePosition { color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
+#routineContext { margin:0; color:white; font-size:clamp(22px,3vw,34px); line-height:1.2; }
+#routineContext:focus { outline:none; }
+.routine-prompt { margin:3px 0 0; color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
+#routineTarget:not(:empty) + #routinePosition:not(:empty)::before { content:" · "; }
+#routineDetail { color:var(--ui-muted); font-size:clamp(13px,1.4vw,16px); }
 .routine-count { flex:none; text-align:end; font-variant-numeric:tabular-nums; }
 .routine-count strong,.routine-count small { display:block; line-height:1.1; }
 .routine-count strong { font-size:clamp(20px,3vw,30px); }
 .routine-count small { max-width:9em; font-size:14px; color:var(--ui-muted); }
-.routine-practice { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:auto; flex:1; }
-#routineBoardWrap { flex:1; min-height:0; }
-#routineBoard { display:block; width:100%; height:100%; direction:ltr; }
 #routineBoard[role=button] { cursor:pointer; }
 .routine-path { fill:none; stroke:#79d4ba; stroke-width:3.3; opacity:.7; stroke-linejoin:round; stroke-linecap:round; }
-.routine-strumming { margin-block:auto; padding-inline:8px; }
-.routine-rhythm-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.routine-pattern { min-width:0; }
-.routine-pattern select { max-width:100%; min-height:44px; font:inherit; color:var(--ui-text); background:var(--ui-bg); border:0; }
-.routine-pattern span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-.routine-strumming summary { display:list-item; padding:12px 4px; cursor:pointer; color:var(--ui-muted); }
-.routine-legend { white-space:pre-line; }
+#routineRhythm { min-height:0; overflow:auto; margin:auto; width:min(100%,800px); padding:0 10px; box-sizing:border-box; }
+.routine-legend {
+  text-align: left;
+  font-size: 14px;
+  color: #70f7ff;
+  margin: 8px 8px 0;
+  white-space: pre-line;
+  line-height: 1.4;
+}
+
 .routine-actions { display:flex; justify-content:center; flex:none; padding:8px 12px max(10px,var(--sa-bottom)); }
 #routineRootReveal { min-height:44px; }
-@media (min-width:768px) {
-  #routine>.topbar>.section-heading { align-items:center; }
-  #routineDrawer:not(.open),#routineDrawerBackdrop:not(.show) { display:none; }
-  #routineDrawer.open { display:block; position:fixed; z-index:40; inset:8px 8px auto auto; width:min(380px,90vw); max-height:90dvh; overflow:auto; padding:16px; background:var(--ui-bg); border:1px solid #485671; border-radius:12px; transform:none; }
-  #routineDrawer .drawer-head { display:flex; align-items:center; justify-content:space-between; }
-  #routineDrawerBackdrop.show { display:block; position:fixed; inset:0; z-index:35; background:#020407b8; pointer-events:auto; opacity:1; }
-}
-body #app #routineDrawer>.control-panel { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
 @media (orientation:landscape) and (min-width:1001px) {
-  .routine-content { width:min(1280px,calc(100% - 64px)); }
   .routine-steps.ui-steps { margin:20px 0 12px; }
-  .routine-cue { margin-top:auto; }
-  .routine-practice { flex:0 1 auto; max-height:60dvh; }
-  #routineBoardWrap { flex:auto; height:min(427px,32vw,calc(100dvh - 285px)); }
-  .routine-actions { margin-top:auto; padding-bottom:max(20px,var(--sa-bottom)); }
+  .routine-actions { padding-bottom:max(20px,var(--sa-bottom)); }
 }
 /* Five exercise steps with current and completed states. */
 .ui-steps {
   --step-accent: var(--ui-purple);
   --step-done: #70f7df;
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-template-columns: repeat(var(--step-count,5),minmax(0,1fr));
   list-style: none;
   gap: 8px;
   padding: 0;
-  margin-inline: 0;
+  margin: 0;
 }
 .ui-steps > li { min-width: 0; display: flex; }
 body #app .ui-steps .ui-step {
@@ -111,11 +97,18 @@ body #app .ui-steps .is-current .ui-step {
   color: #fff;
 }
 .ui-steps .is-current .ui-step::before { background: var(--step-accent); color: #fff; }
+.routine-pattern-steps { --step-count: 3; }
+body #app .routine-pattern-steps .ui-step { min-height: 48px; padding: 8px 10px; font-size: 15px; }
 @media (max-width:767px),(max-height:599px) {
   .routine-steps { gap:4px; }
+  body #app .routine-pattern-steps .ui-step { flex-direction: column; text-align: center; padding: 8px 4px; gap: 5px; font-size: 13px; }
+  .routine-legend { font-size:12px; }
+  #routineRhythmPreview { flex:1; min-width:0; white-space:nowrap; }
   body #app .routine-steps .ui-step { flex-direction:column; justify-content:center; text-align:center; min-height:44px; padding:2px; gap:2px; border-radius:7px; font-size:clamp(10px,3vw,12px); }
   .routine-steps .ui-step::before { flex-basis:16px; width:18px; height:16px; font-size:12px; border-radius:4px; }
 }
+.routine-strumming { border-radius: 16px; font-family: var(--ui-font); padding: clamp(12px,2vw,24px); }
+#routinePatternHelp { margin: 8px 0 12px; color: #b7c9df; text-align: left; font-size: 14px; }
 .routine-rhythm-tab { position: relative; min-width: 0; }
 .routine-rhythm-tab svg { display: block; width: 100%; height: auto; overflow: visible; }
 .rhythm-arrow { fill: #fff; }
@@ -129,7 +122,7 @@ body #app .ui-steps .is-current .ui-step {
 .rhythm-feedback-pop strong { animation: rhythm-feedback-rise .7s ease-out both; }
 @keyframes rhythm-feedback-rise { from { opacity: 0; transform: translateY(8px); } 30% { opacity: 1; } to { opacity: 1; transform: translateY(-6px); } }
 @media (prefers-reduced-motion:reduce) { .rhythm-feedback-pop strong { animation: none; } }
-.routine-rhythm-controls { display: flex; justify-content: flex-end; align-items: center; flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+.routine-rhythm-controls { display: flex; justify-content: flex-end; align-items: center; flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
 body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px; font-size: 14px; background: #0a1527; border: 1px solid #647c9d; border-radius: 9px; box-shadow: none; }
 .routine-rhythm-controls label { display: flex; flex: none; align-items: center; gap: 4px; color: #fff; font-size: 14px; white-space: nowrap; }
 #routineTempo { min-height: 44px; padding: 5px; background: #0a1527; color: #fff; border: 1px solid #647c9d; border-radius: 8px; font: inherit; }
@@ -140,7 +133,7 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 44px;
+  min-width: 96px;
 }
 #routineRhythmPreview::before {
   content: "";
@@ -153,6 +146,15 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 #routineRhythmPreview[aria-pressed="true"] {
   --rhythm-playback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E");
 }
+
+.routine-repeat-progress { padding-top: 14px; border-top: 1px solid #768eae35; text-align: left; }
+.routine-repeat-heading { display: flex; align-items: baseline; gap: 12px; font-size: 16px; color: #fff; }
+#routineRepeatCount { color: #70f7df; font-variant-numeric: tabular-nums; }
+.routine-repeat-dots { display: flex; gap: 5px; width: 96px; margin-block: 7px; }
+.routine-repeat-dots span { flex: 1; height: 4px; border-radius: 4px; background: #768eae55; }
+.routine-repeat-dots .is-complete { background: #70f7df; box-shadow: 0 0 8px #00dca744; }
+#routineRepeatHint,#routineRepeatStatus { margin: 3px 0 0; color: #c6d3e6; font-size: 14px; line-height: 1.35; }
+#routineRepeatStatus { color: #ffe38a; }
 
 .routine-actions button {
   width: 220px;
@@ -281,7 +283,7 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 .routine-transition-burst i:nth-child(4) { --dx: 70px; --dy: 39px; --turn: 80deg; }
 .routine-transition-burst i:nth-child(5) { --dx: -46px; --dy: -38px; --turn: -120deg; background: #ff73e1; width: 4px; height: 4px; }
 .routine-transition-burst i:nth-child(6) { --dx: 52px; --dy: -36px; --turn: 110deg; background: #ffe38a; width: 4px; height: 4px; }
-.is-transitioning #routineBoardWrap { opacity: .55; transition: opacity .2s; }
+.is-transitioning .fretboard-stage { opacity: .55; transition: opacity .2s; }
 @keyframes routine-cheer-in { from { opacity: 0; translate: 0 14px; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes routine-cheer-badge { from { opacity: 0; transform: rotate(-24deg) scale(.6); } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
 @keyframes routine-cheer-spark { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(var(--turn)); } }
@@ -298,12 +300,13 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 }
 @media (prefers-reduced-motion:reduce) {
   .routine-transition,.routine-transition-badge,.routine-transition-burst i { animation: none; }
-  .is-transitioning #routineBoardWrap { transition: none; }
+  .is-transitioning .fretboard-stage { transition: none; }
 }
 
-.is-complete .routine-cue { justify-content:center; margin-top:0; }
+.routine-cue:has(#routineCount[hidden]) { justify-content:center; text-align:center; }
+.routine-exercise.is-complete .routine-actions { margin-top:auto; }
 @media(max-height:460px){
   .routine-cue { padding-block:2px; }
-  #routineTitle { font-size:22px; }
+  #routineContext { font-size:20px; }
   .routine-actions { padding-block:2px; }
 }

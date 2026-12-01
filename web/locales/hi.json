@@ -278,6 +278,7 @@
   "Skills included": "शामिल सुविधाएँ",
   "Scan to open the store": "स्टोर खोलने के लिए स्कैन करें",
   "{store} — store link not configured": "{store} — लिंक सेट नहीं है",
+  "{note} string, fret {fret}": "{note} तार · फ्रेट {fret}",
   "{note} string {string}, fret {fret}": "तार {string} ({note}), फ्रेट {fret}",
   "Google Play is unavailable. Please try again.": "Google Play उपलब्ध नहीं है। फिर कोशिश करें।",
   "App Store is unavailable. Please try again.": "App Store उपलब्ध नहीं है। फिर कोशिश करें।",
