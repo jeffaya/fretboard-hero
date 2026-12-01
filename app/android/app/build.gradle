@@ -40,6 +40,7 @@ android {
             // R8 generates mapping.txt, which AGP embeds in the release AAB.
             minifyEnabled true
             shrinkResources true
+            testProguardFiles 'proguard-android-test.pro'
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystoreProperties['storeFile']) {
                 signingConfig signingConfigs.release
