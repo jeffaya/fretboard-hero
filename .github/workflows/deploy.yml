@@ -20,6 +20,7 @@ env:
 
 jobs:
   regression:
+    name: Regression
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -108,7 +109,7 @@ jobs:
         shell: pwsh
         run: Remove-Item app/android/keystore.properties, app/android/app/ci-test.keystore, dist -Recurse -Force -ErrorAction SilentlyContinue
   android-microphone:
-    name: Android / release WebView microphone
+    name: Android / microphone
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -149,7 +150,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -camera-back none -skin 720x1280
+          emulator-options: -no-snapshot -no-window -gpu lavapipe -no-boot-anim -camera-back none -skin 720x1280
           script: |
             adb shell wm density 300
             adb install "$RUNNER_TEMP/mic/release.apk"
@@ -157,7 +158,7 @@ jobs:
             adb shell pm grant com.guitar.fretboardhero android.permission.RECORD_AUDIO
             adb logcat -v brief MicRelease:I AndroidRuntime:E Capacitor/Console:W '*:S' > "$RUNNER_TEMP/microphone-logcat.log" &
             timeout 180 adb shell am instrument -w com.guitar.fretboardhero.test/com.guitar.fretboardhero.MicrophoneTest | tee "$RUNNER_TEMP/microphone-test.log"
-            grep -F "Release microphone opened and stopped" "$RUNNER_TEMP/microphone-test.log" || { tail -80 "$RUNNER_TEMP/microphone-logcat.log"; free -h; exit 1; }
+            grep -F "Release microphone opened and stopped" "$RUNNER_TEMP/microphone-test.log" || { tail -80 "$RUNNER_TEMP/microphone-logcat.log"; sudo journalctl -k -n 60 --no-pager | grep -Ei 'killed process|oom|qemu|emulator|segfault' || true; exit 1; }
             adb shell am force-stop com.guitar.fretboardhero
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm grant com.android.chrome android.permission.RECORD_AUDIO
