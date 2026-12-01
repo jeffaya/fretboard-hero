@@ -1,31 +1,44 @@
 package com.guitar.fretboardhero;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
+import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
-import org.junit.Test;
-import org.junit.runner.RunWith;
 
-@RunWith(AndroidJUnit4.class)
-public class MicrophoneTest {
-    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+// This runner uses only the Android framework so it can instrument a store AAB
+// without linking against classes renamed or removed by the release optimizer.
+public class MicrophoneTest extends Instrumentation {
+    @Override
+    public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        start();
+    }
+
+    @Override
+    public void onStart() {
+        Bundle result = new Bundle();
+        try {
+            verifyMicrophone();
+            result.putString("stream", "Release microphone opened and stopped");
+            finish(Activity.RESULT_OK, result);
+        } catch (Throwable failure) {
+            result.putString("stream", Log.getStackTraceString(failure));
+            finish(Activity.RESULT_CANCELED, result);
+        }
+    }
 
     private WebView findWebView(View root) {
         if (root instanceof WebView) return (WebView) root;
@@ -41,7 +54,7 @@ public class MicrophoneTest {
 
     private String evaluate(WebView web, String script) {
         CompletableFuture<String> result = new CompletableFuture<>();
-        instrumentation.runOnMainSync(() -> web.evaluateJavascript(script, result::complete));
+        runOnMainSync(() -> web.evaluateJavascript(script, result::complete));
         try {
             return result.get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
@@ -55,7 +68,7 @@ public class MicrophoneTest {
             if (condition.getAsBoolean()) return;
             SystemClock.sleep(200);
         }
-        assertTrue(message, condition.getAsBoolean());
+        throw new AssertionError(message);
     }
 
     private void tap(WebView web, String selector) throws Exception {
@@ -64,7 +77,7 @@ public class MicrophoneTest {
             "return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)/innerHeight]})()"));
         float x = (float) fraction.getDouble(0) * web.getWidth();
         float y = (float) fraction.getDouble(1) * web.getHeight();
-        instrumentation.runOnMainSync(() -> {
+        runOnMainSync(() -> {
             long down = SystemClock.uptimeMillis();
             for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
                 MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
@@ -75,17 +88,16 @@ public class MicrophoneTest {
         });
     }
 
-    @Test
-    public void releaseWebViewCapturesAfterPermissionAndStopsOnToggle() throws Exception {
-        Context target = instrumentation.getTargetContext();
+    private void verifyMicrophone() throws Exception {
+        Context target = getTargetContext();
         Intent launch = target.getPackageManager().getLaunchIntentForPackage(target.getPackageName());
-        assertNotNull(launch);
-        Activity activity = instrumentation.startActivitySync(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if (launch == null) throw new AssertionError("No launcher for the installed release");
+        Activity activity = startActivitySync(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             CompletableFuture<WebView> found = new CompletableFuture<>();
-            instrumentation.runOnMainSync(() -> found.complete(findWebView(activity.getWindow().getDecorView())));
+            runOnMainSync(() -> found.complete(findWebView(activity.getWindow().getDecorView())));
             WebView web = found.get(10, TimeUnit.SECONDS);
-            assertNotNull(web);
+            if (web == null) throw new AssertionError("The installed release has no WebView");
             AudioManager audio = target.getSystemService(AudioManager.class);
             await("Fretboard Hero did not open", () -> "true".equals(evaluate(web,
                     "document.body?.getAttribute('aria-busy')==='false' && !!document.querySelector('.tuner-dialog')")));
@@ -103,7 +115,7 @@ public class MicrophoneTest {
             tap(web, ".tuner-mic");
             await("Android kept recording after the switch was turned off", () -> audio.getActiveRecordingConfigurations().isEmpty());
         } finally {
-            instrumentation.runOnMainSync(activity::finish);
+            runOnMainSync(activity::finish);
         }
     }
 }
