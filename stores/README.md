@@ -17,8 +17,6 @@ Start with [the Android format reference](google-play/README.md), then the langu
 
 ## Rebuild
 
-After publishing the Worker, **Deploy** renders and validates the English and French visuals for guitar, bass and ukulele. Download the **google-play-visuals** artifact from the deployment run within seven days. Uploading the files to Play Console is a separate manual step.
-
 To rebuild the English guitar listing locally, run these commands from the repository root.
 
 ```sh
