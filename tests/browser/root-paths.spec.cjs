@@ -35,6 +35,28 @@ test('Routine uses the Map toolbar and full-width neck across desktop, tablet an
     await page.locator('#routine [data-go=home]').click();
   }
 });
+test('Portrait ukulele neck keeps the same proportions in Map, Learn and Routine',async({page})=>{
+  await page.setViewportSize({width:393,height:770});
+  await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
+  await page.goto('/?instrument=ukulele&lang=en');await ready(page);
+  async function neckRatio(screen){
+    const wood=page.locator(`#${screen} [data-neck-texture]`);
+    await expect(wood).toBeVisible();
+    const {width,height}=await wood.boundingBox();
+    return width/height;
+  }
+  await openMenu(page,'fretmap');
+  const expected=await neckRatio('fretmap');
+  await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'learn');
+  expect(await neckRatio('learn')).toBeCloseTo(expected,3);
+  await page.locator('#learn [data-go=home]').click();await openMenu(page,'routine');
+  for(const exercise of ['root','scale','penta','triads','chords']){
+    await page.locator(`#routineSteps [data-exercise="${exercise}"]`).click();
+    expect(await neckRatio('routine')).toBeCloseTo(expected,3);
+    await expect(board(page).locator('[data-fret-label="12"]')).toBeInViewport();
+    await expect(page.locator('#routineNext')).toBeInViewport();
+  }
+});
 test('Fretboard exercises use the Map heading and keep the target halo on the current notes',async({page})=>{
   await start(page);
   const heading=page.locator('#routineHeading'),title=page.locator('#routineHeadingTitle');

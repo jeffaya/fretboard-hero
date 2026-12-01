@@ -17,7 +17,7 @@
     const key=[start,end,width,height,engine.stringCount].join(':');
     let surface=surfaces.get(svg);
     if(surface?.key!==key){
-      const core=renderCore(svg,{prefix:'routine',maxFret,fretOffset:start,fitPortrait:true});
+      const core=renderCore(svg,{prefix:'routine',maxFret,fretOffset:start});
       const layer=svgEl('g',{'data-neck-prefix':svg.dataset.neckPrefix,'data-note-radius':svg.dataset.noteRadius});
       svg.append(layer);
       surface={key,core,layer};surfaces.set(svg,surface);
