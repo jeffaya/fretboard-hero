@@ -5,7 +5,7 @@
   const button=document.querySelector('#homeTuner');
   const dialog=document.createElement('dialog');dialog.className='tuner-dialog ui-panel ui-modal';dialog.dataset.noI18n='';dialog.setAttribute('aria-labelledby','tuner-title');
   dialog.innerHTML=`<div class="tuner-heading"><h2 id="tuner-title"></h2></div>
-    <div class="tuner-reading"><strong class="tuner-note">—</strong><span class="tuner-frequency">440 Hz</span></div>
+    <div class="tuner-reading"><strong class="tuner-note">—</strong><span class="tuner-frequency"></span></div>
     <div class="tuner-meter" aria-hidden="true"><span class="tuner-center"></span><span class="tuner-needle"></span></div>
     <div class="tuner-scale"><span>−50</span><span>0</span><span>+50</span></div>
     <p class="tuner-status" role="status" aria-live="polite"></p><div class="tuner-instrument"><div class="tuner-strings"></div></div><button class="tuner-mic ui-secondary microphone-switch" type="button" role="switch" aria-checked="false"></button><p class="tuner-privacy"></p>`;
@@ -14,9 +14,10 @@
   $('#tuner-title').textContent=t('Tuner')+' · '+t(profile.label);
   $('.tuner-privacy').textContent=t('Audio stays on your device. Nothing is recorded.');
   const controls=[];
-  let selected=-1,lastDetected=0,history=[],lastPitch=0;
+  let selected=-1,lastDetected=0,history=[],lastReading=null;
+  const reference=FretboardI18n.note('A')+'4 = '+FretboardPitch.frequency(69)+' Hz';
   const setStatus=s=>{const value=t(s);if(status.textContent!==value)status.textContent=value;};
-  function reset(){highlight(selected);controls.forEach(el=>el.classList.remove('detected'));history=[];lastPitch=0;$('.tuner-note').textContent='—';$('.tuner-frequency').textContent='440 Hz';$('.tuner-needle').style.left='50%';dialog.classList.remove('in-tune');}
+  function reset(){highlight(selected);controls.forEach(el=>el.classList.remove('detected'));history=[];lastReading=null;$('.tuner-note').textContent='—';$('.tuner-frequency').textContent=reference;$('.tuner-needle').style.left='50%';dialog.classList.remove('in-tune');}
   const half=courses.length/2;
   // From the nut upwards: low strings on the left, high strings on the right.
   // Guitar top-to-bottom labels are D/A/E and G/B/E, matching a 3+3 headstock.
@@ -75,27 +76,32 @@
       const {left,y}=position(index-1);b.className='tuner-string';b.style.left=(left?12:88)+'%';b.style.top=(y/260*100)+'%';
       b.setAttribute('aria-label',t('String {n}').replace('{n}',String(courses.length-index+1))+' · '+label);
     }
-    b.onclick=()=>{selected=index===0?(selected<0?lastDetected:-1):index-1;reset();highlight(selected);controls.forEach((el,i)=>{if(i===0)el.setAttribute('aria-checked',String(selected<0));else el.setAttribute('aria-pressed',String(i===selected+1));});};controls.push(b);(index===0?$('.tuner-heading'):$('.tuner-strings')).append(b);
+    b.onclick=()=>{selected=index===0?(selected<0?lastDetected:-1):index-1;reset();if(microphone.state==='on')setStatus('Play one open string at a time.');controls.forEach((el,i)=>{if(i===0)el.setAttribute('aria-checked',String(selected<0));else el.setAttribute('aria-pressed',String(i===selected+1));});};controls.push(b);(index===0?$('.tuner-heading'):$('.tuner-strings')).append(b);
   });
   const micPreference=FretboardMicrophone.preference('tuner');
-  const microphone=FretboardMicrophone.create({onFrame:tick,onState(state,error){
+  const microphone=FretboardMicrophone.create({fftSize:16384,interval:55,onFrame:tick,onState(state,error){
     mic.textContent=t('Microphone');mic.setAttribute('aria-checked',String(state!=='off'));mic.setAttribute('aria-busy',String(state==='pending'));
     if(state!=='on')reset();
-    setStatus(error?FretboardMicrophone.errorMessage(error):state==='pending'?'Allow microphone access':state==='on'?'':'Microphone off');
+    setStatus(error?FretboardMicrophone.errorMessage(error):state==='pending'?'Allow microphone access':state==='on'?'Play one open string at a time.':'Microphone off');
   }});
   function stop(){microphone.stop()}
-  function tick({samples:data,sampleRate,now}){
-    const hz=FretboardPitch.detect(data,sampleRate);
-    // Hold the last reading for 3 seconds after the sound fades.
-    // Discard old samples so the next pluck starts a fresh smoothing window.
-    if(now-lastPitch>650)history=[];
-    if(!hz){if(lastPitch&&now-lastPitch>=3000){reset();setStatus('');}return;}
-    lastPitch=now;history.push(hz);if(history.length>5)history.shift();if(history.length<3)return;
-    const sorted=[...history].sort((a,b)=>a-b), pitch=sorted[Math.floor(sorted.length/2)];
+  function tick({samples,spectrum,sampleRate,now}){
+    if(lastReading!==null&&now-lastReading>=3000){reset();setStatus('Play one open string at a time.')}
+    const hz=FretboardPitch.detectTuner(samples,sampleRate,spectrum);
+    if(!hz)return;
+    history.push({hz,time:now});
+    history=history.slice(-5).filter(frame=>now-frame.time<=600);
+    // A single attack transient or an old string cannot move the needle.
+    const pitches=history.map(frame=>frame.hz).filter(value=>Math.abs(1200*Math.log2(value/hz))<=35);
+    if(pitches.length<3)return;
+    pitches.sort((a,b)=>a-b);
+    const pitch=pitches[Math.floor(pitches.length/2)];
+    lastReading=now;
     const index=selected<0?FretboardPitch.closest(pitch,courses):selected, target=courses[index];
     lastDetected=index;highlight(index);
     const delta=FretboardPitch.cents(pitch,target.midi), good=Math.abs(delta)<=5;
-    $('.tuner-note').textContent=note(target);$('.tuner-frequency').textContent=pitch.toFixed(1)+' Hz · '+(delta>0?'+':'')+Math.round(delta)+' cents';
+    const rounded=Math.round(delta);
+    $('.tuner-note').textContent=note(target);$('.tuner-frequency').textContent=pitch.toFixed(1)+' Hz · '+(rounded>0?'+':'')+rounded+' cents';
     $('.tuner-needle').style.left=(50+Math.max(-50,Math.min(50,delta))*0.9)+'%';dialog.classList.toggle('in-tune',good);
     controls.forEach((el,i)=>el.classList.toggle('detected',i===index+1));
     setStatus(good?'In tune':delta<0?'Too low — tighten gently':'Too high — loosen gently');
