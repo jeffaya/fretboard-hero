@@ -20,6 +20,7 @@ env:
 
 jobs:
   regression:
+    name: Regression
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -108,7 +109,7 @@ jobs:
         shell: pwsh
         run: Remove-Item app/android/keystore.properties, app/android/app/ci-test.keystore, dist -Recurse -Force -ErrorAction SilentlyContinue
   android-microphone:
-    name: Android / release WebView microphone
+    name: Android / microphone
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
