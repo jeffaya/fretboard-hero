@@ -32,11 +32,14 @@ async function drawer(page,name,open){
 }
 async function choose(page,source,attribute,value){
   const button=page.locator(`#${source} button[${attribute}="${value}"]`);
-  if(await button.isVisible())return button.click();
-  const index=await button.evaluate(node=>[...node.parentElement.querySelectorAll('button')].indexOf(node));
   const select=page.locator(`[data-select-for="${source}"]`);
-  await select.locator('.select-trigger').click();
-  await select.locator('.select-option').nth(index).click();
+  const trigger=select.getByRole('button',{expanded:false});
+  // Learn can change from a popover to inline buttons when a mode changes.
+  // Resolve the visible representation again after the toolbar lays out.
+  const inline=button.filter({visible:true});
+  if(!await inline.isVisible()&&await trigger.isVisible())await trigger.click();
+  const label=(await button.textContent()).trim();
+  await inline.or(select.getByRole('option',{name:label,exact:true})).click();
 }
 async function visibleDrawing(page,selector,{strings,notes=true,minHeight=120}={}){
   const svg=page.locator(selector);

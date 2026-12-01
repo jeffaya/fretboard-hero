@@ -118,7 +118,8 @@ test('Links preserve new-tab behavior, and browser back/forward restores the sel
 
 test('Every modal has a reachable top-right close cross, including quiz results and routine transitions',async({page})=>{
  await page.addInitScript(()=>{localStorage.setItem('fretboard-routine-microphone','off');localStorage.setItem('fretboard-tuner-microphone','off')});
- await page.goto('/?lang=en');await ready(page);await page.clock.install();
+ await page.goto('/?lang=en');await ready(page);
+ await page.clock.install({time:new Date('2025-01-01T10:00:00Z')});
  await page.locator('#homeTuner').click();await closeButton(page,'.tuner-dialog');await expect(page.locator('.tuner-dialog')).toBeHidden();
  await expect(page.locator('#homeTuner')).toBeFocused();
  await page.locator('.home-footer button.home-footer-link:not(.language-trigger)').click();await closeButton(page,'.premium-dialog');await expect(page.locator('.premium-overlay')).toBeHidden();
@@ -127,7 +128,10 @@ test('Every modal has a reachable top-right close cross, including quiz results 
  await openMenu(page,'quiz');await page.locator('#startQuizButton').click();await page.clock.fastForward(61000);
  await closeButton(page,'#quizResultView');await expect(page.locator('#home')).toBeVisible();
  await page.clock.fastForward(61000);await expect(page.locator('#resultModal')).not.toHaveClass(/show/);
- await openMenu(page,'routine');await page.locator('#routineNext').click();await page.clock.runFor(400);
+ await openMenu(page,'routine');
+ // Keep the 2.6-second auto-advance from racing the real close-button interaction.
+ await page.clock.pauseAt(new Date('2025-01-01T10:05:00Z'));
+ await page.locator('#routineNext').click();await page.clock.runFor(400);
  await closeButton(page,'#routineTransition');await expect(page.locator('#routineTransition')).toBeHidden();await expect(page.locator('#routineNext')).toBeEnabled();
  const title=await page.locator('#routineTitle').textContent();await page.clock.fastForward(3000);await expect(page.locator('#routineTitle')).toHaveText(title);
 });

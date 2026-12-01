@@ -9,16 +9,41 @@ const instruments={
 for(const [instrument,frequencies] of Object.entries(instruments)){
   test(`Tuner follows ${instrument} strings and reports measured detuning`,async({page})=>{
     await page.addInitScript(()=>{
-      const getUserMedia=async()=>{
-        const context=new AudioContext(),source=context.createOscillator();
-        const level=context.createGain(),mic=context.createMediaStreamDestination();
-        source.setPeriodicWave(context.createPeriodicWave(new Float32Array(4),Float32Array.of(0,.12,1,.08)));
-        level.gain.value=0;
-        source.connect(level);level.connect(mic);source.start();await context.resume();
-        window.playString=hz=>{source.frequency.value=hz;level.gain.value=.5};
-        return mic.stream;
+      // Render the pluck through the browser's real oscillator and FFT. CI
+      // runners do not need a sound card, autoplay permission or a second
+      // real-time clock to transport audio between two contexts.
+      const rate=48000;
+      let analyser,pcm;
+      window.playString=async hz=>{
+        const offline=new OfflineAudioContext(1,32768,rate);
+        const source=offline.createOscillator(),meter=offline.createAnalyser();
+        source.setPeriodicWave(offline.createPeriodicWave(new Float32Array(4),Float32Array.of(0,.12,1,.08)));
+        source.frequency.value=hz;
+        meter.fftSize=16384;meter.smoothingTimeConstant=0;
+        source.connect(meter);meter.connect(offline.destination);source.start();
+        const buffer=await offline.startRendering();
+        pcm=buffer.getChannelData(0);analyser=meter;
       };
-      Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia},configurable:true});
+      // Only the capture device and its clock are virtual. The microphone
+      // lifecycle, frame sampling, detector, smoothing and UI run normally.
+      class CaptureContext extends EventTarget{
+        sampleRate=rate;
+        state='running';
+        destination={};
+        async resume(){}
+        async close(){this.state='closed'}
+        createMediaStreamSource(){return {connect(){},disconnect(){}}}
+        createGain(){return {gain:{value:0},connect(){},disconnect(){}}}
+        createAnalyser(){
+          return {
+            connect(){},disconnect(){},
+            getFloatTimeDomainData(out){if(pcm)out.set(pcm.subarray(-out.length));else out.fill(0)},
+            getFloatFrequencyData(out){if(analyser)analyser.getFloatFrequencyData(out);else out.fill(-Infinity)},
+          };
+        }
+      }
+      window.AudioContext=CaptureContext;
+      Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>new MediaStream()},configurable:true});
     });
     await page.goto('/?instrument='+instrument+'&lang=en');await ready(page);
     await page.locator('#homeTuner').click();
