@@ -84,12 +84,15 @@ jobs:
         shell: pwsh
         working-directory: app/android
         run: |
-          ./gradlew.bat --no-scan testDebugUnitTest
+          ./gradlew.bat --no-scan testDebugUnitTest :app:assembleDebugAndroidTest
           if ($LASTEXITCODE -ne 0) { throw "Native Android tests failed" }
+          Copy-Item app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../../dist/microphone-test.apk
       - uses: actions/upload-artifact@v7
         with:
           name: microphone-test-bundle
-          path: dist/fretboard-hero-guitar-store-release.aab
+          path: |
+            dist/fretboard-hero-guitar-store-release.aab
+            dist/microphone-test.apk
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v7
@@ -123,6 +126,7 @@ jobs:
           keytool -genkeypair -keystore emulator.jks -alias ci -storepass android -keypass android -keyalg RSA -validity 2 -dname "CN=CI Test Only"
           java -jar bundletool.jar build-apks --bundle=fretboard-hero-guitar-store-release.aab --output=release.apks --mode=universal --ks=emulator.jks --ks-key-alias=ci --ks-pass=pass:android --key-pass=pass:android
           unzip -p release.apks universal.apk > release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks emulator.jks --ks-key-alias ci --ks-pass pass:android --key-pass pass:android --out test.apk microphone-test.apk
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
@@ -146,7 +150,11 @@ jobs:
             adb reverse tcp:4173 tcp:4173
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
-            python3 tests/android/microphone.py
+            adb install -t "$RUNNER_TEMP/mic/test.apk"
+            adb shell pm grant com.guitar.fretboardhero android.permission.RECORD_AUDIO
+            adb shell am instrument -w -e class com.guitar.fretboardhero.MicrophoneTest com.guitar.fretboardhero.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/microphone-test.log"
+            cat "$RUNNER_TEMP/microphone-test.log"
+            grep -F "OK (1 test)" "$RUNNER_TEMP/microphone-test.log"
   browser:
     name: Browser / ${{ matrix.project }}
     runs-on: ${{ matrix.os }}
