@@ -12,13 +12,13 @@
     artwork.addEventListener('error',()=>resolve(false),{once:true});
     artwork.setAttribute('href','/assets/home/product-wordmarks.webp');
   });
-  const CORE=['music-theory','circle-of-fifths','circle-renderer','microphone','pitch-detector','chord-detector','routine-guide','routine-melody','routine-patterns','routine-exercises','routine-renderer','routine-rhythm','routine-echo','routine-rhythm-audio','routine-strumming','routine-encouragement','routine-session','tuning','fretboard-engine','fretboard-layout','fretboard-appearance','fretboard-map','pentatonic-renderer','triad-engine','arpeggio-engine','chord-engine','quiz-engine','controls','mode-registry','product-shell'].map(n=>`./core/${n}.js?v=${['microphone','routine-session'].includes(n)?'10.59.5':['routine-renderer','routine-strumming'].includes(n)?'10.59.3':['controls','fretboard-layout'].includes(n)?'10.59.2':['routine-exercises','routine-melody'].includes(n)?'10.59.1':n==='pitch-detector'?'10.59.4':n==='product-shell'?'10.57.0':n==='fretboard-appearance'?'10.50.1':n==='routine-guide'?'10.49.21':'10.49.13'}`);
+  const CORE=['music-theory','circle-of-fifths','circle-renderer','microphone','pitch-detector','chord-detector','routine-guide','routine-melody','routine-patterns','routine-exercises','routine-renderer','routine-rhythm','routine-echo','routine-rhythm-audio','routine-strumming','routine-encouragement','routine-session','tuning','fretboard-engine','fretboard-layout','fretboard-appearance','fretboard-map','pentatonic-renderer','triad-engine','arpeggio-engine','chord-engine','quiz-engine','controls','mode-registry','product-shell'].map(n=>`./core/${n}.js?v=${['routine-session','routine-renderer','routine-strumming'].includes(n)?'10.59.3':['controls','fretboard-layout'].includes(n)?'10.59.2':['routine-exercises','routine-melody'].includes(n)?'10.59.1':n==='pitch-detector'?'10.59.4':n==='microphone'?'10.59.6':n==='product-shell'?'10.57.0':n==='fretboard-appearance'?'10.50.1':n==='routine-guide'?'10.49.21':'10.49.13'}`);
   const MODES=['pentatonic','triads','chords','arpeggios'].map(n=>`./modes/${n}.js?v=10.26.4`);
   const load=(src,type='text/javascript')=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.type=type;s.src=src.replace(/^\./,'');s.onload=resolve;s.onerror=()=>reject(new Error(`Unable to load ${src}`));document.head.appendChild(s);});
   const fail=err=>{document.body.setAttribute('aria-busy','false');console.error(err);document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;background:#05080b;color:#f8fbff;font-family:system-ui;padding:24px"><div><h1 style="color:#ff3ec9">CONFIGURATION ERROR</h1><p>${String(err.message||err)}</p><p>Check <code>site.config.json</code> and README.md.</p></div></main>`;};
   (async()=>{
     try{
-      await load('./core/i18n.js?v=10.59.5');
+      await load('./core/i18n.js?v=10.59.3');
       await FretboardI18n.initialize();
       const response=await fetch('/site.config.json',{cache:'no-store'});if(!response.ok)throw new Error(`site.config.json returned HTTP ${response.status}`);
       const config=await response.json();
@@ -48,7 +48,7 @@
       FretboardBilling.attach();
       FretboardI18n.mount();
       FretboardNavigation.write(FretboardNavigation.read(),{replace:true});
-      await load('./tuner.js?v=10.59.5');
+      await load('./tuner.js?v=10.59.6');
       if(!await artworkReady){
         logo.setAttribute('hidden','');
         const fallback=document.createElement('span');

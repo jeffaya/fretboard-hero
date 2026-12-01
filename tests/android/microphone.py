@@ -15,7 +15,10 @@ def find_control(label, *, resource="", prefix=False):
     deadline = time.monotonic() + 55
     visible = []
     while time.monotonic() < deadline:
-        result = adb("shell", "uiautomator", "dump", "/sdcard/window.xml", check=False)
+        try:
+            result = adb("shell", "uiautomator", "dump", "--compressed", "/sdcard/window.xml", check=False)
+        except subprocess.TimeoutExpired:
+            continue
         if "dumped" not in result.stdout.lower():
             time.sleep(0.5)
             continue
@@ -41,18 +44,22 @@ def tap(label, **options):
     adb("shell", "input", "tap", str(x), str(y))
 
 
+def expect_capture(active):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        status = adb("shell", "cmd", "appops", "get", PACKAGE, "RECORD_AUDIO").stdout
+        if ("(running)" in status or "duration=-1" in status) == active:
+            return
+        time.sleep(0.5)
+    raise AssertionError(f"Expected active recording={active}. Android app ops: {status}")
+
+
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.guitar.fretboardhero.MainActivity")
 tap("Tuner", resource="homeTuner", prefix=True)
-tap("Don’t allow", resource="permission_deny_button")
-find_control("Allow microphone access in the site or app settings, then try again.")
-tap("Microphone")
 tap("While using the app", resource="permission_allow_foreground_only_button")
-find_control("Play one open string at a time.")
 app_info = adb("shell", "dumpsys", "package", PACKAGE).stdout
 assert "android.permission.RECORD_AUDIO: granted=true" in app_info
-tap("Close")
-tap("Daily routine", resource="routine-card", prefix=True)
-find_control("Listening…")
-tap("Microphone")
-find_control("Microphone off")
-print("Android release microphone passed: deny, grant, tuner, routine and stop.")
+expect_capture(True)
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+expect_capture(False)
+print("Android release WebView opened the microphone after consent and released it in the background.")

@@ -299,7 +299,7 @@
     return {
       resize(){draw()},
       leave(){active=false;cancelTransition();microphone.stop();strumming.stop()},
-      enter(){active=true;microphone.stop();state.root=access.unlocked?MusicTheory.NOTES[Math.floor(random()*MusicTheory.NOTES.length)]:'A';state.quality='minor';chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start({onEntry:true})}
+      enter(){active=true;microphone.stop();state.root=access.unlocked?MusicTheory.NOTES[Math.floor(random()*MusicTheory.NOTES.length)]:'A';state.quality='minor';chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start()}
     };
   }
   window.RoutineSession=Object.freeze({create});

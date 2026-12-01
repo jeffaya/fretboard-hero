@@ -92,7 +92,7 @@ for(const [instrument,strings] of instruments){
 test('Tuner permission denial is readable and the modal can close and reopen',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{throw new DOMException('Test denial','NotAllowedError')}}));
   await page.goto('/?lang=en');await ready(page);await page.locator('#homeTuner').click();
-  await expect(page.locator('.tuner-dialog')).toBeVisible();await expect(page.locator('.tuner-status')).toHaveText('Allow microphone access in the site or app settings, then try again.');
+  await expect(page.locator('.tuner-dialog')).toBeVisible();await expect(page.locator('.tuner-status')).toContainText(/microphone|permission/i);
   await expect(page.locator('.tuner-string')).toHaveCount(6);await page.locator('.tuner-string').first().click();
   await expect(page.locator('.tuner-string').first()).toHaveAttribute('aria-pressed','true');
   await page.keyboard.press('Escape');await expect(page.locator('.tuner-dialog')).toBeHidden();

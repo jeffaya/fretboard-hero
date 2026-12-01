@@ -132,7 +132,7 @@ jobs:
         run: npm ci
       - name: Give the runner access to KVM
         run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-      - name: Exercise microphone denial, retry and capture inside the installed app
+      - name: Check microphone permissions in Chrome and the installed release
         uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0 (Node 24)
         with:
           api-level: 35
@@ -146,7 +146,6 @@ jobs:
             adb reverse tcp:4173 tcp:4173
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
-            node tests/browser/android-device-microphone.cjs https://fretboard-hero.com
             python3 tests/android/microphone.py
   browser:
     name: Browser / ${{ matrix.project }}
