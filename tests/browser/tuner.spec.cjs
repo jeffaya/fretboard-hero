@@ -13,13 +13,13 @@ for(const [instrument,frequencies] of Object.entries(instruments)){
       // runners do not need a sound card, autoplay permission or a second
       // real-time clock to transport audio between two contexts.
       const rate=48000;
-      let analyser,pcm;
+      let analyser,pcm,fftSize;
       window.playString=async hz=>{
         const offline=new OfflineAudioContext(1,32768,rate);
         const source=offline.createOscillator(),meter=offline.createAnalyser();
         source.setPeriodicWave(offline.createPeriodicWave(new Float32Array(4),Float32Array.of(0,.12,1,.08)));
         source.frequency.value=hz;
-        meter.fftSize=16384;meter.smoothingTimeConstant=0;
+        meter.fftSize=fftSize;meter.smoothingTimeConstant=0;
         source.connect(meter);meter.connect(offline.destination);source.start();
         const buffer=await offline.startRendering();
         pcm=buffer.getChannelData(0);analyser=meter;
@@ -36,6 +36,7 @@ for(const [instrument,frequencies] of Object.entries(instruments)){
         createGain(){return {gain:{value:0},connect(){},disconnect(){}}}
         createAnalyser(){
           return {
+            set fftSize(value){fftSize=value},
             connect(){},disconnect(){},
             getFloatTimeDomainData(out){if(pcm)out.set(pcm.subarray(-out.length));else out.fill(0)},
             getFloatFrequencyData(out){if(analyser)analyser.getFloatFrequencyData(out);else out.fill(-Infinity)},
