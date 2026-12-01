@@ -114,7 +114,7 @@
   window.addEventListener('resize',scheduleControlsRefresh);
 
   const routineSession=RoutineSession.create({
-    engine,refreshControls:refreshAllSelects,
+    engine,refreshControls:refreshAllSelects,pulseCount,
     renderBoard:(...args)=>RoutineRenderer.render(...args,{appearance,renderCore:renderFretboardCore,svgEl})
   });
 
@@ -393,7 +393,13 @@
     if(n)n.textContent=(remaining/1000).toFixed(1);const timeCell=$('.hud-time');timeCell?.classList.toggle('time-warning',remaining<=10000&&remaining>0);timeCell?.classList.toggle('time-critical',remaining<=5000&&remaining>0);
     if(remaining<=0)finishQuiz();
   }
-  function animateHud(el,cls,duration=650){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),duration)}
+  function animateHud(el,cls,duration=650){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);return setTimeout(()=>el.classList.remove(cls),duration)}
+  const countPulses=new WeakMap();
+  function pulseCount(el){
+    if(!el)return;
+    clearTimeout(countPulses.get(el));
+    countPulses.set(el,animateHud(el,'hud-score-pop',520));
+  }
   function animateScore(el,from,to){if(!el)return;const safeFrom=Math.min(from,to),token=String((Number(el.dataset.scoreAnim)||0)+1);el.dataset.scoreAnim=token;const start=performance.now(),duration=460;function tick(now){if(el.dataset.scoreAnim!==token)return;const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3),v=Math.max(safeFrom,Math.round(safeFrom+(to-safeFrom)*ease));el.textContent=v.toLocaleString(window.FretboardI18n?.locale||'en-US');if(t<1)requestAnimationFrame(tick);else el.textContent=to.toLocaleString(window.FretboardI18n?.locale||'en-US')}requestAnimationFrame(tick)}
   function quizRankProgress(score){if(score<=0)return 0;const current=quizRank(score);const idx=QUIZ_RANKS.findIndex(r=>r[2]===current.rank);if(idx<=0)return 100;const next=QUIZ_RANKS[idx-1][0],floor=current.min;return Math.max(0,Math.min(100,((score-floor)/(next-floor))*100))}
   function updateQuizStats({scoreGain=0,rankChanged=false,multiplierChanged=false,previousScore=null,error=false}={}){
@@ -401,7 +407,7 @@
     const score=$('#scoreCount'),combo=$('#comboCount'),rank=$('#liveRank'),meter=$('#rankProgress'),hud=$('.quiz-hud');
     if(score){if(scoreGain&&previousScore!==null)animateScore(score,previousScore,qz.score);else score.textContent=qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')}if(combo)combo.textContent=qz.multiplier;
     const r=qz.score>0?quizRank(qz.score):null;if(rank)rank.textContent=r?`${r.emoji} ${r.rank}`:'—';if(meter)meter.style.width=`${quizRankProgress(qz.score)}%`;
-    if(scoreGain){const gain=$('#scoreGain');if(gain){gain.textContent=`+${scoreGain.toLocaleString(window.FretboardI18n?.locale||'en-US')}`;animateHud(gain,'hud-gain-pop',720)}animateHud(score,'hud-score-pop',520)}
+    if(scoreGain){const gain=$('#scoreGain');if(gain){gain.textContent=`+${scoreGain.toLocaleString(window.FretboardI18n?.locale||'en-US')}`;animateHud(gain,'hud-gain-pop',720)}pulseCount(score)}
     if(multiplierChanged){animateHud($('#comboWrap'),error?'hud-combo-break':'hud-flip',620);animateHud($('.hud-combo'),error?'hud-cell-break':'hud-cell-charge',620)}
     if(rankChanged){animateHud($('.hud-rank'),'hud-rank-card-up',900);animateHud(rank,'hud-rank-up',900);animateHud(hud,'hud-rank-flash',900)}
     hud?.classList.toggle('hud-hot',qz.multiplier===4);hud?.classList.toggle('hud-on-fire',qz.multiplier>=5);

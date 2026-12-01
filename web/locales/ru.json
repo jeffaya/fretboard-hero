@@ -278,6 +278,7 @@
   "Skills included": "Чему вы научитесь",
   "Scan to open the store": "Отсканируйте код для перехода в магазин",
   "{store} — store link not configured": "{store} — ссылка на магазин не задана",
+  "{note} string, fret {fret}": "струна {note} · лад {fret}",
   "{note} string {string}, fret {fret}": "{note}, струна {string}, лад {fret}",
   "Google Play is unavailable. Please try again.": "Google Play недоступен. Попробуйте ещё раз.",
   "App Store is unavailable. Please try again.": "App Store недоступен. Попробуйте ещё раз.",

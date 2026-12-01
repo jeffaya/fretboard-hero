@@ -54,7 +54,11 @@
     }
     return result===undefined?input:input.slice(0,input.indexOf(core))+result+input.slice(input.indexOf(core)+core.length);
   }
-  const keyName=(root,quality)=>quality?text(`${root} ${quality}`):note(root);
+  function keyName(root,quality){
+    if(!quality)return note(root);
+    if(locale==='fr')return note(root)+' '+text(quality).toLocaleLowerCase(locale);
+    return text(`${root} ${quality}`);
+  }
   const rendered=new WeakMap();
   const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,.degree-chord strong,#circleRelative,#circleSignature';
   const skip=element=>!element||element.closest('script,style,code,[data-no-i18n],.language-picker');
@@ -141,7 +145,7 @@
     const requested=new URL(location.href).searchParams.get('lang');
     locale=supported.has(pageLocale)?pageLocale:match(requested)||match(saved)||detect(navigator.languages?.length?navigator.languages:[navigator.language]);
     if(locale!=='en'){
-      try{const response=await fetch('/locales/'+locale+'.json?v=10.59.0');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
+      try{const response=await fetch('/locales/'+locale+'.json?v=10.59.3');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
     }
     document.querySelector('a[href^="https://fretboard-hero.com/privacy"]')?.setAttribute('href','https://fretboard-hero.com/privacy?lang='+locale);
     document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';

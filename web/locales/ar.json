@@ -278,6 +278,7 @@
   "Skills included": "المهارات المشمولة",
   "Scan to open the store": "امسح الرمز لفتح المتجر",
   "{store} — store link not configured": "{store} — لم يُضبط رابط المتجر",
+  "{note} string, fret {fret}": "وتر {note} · الدستان {fret}",
   "{note} string {string}, fret {fret}": "{note}، الوتر {string}، الدستان {fret}",
   "Google Play is unavailable. Please try again.": "متجر Google Play غير متاح. حاول مجددًا.",
   "App Store is unavailable. Please try again.": "متجر App Store غير متاح. حاول مجددًا.",

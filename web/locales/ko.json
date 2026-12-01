@@ -278,6 +278,7 @@
   "Skills included": "포함된 기능",
   "Scan to open the store": "스캔하여 스토어 열기",
   "{store} — store link not configured": "{store} — 링크 미설정",
+  "{note} string, fret {fret}": "{note}현 · {fret}프렛",
   "{note} string {string}, fret {fret}": "{string}번 현 ({note}), {fret}프렛",
   "Google Play is unavailable. Please try again.": "Google Play를 사용할 수 없습니다. 다시 시도하세요.",
   "App Store is unavailable. Please try again.": "App Store를 사용할 수 없습니다. 다시 시도하세요.",

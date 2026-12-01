@@ -278,6 +278,7 @@
   "Skills included": "যেসব কৌশল রয়েছে",
   "Scan to open the store": "স্টোর খুলতে স্ক্যান করুন",
   "{store} — store link not configured": "{store} — স্টোরের লিংক দেওয়া হয়নি",
+  "{note} string, fret {fret}": "{note} তার · ফ্রেট {fret}",
   "{note} string {string}, fret {fret}": "{note}, তার {string}, ফ্রেট {fret}",
   "Google Play is unavailable. Please try again.": "Google Play উপলভ্য নয়। আবার চেষ্টা করুন।",
   "App Store is unavailable. Please try again.": "App Store উপলভ্য নয়। আবার চেষ্টা করুন।",

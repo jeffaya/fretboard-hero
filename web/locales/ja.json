@@ -278,6 +278,7 @@
   "Skills included": "含まれる機能",
   "Scan to open the store": "スキャンしてストアを開く",
   "{store} — store link not configured": "{store} — リンク未設定",
+  "{note} string, fret {fret}": "{note}弦・{fret}フレット",
   "{note} string {string}, fret {fret}": "{string}弦（{note}）、{fret}フレット",
   "Google Play is unavailable. Please try again.": "Google Playを利用できません。もう一度お試しください。",
   "App Store is unavailable. Please try again.": "App Storeを利用できません。もう一度お試しください。",
