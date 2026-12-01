@@ -84,9 +84,9 @@ jobs:
         shell: pwsh
         working-directory: app/android
         run: |
-          ./gradlew.bat --no-scan testDebugUnitTest :app:assembleDebugAndroidTest
+          ./gradlew.bat --no-scan testDebugUnitTest :app:assembleReleaseAndroidTest "-PinstrumentationBuildType=release" "-PappVersionCode=1" "-PappVersionName=0.0.0-ci"
           if ($LASTEXITCODE -ne 0) { throw "Native Android tests failed" }
-          Copy-Item app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../../dist/microphone-test.apk
+          Copy-Item app/build/outputs/apk/androidTest/release/app-release-androidTest.apk ../../dist/microphone-test.apk
       - uses: actions/upload-artifact@v7
         with:
           name: microphone-test-bundle
@@ -150,11 +150,11 @@ jobs:
             adb reverse tcp:4173 tcp:4173
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
-            adb install -t "$RUNNER_TEMP/mic/test.apk"
+            adb install --no-incremental -t "$RUNNER_TEMP/mic/test.apk"
             adb shell pm grant com.guitar.fretboardhero android.permission.RECORD_AUDIO
             adb shell am instrument -w -e class com.guitar.fretboardhero.MicrophoneTest com.guitar.fretboardhero.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/microphone-test.log"
             cat "$RUNNER_TEMP/microphone-test.log"
-            grep -F "OK (1 test)" "$RUNNER_TEMP/microphone-test.log"
+            grep -F "OK (1 test)" "$RUNNER_TEMP/microphone-test.log" || { adb logcat -b crash -d; adb shell cmd appops get com.guitar.fretboardhero RECORD_AUDIO; exit 1; }
   browser:
     name: Browser / ${{ matrix.project }}
     runs-on: ${{ matrix.os }}

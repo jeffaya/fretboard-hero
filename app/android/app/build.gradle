@@ -46,6 +46,7 @@ android {
             }
         }
     }
+    testBuildType = project.findProperty("instrumentationBuildType") ?: "debug"
     testOptions {
         unitTests.includeAndroidResources = true
     }

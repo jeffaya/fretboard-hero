@@ -1,6 +1,5 @@
 package com.guitar.fretboardhero;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -10,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -68,6 +68,7 @@ public class MicrophoneTest {
             long down = SystemClock.uptimeMillis();
             for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
                 MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+                event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
                 web.dispatchTouchEvent(event);
                 event.recycle();
             }
@@ -89,8 +90,14 @@ public class MicrophoneTest {
             await("Fretboard Hero did not open", () -> "true".equals(evaluate(web,
                     "document.body?.getAttribute('aria-busy')==='false' && !!document.querySelector('.tuner-dialog')")));
             tap(web, "#homeTuner");
-            await("No audio capture in the release WebView", () -> !audio.getActiveRecordingConfigurations().isEmpty());
-            assertEquals("true", evaluate(web, "document.querySelector('.tuner-dialog').open"));
+            await("The tuner did not open after tapping its home button", () -> "true".equals(evaluate(web,
+                    "document.querySelector('.tuner-dialog').open")));
+            try {
+                await("No audio capture in the release WebView", () -> !audio.getActiveRecordingConfigurations().isEmpty());
+            } catch (AssertionError e) {
+                throw new AssertionError("Android has no active recording. Tuner status: " +
+                        evaluate(web, "document.querySelector('.tuner-status').textContent"), e);
+            }
             await("Tuner could not start audio analysis", () -> "true".equals(evaluate(web,
                     "!!document.querySelector('.tuner-mic[aria-checked=true][aria-busy=false]')")));
             tap(web, ".tuner-mic");
