@@ -44,14 +44,14 @@
   <link rel="apple-touch-icon" sizes="167x167" href="/assets/instruments/guitar/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/instruments/guitar/apple-touch-icon-180.png">
   <link rel="stylesheet" href="/styles.css?v=10.49.13">
-  <link rel="stylesheet" href="/controls.css?v=10.49.13">
+  <link rel="stylesheet" href="/controls.css?v=10.59.9">
   <link rel="stylesheet" href="/fretboard.css?v=10.59.2">
   <link rel="stylesheet" href="/quiz.css?v=10.59.2">
   <link rel="stylesheet" href="/circle.css?v=10.31.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.57.0">
   <link rel="stylesheet" href="/theme.css?v=10.59.3">
-  <link rel="stylesheet" href="/routine.css?v=10.59.3">
+  <link rel="stylesheet" href="/routine.css?v=10.59.9">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.59.1">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -123,7 +123,9 @@
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <h2 id="routineHeading" class="section-heading" tabindex="-1">
           <strong id="routineHeadingTitle" data-no-i18n></strong>
-          <small id="routineRootHint" class="screen-context" hidden>Find the root note</small>
+          <small id="routineDescription" class="screen-context" data-no-i18n>
+            <span id="routineHint"></span><span id="routineProgress" hidden> · <span id="routineNoteProgress"></span> <span id="routineCountUnit"></span></span>
+          </small>
         </h2>
         <div id="routineListening" hidden><button id="routineMic" class="icon-btn ui-secondary" type="button" role="switch" aria-label="Microphone" aria-checked="false" aria-describedby="routineMicStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
             <p id="routineMicStatus" role="status" aria-live="polite" data-no-i18n></p></div>
@@ -145,13 +147,9 @@
           <div id="routineConfetti" class="routine-confetti"></div>
           <div class="routine-medal"><svg viewBox="0 0 64 64"><path d="M20 9h24v15c0 12-6 18-12 18s-12-6-12-18Z M20 13H9v8c0 8 5 12 13 12 M44 13h11v8c0 8-5 12-13 12 M32 42v11 M22 56h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m26 24 4 4 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         </div>
-        <div class="routine-cue" data-no-i18n>
-          <div>
-            <h2 id="routineContext" tabindex="-1"><span id="routineTitle"></span> <span id="routineKey" class="practice-key"></span></h2>
-            <p class="routine-prompt"><strong id="routineTarget"></strong><span id="routinePosition"></span></p>
-            <small id="routineDetail"></small>
-          </div>
-          <div id="routineCount" class="routine-count"><strong id="routineNoteProgress"></strong><small id="routineCountUnit"></small></div>
+        <div id="routineSummary" hidden data-no-i18n>
+          <h2 id="routineContext" tabindex="-1"><span id="routineTitle"></span> <span id="routineKey" class="practice-key" hidden></span></h2>
+          <p id="routineSummaryDetail"></p>
         </div>
         <p id="routineInstruction" hidden></p>
         <div id="routineTransition" class="routine-transition ui-modal" role="status" aria-live="polite" aria-atomic="true" data-no-i18n hidden>
@@ -316,7 +314,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.59.8" defer></script>
+  <script src="/bootstrap.js?v=10.59.9" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

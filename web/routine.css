@@ -1,6 +1,6 @@
 /* The practice surface uses the shared neck and note appearance from Learn and Map. */
 .routine-screen { flex-direction:column; height:100dvh; min-height:0; overflow:hidden; }
-#routine>.topbar { flex:none; }
+#routine>.topbar { flex:none; height:auto; }
 #routineMenuBtn { grid-column:4; }
 #routineListening { grid-column:3; grid-row:1; position:relative; }
 #routine [hidden] { display:none !important; }
@@ -15,17 +15,24 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 
 .routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
 .routine-steps.ui-steps { flex:none; margin:9px 12px 0; }
-.routine-cue { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px; }
+#routineSummary { flex:none; padding:12px; text-align:center; }
 #routineContext { margin:0; color:white; font-size:clamp(22px,3vw,34px); line-height:1.2; }
 #routineContext:focus { outline:none; }
-.routine-prompt { margin:3px 0 0; color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
-#routineTarget:not(:empty) + #routinePosition:not(:empty)::before { content:" · "; }
-#routineDetail { color:var(--ui-muted); font-size:clamp(13px,1.4vw,16px); }
-.routine-count { flex:none; text-align:end; font-variant-numeric:tabular-nums; }
-.routine-count strong,.routine-count small { display:block; line-height:1.1; }
-.routine-count strong { font-size:clamp(20px,3vw,30px); }
-.routine-count small { max-width:9em; font-size:14px; color:var(--ui-muted); }
+#routineSummaryDetail { margin:3px 0 0; color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
+#routineProgress { white-space:nowrap; font-variant-numeric:tabular-nums; }
 #routineBoard[role=button] { cursor:pointer; }
+@media (prefers-reduced-motion:no-preference) {
+  #routineBoard [data-state=target] .neck-note-halo {
+    transform-box:fill-box;
+    transform-origin:center;
+    pointer-events:none;
+    animation:routine-note-ping 1s cubic-bezier(0,0,.2,1) infinite;
+  }
+}
+@keyframes routine-note-ping {
+  from { opacity:.8; }
+  75%,100% { transform:scale(2); opacity:0; }
+}
 .routine-path { fill:none; stroke:#79d4ba; stroke-width:3.3; opacity:.7; stroke-linejoin:round; stroke-linecap:round; }
 #routineRhythm { min-height:0; overflow:auto; margin:auto; width:min(100%,800px); padding:0 10px; box-sizing:border-box; }
 .routine-legend {
@@ -303,10 +310,9 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   .is-transitioning .fretboard-stage { transition: none; }
 }
 
-.routine-cue:has(#routineCount[hidden]) { justify-content:center; text-align:center; }
 .routine-exercise.is-complete .routine-actions { margin-top:auto; }
 @media(max-height:460px){
-  .routine-cue { padding-block:2px; }
+  #routineSummary { padding-block:2px; }
   #routineContext { font-size:20px; }
   .routine-actions { padding-block:2px; }
 }

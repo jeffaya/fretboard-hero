@@ -72,7 +72,6 @@
       text('#routineRepeatStatus',t(!guided?'Turn on the mic to advance automatically.':playing?'Play along with the example. Headphones recommended.':''));
       $('#routineRepeatStatus').hidden=guided&&!playing;
       text('#routineRhythmPreview',t(playing?'Pause':'Listen'));$('#routineRhythmPreview').setAttribute('aria-pressed',String(playing));
-      $('#routineNoteProgress').hidden=true;
       if(slot!==lastSlot&&slot>=0&&!s.paused){
         const cell=cells[slot],previous=cells[lastSlot];
         if(cell&&cell.row!==previous?.row)svg.querySelector(`[data-slot="${slot}"]`)?.scrollIntoView({block:'nearest',behavior:'auto'});

@@ -79,7 +79,7 @@
       if(Number(attrs['data-fret'])===0)svg.querySelector(`.neck-tuning[data-string="${attrs['data-string']}"]`)?.remove();
       const group=svgEl('g',{class:'neck-note','data-note-color':color,'data-note-ink':'#f4f3ff',...attrs});
       group.append(svgEl('circle',{cx:x+1,cy:y+3,r:r+1,fill:'#000',opacity:.65}));
-      group.append(svgEl('circle',{cx:x,cy:y,r:r+4,fill:'none',stroke:color,'stroke-width':5,opacity:target?.22:.12}));
+      group.append(svgEl('circle',{class:'neck-note-halo',cx:x,cy:y,r:r+4,fill:'none',stroke:color,'stroke-width':5,opacity:target?.22:.12}));
       group.append(svgEl('circle',{cx:x,cy:y,r,fill:`url(#${prefix}NoteGlass)`,stroke:color,'stroke-width':target?3.4:2.8}));
       group.append(svgEl('path',{d:`M ${x-r*.68} ${y-r*.45} Q ${x} ${y-r*.98} ${x+r*.68} ${y-r*.45}`,fill:'none',stroke:'#fff','stroke-width':.9,opacity:.32,'pointer-events':'none'}));
       group.append(centeredLabel({x,y,label,size:isP?(label.length>1?21:26):(label.length>1?18:24),color:'#f4f3ff'}));svg.append(group);
