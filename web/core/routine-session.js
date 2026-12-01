@@ -32,6 +32,10 @@
       $('#routineConfetti').append(piece);
     }
     function current(){return guides[state.index]}
+    function focusHeading(){
+      const heading=$('.routine-cue').hidden?$('#routineHeading'):$('#routineContext');
+      heading.focus({preventScroll:true});
+    }
     function currentSection(){return exercises[state.index]?.sections?.[current()?.section||0]}
     function targetPitches(){
       const guide=current(),column=exercises[state.index]?.columns[guide?.index];
@@ -179,6 +183,10 @@
     }
     function render(){
       const done=state.index===5;
+      const isRoot=exercises[state.index]?.id==='root';
+      $('#routineHeadingTitle').textContent=isRoot?FretboardI18n.keyName(state.root,state.quality):t('DAILY ROUTINE');
+      $('#routineRootHint').hidden=!isRoot;
+      $('.routine-cue').hidden=isRoot;
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
@@ -186,7 +194,7 @@
         button.addEventListener('click',()=>{
           strumming.stop();cancelTransition();state.index=i;
           if(completed.has(i)||(!exercises[state.index].strumming&&current().index===exercises[state.index].columns.length)){current().index=0;current().section=0;current().rhythm=null;current().rootRevealed=false}
-          resetGates();render();$('#routineContext').focus({preventScroll:true});
+          resetGates();render();focusHeading();
           if(currentSection()&&current().index===currentSection().end)advance();
         });
         step.append(button);
@@ -242,7 +250,7 @@
       }
       if(state.index===5)microphone.stop();
       else resetGates(soundKey(targetPitches())===soundKey(lastPitches));
-      render();$('#routineContext').focus({preventScroll:true});$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
+      render();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
     }
     window.FretboardModal?.addClose($('#routineTransition'),completeTransition);
     function reset(){
@@ -279,7 +287,7 @@
       const roots=MusicTheory.NOTES.filter(note=>note!==state.root);
       state.root=access.unlocked?roots[Math.floor(random()*roots.length)]:'A';
       if(!access.unlocked)state.quality='minor';
-      chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start();$('#routineContext').focus({preventScroll:true});$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
+      chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
     });
     function confirmNote(){
       current().index++;
