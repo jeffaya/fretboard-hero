@@ -84,7 +84,7 @@ for(const [instrument,strings] of instruments){
       await page.locator('#routineNext').click();await page.clock.fastForward(2800);
     }
     await expect(page.locator('#routineFinish')).toBeVisible();await page.locator('#routineReplay').click();
-    await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});await expect(page.locator('#routineTarget')).toContainText('A');
+    await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
     await home(page,'routine');
   });
 }
