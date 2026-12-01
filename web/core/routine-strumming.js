@@ -8,7 +8,7 @@
     const pattern=()=>exercise.patterns[index];
     function text(selector,value){const node=$(selector);if(node.textContent!==value)node.textContent=value}
     function cancel(){cancelAnimationFrame(frame);frame=0;lastFrame=0}
-    function save(){if(clock)onProgress(index,{clock,index,tempo})}
+    function save(){if(clock)onProgress(index,{clock,tempo})}
     function clearFeedback(){pendingAttacks=[];feedback=null;$('#routineRhythmFeedback').hidden=true}
     function makeClock(listening,now=performance.now()){return RoutineRhythm.create({pattern:pattern(),tempo,guided:listening,now,onRepeat:success=>onRepeat(pattern().id,success)})}
     function resumePractice(){
@@ -68,10 +68,8 @@
       const show=feedback&&now<feedback.until&&!s.paused;
       $('#routineRhythmFeedback').hidden=!show;
       if(show){const cell=cells[feedback.slot];if(cell){const box=svg.viewBox?.baseVal,width=box?.width||Number(svg.getAttribute('viewBox').split(' ')[2]),height=box?.height||Number(svg.getAttribute('viewBox').split(' ')[3]);$('#routineRhythmFeedback').style.left=`${Math.max(15,Math.min(85,cell.x/width*100))}%`;$('#routineRhythmFeedback').style.top=`${Math.max(0,(cell.y-43)/height*100)}%`}}
-      const successes=clock.snapshot(now).successes;
-      text('#routineRepeatCount',`${successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
+      text('#routineRepeatCount',`${s.successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
       text('#routineRhythmPreview',t(playing?'Pause':'Listen'));$('#routineRhythmPreview').setAttribute('aria-pressed',String(playing));
-      $('#routineNoteProgress').hidden=true;
       if(slot!==lastSlot&&slot>=0&&!s.paused){
         const cell=cells[slot],previous=cells[lastSlot];
         if(cell&&cell.row!==previous?.row)svg.querySelector(`[data-slot="${slot}"]`)?.scrollIntoView({block:'nearest',behavior:'auto'});
@@ -96,7 +94,6 @@
       const ready=await audio.open();if(token!==request||!exercise)return;
       $('#routineRhythmPreview').setAttribute('aria-busy','false');
       if(!ready){stopPlayback();text('#routineAudioError',t('Audio preview unavailable.'));$('#routineAudioError').hidden=false;paint(performance.now());return}
-      text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
       $('#routineAudioError').hidden=true;
       const now=performance.now();playing=true;audio.schedule(pattern(),clock.snapshot(now));paint(now);
     }
@@ -135,7 +132,7 @@
       stop(){if(clock){clock.pause(performance.now());save()}stopPlayback();cancel();clearFeedback();exercise=null;clock=null;cells=[];lastSlot=-1},
       update(nextExercise,nextIndex=0,listening=false,progress=null){
         const next=nextExercise?.strumming?nextExercise:null;
-        $('#routineStrumming').hidden=!next;$('#routineRhythmControls').hidden=!next;
+        $('#routineStrumming').hidden=!next;
         if(!next){this.stop();return}
         let firstVisit=false;
         if(next!==exercise){

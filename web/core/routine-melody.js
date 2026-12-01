@@ -13,9 +13,9 @@
   function journey(up){
     const back=up.slice(0,-1).reverse().map((column,i)=>{
       const previous=up[up.length-1-i];
-      return {...column,slideFrom:previous.slideFrom?previous.notes[0]:undefined,fromPosition:previous.slideFrom?previous.position:undefined};
+      return {...column,slideFrom:previous.slideFrom?previous.notes[0]:undefined};
     });
-    return {melody:true,columns:up.concat(back),sections:[
+    return {columns:up.concat(back),sections:[
       {start:0,end:up.length,label:'Ascending'},
       {start:up.length,end:up.length+back.length,label:'Returning'}
     ]};
@@ -45,7 +45,7 @@
       if(!before||!after||notes.some((note,i)=>!(i<shift?before:after).pairs[note.string].includes(note.fret)))throw new Error('No matching pentatonic boxes');
       notes.forEach((note,i)=>up.push({...describe(note,engine,root,rootPC),block:block+1,
         holdMs:engine.noteAt(note.string,note.fret)===rootPC?380:undefined,
-        position:i<shift?before.id:after.id,slideFrom:i===shift?notes[i-1]:undefined,fromPosition:i===shift?before.id:undefined}));
+        position:i<shift?before.id:after.id,slideFrom:i===shift?notes[i-1]:undefined}));
     }
     return journey(up);
   }

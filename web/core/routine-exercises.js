@@ -2,10 +2,8 @@
   'use strict';
   const pick=(items,random)=>items[Math.floor(random()*items.length)];
   const single=notes=>notes.map(note=>({notes:[note]}));
-  // Write the descending passage after the ascent, as a normal tablature.
   // The turning note is played once; the final note returns to the beginning.
   const roundTrip=notes=>single(notes.concat(notes.slice(0,-1).reverse()));
-  const range=notes=>`Frets ${Math.min(...notes.map(n=>n.fret))}–${Math.max(...notes.map(n=>n.fret))}`;
 
   // Work in MIDI for melodic order: a high-G ukulele is not tuned low to high.
   function sequences(engine,rootPC,intervals,maxFret){
@@ -71,21 +69,18 @@
   }
 
   function create({engine,root,quality,random=Math.random,patterns=RoutinePatterns.defaults()}){
-    const rootPC=MusicTheory.PC[root],maxFret=Math.min(15,engine.maxFret),key=`${root} ${quality}`;
-    const shared={root,rootPC,quality};
-    const make=(id,step,title,detail,instruction,columns)=>({...shared,id,step,title,detail,instruction,columns});
+    const rootPC=MusicTheory.PC[root],maxFret=Math.min(15,engine.maxFret);
+    const make=(id,step,columns)=>({id,step,root,quality,columns});
     const roots=[];
     for(let fret=0;fret<=Math.min(12,engine.maxFret);fret++){
       for(let string=0;string<engine.stringCount;string++){
         if(engine.noteAt(string,fret)===rootPC)roots.push({string,fret});
       }
     }
-    const rootExercise=make('root','Root',`Find every ${root} on the fretboard`,`${key} · ${range(roots)}`,
-      'Start nearest the nut and play each root in order of fret number.',single(roots));
+    const rootExercise=make('root','Root',single(roots));
     if(engine.profile.family==='guitar'){
       // The memory pass starts where the outward pass ended.
       const count=roots.length;
-      rootExercise.title=`Connect the root notes: ${root}`;
       rootExercise.rootJourney=true;
       rootExercise.columns.push(...single(roots.slice().reverse()));
       rootExercise.sections=[{start:0,end:count,recall:false},{start:count,end:2*count,recall:true}];
@@ -98,15 +93,13 @@
       (Math.max(...a.map(n=>n.fret))-Math.min(...a.map(n=>n.fret)))-(Math.max(...b.map(n=>n.fret))-Math.min(...b.map(n=>n.fret)))||
       (a[0].fret-Math.min(...a.map(n=>n.fret)))-(b[0].fret-Math.min(...b.map(n=>n.fret)))||
       Math.max(...a.map(n=>n.fret))-Math.max(...b.map(n=>n.fret)))[0];
-    const scaleExercise={...make('scale','Scale',`Play the ${key} scale`,`One octave · ${range(scale)}`,
-      `Start on ${root}. Play up to the octave, then return to the root.`,[]),...RoutineMelody.scale(scale,engine,root,rootPC)};
+    const scaleExercise={...make('scale','Scale',[]),...RoutineMelody.scale(scale,engine,root,rootPC)};
 
     const triadMaxFret=Math.min(12,engine.maxFret);
     let triadExercise;
     if(engine.profile.family==='guitar'){
       const journey=guitarTriads(engine,root,rootPC,quality,triadMaxFret);
-      triadExercise={...make('triads','Triads',`Connect the ${key} triads`,`${key} · Frets 0–${triadMaxFret}`,
-        'Triad → third alone → next triad. Sliding is optional.',journey.columns),sections:journey.sections};
+      triadExercise={...make('triads','Triads',journey.columns),sections:journey.sections};
     }else{
       const sets=Object.keys(engine.profile.triadSets),set=pick(sets,random);
       const shapes=TriadEngine.findShapes({engine,rootPC,quality,maxFret:triadMaxFret,set});
@@ -124,26 +117,21 @@
       const spread=combinations.filter(s=>s.at(-1).min-s[0].min>=6);
       const triads=pick(spread.length?spread:combinations,random);
       if(!triads)throw new Error('No routine triad inversions for this tuning');
-      triadExercise=make('triads','Triads',`Connect the ${key} triads`,`${key} · Strings ${set} · Frets 0–${triadMaxFret}`,
-        'Play each triad together, then one note at a time.',
+      triadExercise=make('triads','Triads',
         triads.map(s=>({notes:s.notes,label:s.inversion})));
     }
 
     let chordExercise;
     if(engine.profile.family==='bass'){
       const arp=pick(sequences(engine,rootPC,[0,quality==='major'?4:3,7],maxFret),random);
-      chordExercise=make('chords','Arpeggios',`Outline the ${key} arpeggio`,`${key} · Root, third & fifth · ${range(arp)}`,
-        'Play each chord tone, then return through the same notes.',roundTrip(arp));
+      chordExercise=make('chords','Arpeggios',roundTrip(arp));
     }else if(engine.profile.family==='guitar'){
-      chordExercise={...make('chords','Rhythm','Right-hand warm-up','',
-        'Use any chord, or mute the strings.',[]),strumming:true,patterns};
+      chordExercise={...make('chords','Rhythm',[]),strumming:true,patterns};
     }else{
       const system=engine.profile.caged||engine.profile.chords;
       const all=ChordEngine.templateShapes({engine,...system,rootPC,quality,maxFret});
       const unique=system.order.map(shape=>pick(all.filter(s=>s.shape===shape),random)).filter(Boolean).sort((a,b)=>a.min-b.min);
-      chordExercise=make('chords','Chords',`Move through ${key} chord shapes`,
-        `${key} · Ukulele voicings`,
-        'Play each chord shape. Stacked notes sound together; × means mute.',
+      chordExercise=make('chords','Chords',
         unique.map(s=>({notes:s.notes,label:`${s.shape} shape`,muteMissing:true})));
     }
 
@@ -152,14 +140,13 @@
       const columns=[],sections=[];
       for(const diagonal of [1,2]){
         const path=RoutineMelody.diagonal(engine,root,rootPC,quality,diagonal);
-        const offset=columns.length,frets=range(path.columns.map(column=>column.notes[0]));
+        const offset=columns.length;
         for(const {start,end,label} of path.sections){
-          sections.push({start:offset+start,end:offset+end,label,diagonal,frets});
+          sections.push({start:offset+start,end:offset+end,label,diagonal});
         }
         columns.push(...path.columns);
       }
-      pentaExercise={...make('penta','Penta',`Connect the ${key} pentatonic boxes`,key,
-        'Repeat the same five notes one octave higher in each block. Sliding is optional.',columns),melody:true,sections};
+      pentaExercise={...make('penta','Penta',columns),sections};
     }else{
       const anchorCourse=engine.profile.pentatonic.anchorCourse;
       const anchor=MusicTheory.mod(rootPC-(quality==='major'?3:0)-engine.courses[anchorCourse].pc);
@@ -169,8 +156,7 @@
       const box=boxes.sort((a,b)=>Math.max(...a.pairs.flat())-Math.max(...b.pairs.flat())||Math.min(...a.pairs.flat())-Math.min(...b.pairs.flat())||a.id-b.id)[0];
       if(!box)throw new Error('No complete routine pentatonic position for this tuning');
       const penta=box.pairs.flatMap((pair,string)=>pair.map(fret=>({string,fret})));
-      pentaExercise=make('penta','Penta',`Play the ${key} pentatonic`,`${key} · Position ${box.id} · ${range(penta)}`,
-        `Play two notes per string, then reverse. ${engine.profile.reentrant?'The high G string makes this a fingering pattern, not an ascending pitch sequence.':''}`,roundTrip(penta));
+      pentaExercise=make('penta','Penta',roundTrip(penta));
     }
     return [rootExercise,scaleExercise,pentaExercise,triadExercise,chordExercise];
   }

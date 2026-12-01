@@ -169,7 +169,7 @@
       $('#routineNext').textContent=t(label);
     }
     function render(){
-      const done=state.index===5,exercise=exercises[Math.min(state.index,4)];
+      const done=state.index===5;
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
@@ -185,17 +185,17 @@
         if(i===state.index)button.setAttribute('aria-current','step');
         $('#routineSteps').append(step);
       });
-      const title=$('#routineTitle');
-      title.textContent=done?t('Routine complete!'):t(exercise.title);
-      $('#routineContext').textContent=done?t(`${state.root} ${state.quality} · Five exercises completed`):t(exercise.title);
       $('#routinePosition').textContent='';
       $('#routineInstruction').hidden=!done;
-      if(done)$('#routineInstruction').textContent=t('Five exercises. One key. You did it! Keep building your skills in Learn, or put your knowledge to the test in Quiz.');
+      if(done){
+        $('#routineTitle').textContent=t('Routine complete!');
+        $('#routineContext').textContent=t(`${state.root} ${state.quality} · Five exercises completed`);
+        $('#routineInstruction').textContent=t('Five exercises. One key. You did it! Keep building your skills in Learn, or put your knowledge to the test in Quiz.');
+        for(const id of ['routineBoardWrap','routineNoteProgress','routineCountUnit','routineRepeatProgress','routineRootReveal'])$('#'+id).hidden=true;
+        strumming.update(null);
+      }
       $('#routineCelebration').hidden=!done;$('#routineExercise').classList.toggle('is-complete',done);
-      $('#routineBoardWrap').hidden=done;$('#routineNoteProgress').hidden=done;$('#routineCountUnit').hidden=done;$('#routineRepeatProgress').hidden=done;
-      if(done)strumming.update(null);
       $('#routineNext').hidden=done;$('#routineFinish').hidden=!done;
-      $('#routineRootReveal').hidden=true;
       renderNext();
       $('#routineMic').disabled=done;
       $('#routineListening').hidden=!active||done;

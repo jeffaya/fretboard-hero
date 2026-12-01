@@ -4,7 +4,7 @@
 #routine>.topbar>.section-heading { align-items:flex-start; text-align:start; }
 #routineMenuBtn { grid-column:4; display:flex; }
 #routineListening { grid-column:3; grid-row:1; position:relative; }
-#routineListening[hidden],#routine [hidden] { display:none !important; }
+#routine [hidden] { display:none !important; }
 #routineMic { position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; }
 #routineMic svg { width:20px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
 body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; }
@@ -40,7 +40,6 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 .routine-strumming summary { display:list-item; padding:12px 4px; cursor:pointer; color:var(--ui-muted); }
 .routine-legend { white-space:pre-line; }
 .routine-actions { display:flex; justify-content:center; flex:none; padding:8px 12px max(10px,var(--sa-bottom)); }
-.routine-actions button { max-width:100%; }
 #routineRootReveal { min-height:44px; }
 @media (min-width:768px) {
   #routine>.topbar>.section-heading { align-items:center; }
@@ -58,13 +57,12 @@ body #app #routineDrawer>.control-panel { display:flex; flex-direction:column; a
   #routineBoardWrap { flex:auto; height:min(427px,32vw,calc(100dvh - 285px)); }
   .routine-actions { margin-top:auto; padding-bottom:max(20px,var(--sa-bottom)); }
 }
-/* Shared step navigation: numbered slate, magenta current, mint completed.
-   Main stages are buttons; pattern stages reuse the same noninteractive shell. */
+/* Five exercise steps with current and completed states. */
 .ui-steps {
   --step-accent: var(--ui-purple);
   --step-done: #70f7df;
   display: grid;
-  grid-template-columns: repeat(var(--step-count,5),minmax(0,1fr));
+  grid-template-columns: repeat(5,minmax(0,1fr));
   list-style: none;
   gap: 8px;
   padding: 0;
@@ -158,14 +156,12 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 
 .routine-actions button {
   width: 220px;
+  max-width: 100%;
   min-height: 48px;
   border-radius: 14px;
   padding: 8px 16px;
   font-size: 22px;
 }
-
-.routine-actions [hidden],
-.routine-content [hidden] { display: none !important; }
 
 #routineTuner {
   display: flex;
@@ -179,13 +175,13 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 }
 
 .routine-exercise.is-complete {
-  position: relative;
+  overflow: auto;
   isolation: isolate;
   text-align: center;
   padding-block: 24px;
 }
 
-.routine-exercise.is-complete h2 { font-size: clamp(34px,5vw,52px); color: #fff; text-shadow: 0 0 22px #ffd84b60; }
+.routine-exercise.is-complete h2 { text-shadow: 0 0 22px #ffd84b60; }
 
 .routine-exercise.is-complete #routineInstruction { max-width: 580px; margin: 12px auto 0; }
 
@@ -305,10 +301,8 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   .is-transitioning #routineBoardWrap { transition: none; }
 }
 
-.routine-exercise.is-complete { overflow:auto; }
 .is-complete .routine-cue { justify-content:center; margin-top:0; }
 @media(max-height:460px){
-  .routine-steps { margin-top:0; }
   .routine-cue { padding-block:2px; }
   #routineTitle { font-size:22px; }
   .routine-actions { padding-block:2px; }

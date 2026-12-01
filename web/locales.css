@@ -137,8 +137,6 @@ html:not([lang="en"]) .home-card-copy strong { font-size: clamp(18px,3.1vw,32px)
 
 html:not([lang="en"]) .home-card-copy small { line-height: 1.3; white-space: normal; }
 
-html:not([lang="en"]) .routine-steps li { min-width: 0; font-size: clamp(11px,2.2vw,18px); overflow-wrap: anywhere; }
-
 html:not([lang="en"]) .premium-skills li { min-width: 0; overflow-wrap: anywhere; font-size: clamp(11px,1.8vw,18px); }
 
 html:not([lang="en"]) .section-heading { min-width: 0; overflow-wrap: anywhere; }
