@@ -1,6 +1,8 @@
 name: Deploy
 
 on:
+  pull_request:
+  merge_group:
   push:
     branches:
       - main
@@ -21,10 +23,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
@@ -42,10 +44,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: app/package-lock.json
       - uses: actions/setup-java@v6
@@ -114,10 +116,10 @@ jobs:
       run:
         working-directory: tests/browser
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: tests/browser/package-lock.json
       - run: npm ci
@@ -132,12 +134,35 @@ jobs:
             tests/browser/test-results/
           retention-days: 14
 
-  deploy:
+  required:
+    name: Required regressions
+    if: always()
     needs: [regression, android, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every regression job to succeed
+        env:
+          UNIT: ${{ needs.regression.result }}
+          ANDROID: ${{ needs.android.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "Unit=$UNIT Android=$ANDROID Browser=$BROWSER"
+          [[ "$UNIT" == success && "$ANDROID" == success && "$BROWSER" == success ]]
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: required
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: stores/tools/package-lock.json
 
       - name: Deploy with Wrangler
         uses: cloudflare/wrangler-action@v4
@@ -145,13 +170,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
-
-      - name: Set up Node.js for the store visuals
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: stores/tools/package-lock.json
 
       - name: Install store tools and Chromium
         working-directory: stores/tools
