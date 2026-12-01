@@ -439,5 +439,7 @@
   "? = find the fret": "? = 找出品位",
   "Try from memory →": "凭记忆试试 →",
   "Show frets": "显示品位",
-  "Find the fret on string {string}": "找出第{string}弦上的品位"
+  "Find the fret on string {string}": "找出第{string}弦上的品位",
+  "Rhythm guide": "节奏读法",
+  "Tap the fretboard for the next note": "轻点指板进入下一个音符"
 }

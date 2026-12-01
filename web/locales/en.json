@@ -439,5 +439,7 @@
   "? = find the fret": "? = find the fret",
   "Try from memory →": "Try from memory →",
   "Show frets": "Show frets",
-  "Find the fret on string {string}": "Find the fret on string {string}"
+  "Find the fret on string {string}": "Find the fret on string {string}",
+  "Rhythm guide": "Rhythm guide",
+  "Tap the fretboard for the next note": "Tap the fretboard for the next note"
 }

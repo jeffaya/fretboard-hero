@@ -117,7 +117,7 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=fals
  if(playback)c.RoutineRhythmAudio={create:()=>({open:async()=>true,close(){},stop(){},schedule(){c.scheduled=(c.scheduled||0)+1}})};
  const createStrumming=c.RoutineStrumming.create;c.RoutineStrumming={create(options){const strumming=createStrumming(options),update=strumming.update;strumming.update=function(e,...rest){if(e?.strumming)c.lastExercise=e;return update.call(this,e,...rest)};return strumming}};
  vm.runInContext(fs.readFileSync(path.join(base,'core/routine-session.js'),'utf8'),c);
- const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS[instrument]),session=c.window.RoutineSession.create({root,engine,refreshControls(){},random:rng(321),encouragementRandom});
+ const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS[instrument]),session=c.window.RoutineSession.create({root,engine,refreshControls(){},renderBoard:c.RoutineRenderer.render,random:rng(321),encouragementRandom});
  const nextGroup=()=>{nodes.get('#routineNext').click();flush()};
  const stage=id=>nodes.get('#routineSteps').children.find(item=>item.children[0].dataset.exercise===id);
  return {session,engine,nodes,c,flush,nextGroup,stage,next(){const id=c.lastExercise.id;nextGroup();while(c.lastExercise.id===id&&nodes.get('#routineFinish').hidden)nextGroup()}};
@@ -125,8 +125,8 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=fals
 test('Both round trips stay in order through manual navigation and replay',()=>{
  const r=sessionRuntime(true,false);
  r.session.enter();r.stage('penta').children[0].click();
- for(const [i,context] of ['Diagonal 1 · Frets 3–12 · Ascending','Diagonal 1 · Frets 3–12 · Returning',
-   'Diagonal 2 · Frets 8–17 · Ascending','Diagonal 2 · Frets 8–17 · Returning'].entries()){
+ for(const [i,context] of ['A minor · Diagonal 1 · Ascending','A minor · Diagonal 1 · Returning',
+   'A minor · Diagonal 2 · Ascending','A minor · Diagonal 2 · Returning'].entries()){
   if(i===2){
    r.stage('root').children[0].click();r.stage('penta').children[0].click();
    r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.session.resize();
@@ -140,12 +140,12 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
  assert.equal(r.c.lastExercise.id,'triads');assert.equal(r.stage('penta').classes.has('is-complete'),true);
  while(r.nodes.get('#routineFinish').hidden)r.next();
  r.nodes.get('#routineReplay').click();r.stage('penta').children[0].click();
- assert.match(r.nodes.get('#routineContext').textContent,/Diagonal 1 .* Ascending/);
+ assert.match(r.nodes.get('#routineContext').textContent,/Diagonal 1 · Ascending/);
 });
 test('Scale sections keep progress when storage is blocked',()=>{
  const r=sessionRuntime(true,false,{storage:{get(){throw Error('Storage blocked')},set(){throw Error('Storage blocked')}}});
  r.session.enter();r.stage('scale').children[0].click();assert.equal(r.nodes.get('#routineContext').hidden,false);assert.equal(r.c.lastExercise.columns.length,8);
- assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineInstruction').textContent.includes('left to right'));
+ assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineContext').textContent.includes('Returning'));
  assert.equal(r.stage('scale').classes.has('is-complete'),false);r.nextGroup();assert.equal(r.c.lastExercise.id,'penta');assert.equal(r.stage('scale').classes.has('is-complete'),true);
 });
 test('Demo permits all five stages and Done, but blocks other roots and major without resetting progress',()=>{
@@ -171,91 +171,6 @@ test('Unlocked root and quality selection reset all stages and entry chooses a f
  r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='D').click();assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.c.lastExercise.root,'D');assert.equal(r.stage('root').children[0].attrs['aria-current'],'step');
  const roots=new Set([first]);for(let i=0;i<10;i++){r.session.enter();roots.add(r.c.lastExercise.root)}assert.ok(roots.size>1);assert.equal(r.c.opens,0);
 });
-test('Tab wraps without overlapping frets, preserves chord columns and fits a standard phone root exercise',()=>{
- const c=runtime();c.document={createElementNS:()=>new Node()};vm.runInContext(fs.readFileSync(path.join(base,'core/routine-renderer.js'),'utf8'),c);
- for(const width of [280,360,390,768,1100])for(const profile of Object.values(c.FRETBOARD_INSTRUMENTS)){
-  const engine=c.FretboardEngine.createInstrumentEngine(profile),exercises=c.RoutineExercises.create({engine,root:'A',quality:'minor',random:rng(9)});
-  for(const exercise of exercises.filter(e=>!e.strumming).flatMap(e=>e.sections?e.sections.map(s=>({...e,columns:e.columns.slice(s.start,s.end)})):[e])){
-   const svg=new Node();svg.parentElement={clientWidth:width};c.window.RoutineRenderer.render(svg,exercise,engine);
-   assert.equal(Number(svg.attrs.viewBox.split(' ')[2]),width);
-   const descendants=n=>n.children.flatMap(child=>[child,...descendants(child)]);
-   const frets=descendants(svg).filter(n=>n.attrs['font-weight']===800&&n.textContent!=='×');assert.equal(frets.length,flatten(exercise).length);
-   for(const n of frets){assert.ok(n.attrs.x-14>=0&&n.attrs.x+14<=width);assert.ok(n.attrs['font-size']>=18)}
-   for(const a of frets)for(const b of frets)if(a!==b&&a.attrs.y===b.attrs.y)assert.ok(Math.abs(a.attrs.x-b.attrs.x)>=30);
-   const labels=svg.children.filter(n=>n.attrs.class==='routine-string-label'),strings=svg.children.filter(n=>n.attrs.stroke==='#899bb3');
-   assert.equal(labels.length,strings.length);
-   if(width<600)labels.forEach((label,i)=>{
-    assert.equal(label.attrs['text-anchor'],'end');
-    assert.ok(strings[i].attrs.x1-label.attrs.x>=4&&strings[i].attrs.x1-label.attrs.x<=10,'Compact label-to-string gap');
-    assert.ok(strings[i].attrs.x1<=30,'Recover horizontal room for frets');
-   });
-   if(exercise.id==='root'&&width>=360)assert.ok(Number(svg.attrs.viewBox.split(' ')[3])<240,'root exercise fits one staff');
-   assert.match(svg.children[0].textContent,/fret/);
-  }
- }
-});
-test('Every diagonal section shows three repeated blocks, six strings per staff, box transitions and slides',()=>{
- const c=runtime();c.document={createElementNS:()=>new Node()};vm.runInContext(fs.readFileSync(path.join(base,'core/routine-renderer.js'),'utf8'),c);
- const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar);
- const exercise=c.RoutineExercises.create({engine,root:'A',quality:'minor'})[2];
- for(const width of [280,390,1194]){
-  for(const section of exercise.sections){
-   const svg=new Node();svg.parentElement={clientWidth:width};const visible={...exercise,columns:exercise.columns.slice(section.start,section.end)};
-   c.window.RoutineRenderer.render(svg,visible,engine,{index:0});
-   const labels=svg.children.filter(n=>n.attrs.class==='routine-block-label');
-   assert.equal(svg.children.filter(n=>'rx' in n.attrs).length,0,'Blocks share the outer tablature panel without extra card backgrounds');
-   assert.equal(labels.length,3);assert.ok(labels.every(n=>/P\d → P\d/.test(n.textContent)),labels.map(n=>n.textContent).join(','));
-   assert.equal(svg.children.filter(n=>n.attrs.class==='routine-slide').length,3);
-   const strings=svg.children.filter(n=>n.attrs.stroke==='#899bb3');assert.equal(strings.length,width>=682?6:18);
-   const columns=svg.children.filter(n=>'data-column' in n.attrs);assert.equal(columns.length,section.end-section.start);assert.equal(columns.filter(n=>n.attrs.class.includes('is-target')).length,1);
-   for(const col of columns){
-    const fret=col.children.find(n=>n.attrs.class==='routine-note-number'),note=visible.columns[col.attrs['data-column']].notes[0];
-    assert.ok(strings.some(s=>s.attrs.y1===fret.attrs.y-1));assert.equal(Number(fret.textContent),note.fret);
-    const top=Number(col.attrs['data-staff-top']),height=Number(col.attrs['data-staff-height']);
-    assert.ok(top<=fret.attrs.y&&fret.attrs.y<top+height,'target belongs to the staff followed by the session');
-    assert.equal(strings.filter(s=>s.attrs.y1>=top&&s.attrs.y1<top+height).length,6);
-   }
-   const holds=svg.children.filter(n=>n.attrs.class==='routine-melody-degree'&&n.textContent.includes('~'));
-   assert.equal(holds.length,visible.columns.filter(c=>c.holdMs).length);
-  }
- }
-});
-
-test('Following centers the entire next staff, stays still within it and can return upwards',()=>{
- const r=sessionRuntime(true);r.session.enter();r.stage('penta').children[0].click();
- const svg=r.nodes.get('#routineTab'),screen=r.nodes.get('#routine'),target=new Node(),scrolls=[];
- screen.clientHeight=740;screen.scrollTop=0;screen.getBoundingClientRect=()=>({top:0,bottom:740});
- screen.scrollTo=options=>{scrolls.push(options);screen.scrollTop=options.top};
- r.c.window.innerHeight=740;
- svg.viewBox={baseVal:{height:669}};svg.getBoundingClientRect=()=>({top:300-screen.scrollTop,height:669});
- target.setAttribute('data-staff-top',0);target.setAttribute('data-staff-height',223);svg.querySelector=()=>target;
- r.session.resize();assert.equal(scrolls.length,0,'the first staff is already fully visible');
- target.setAttribute('data-staff-top',223);r.session.resize();
- assert.equal(scrolls.length,1);assert.equal(screen.scrollTop,264.5);assert.equal(scrolls[0].behavior,'auto');
- r.session.resize();assert.equal(scrolls.length,1,'notes in the same visible staff do not make the page jump');
- r.c.window.matchMedia=()=>({matches:false});target.setAttribute('data-staff-top',446);r.session.resize();
- assert.equal(scrolls.length,1,'the next staff may already fit in the viewport');
- screen.scrollTop=600;target.setAttribute('data-staff-top',0);r.session.resize();
- assert.equal(scrolls.length,2);assert.equal(scrolls[1].behavior,'smooth');
- assert.equal(screen.scrollTop,41.5,'the return can bring an earlier staff back to the center');
- r.nodes.get('#routineMic').click();screen.scrollTop=0;target.setAttribute('data-staff-top',446);r.session.resize();
- assert.equal(scrolls.length,2,'microphone-off practice never scrolls automatically');
-});
-
-test('Following uses the visible mobile viewport and keeps the note visible in short landscape',()=>{
- const r=sessionRuntime(true);r.session.enter();r.stage('penta').children[0].click();
- const svg=r.nodes.get('#routineTab'),screen=r.nodes.get('#routine'),target=new Node();
- screen.clientHeight=740;screen.scrollTop=0;screen.getBoundingClientRect=()=>({top:0,bottom:740});
- screen.scrollTo=options=>{screen.scrollTop=options.top};
- r.c.window.innerHeight=740;r.c.window.visualViewport={offsetTop:40,height:180};
- svg.viewBox={baseVal:{height:669}};svg.getBoundingClientRect=()=>({top:300-screen.scrollTop,height:669});
- target.setAttribute('data-staff-top',223);target.setAttribute('data-staff-height',223);
- target.getBoundingClientRect=()=>({top:600-screen.scrollTop,height:22});svg.querySelector=()=>target;
- r.session.resize();assert.equal(screen.scrollTop,481);
- const note=target.getBoundingClientRect();assert.ok(note.top>=56&&note.top+note.height<=204);
- r.session.resize();assert.equal(screen.scrollTop,481,'a visible target does not drift on resize');
-});
-
 test('Progress navigation reuses exercises and marks the active step',()=>{
  const r=sessionRuntime();r.session.enter();const first=r.c.lastExercise;
  r.stage('chords').children[0].click();assert.equal(r.c.lastExercise.id,'chords');
@@ -345,29 +260,6 @@ test('Routine entry defaults to listening, remembers off, and replay respects th
  for(let i=0;i<5;i++)r.next();assert.equal(r.c.audio.state,'off');r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'on');
  r.session.leave();assert.equal(r.c.audio.state,'off');assert.equal(r.c.micPreference.enabled,true);
 });
-test('Guided tablature reads every written note exactly once, including the descending passage',()=>{
- const c=runtime();c.document={createElementNS:()=>new Node()};vm.runInContext(fs.readFileSync(path.join(base,'core/routine-renderer.js'),'utf8'),c);
- for(const width of [280,390,768,1100]){
-  const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar);
-  const exercises=c.RoutineExercises.create({engine,root:'A',quality:'minor',random:rng(9)});
-  for(const e of [exercises[1],exercises[2]])for(const section of e.sections){
-   const exercise={...e,columns:e.columns.slice(section.start,section.end)};
-   let previous=null;
-   for(let index=0;index<exercise.columns.length;index++){
-    const svg=new Node();svg.parentElement={clientWidth:width};c.window.RoutineRenderer.render(svg,exercise,engine,{index,animate:false});
-    const columns=svg.children.filter(n=>'data-column' in n.attrs),target=columns.find(n=>n.attrs.class.includes('is-target'));
-    assert.equal(columns.length,exercise.columns.length);assert.equal(target.attrs['data-column'],index);
-    assert.equal(columns.filter(n=>n.attrs.class.includes('is-played')).length,index);
-    const fret=target.children.find(n=>n.attrs.class==='routine-note-number');
-    assert.equal(Number(fret.textContent),exercise.columns[index].notes[0].fret);
-    // Read left to right on one staff, then start the next staff below it.
-    if(previous)assert.ok(fret.attrs.x>previous.x||fret.attrs.y>previous.y+40);
-    previous={x:fret.attrs.x,y:fret.attrs.y};
-   }
-  }
- }
-});
-
 for(const step of ['root','triads'])test(`Routine ${step} accepts quiet audio only after a sustained correct match`,()=>{
  const {samples,spectrum,N}=require('./audio-fixtures.cjs'),r=sessionRuntime(true);r.session.enter();
  r.stage(step).children[0].click();
@@ -553,29 +445,11 @@ test('Rhythm replaces only guitar chords and remains independent of key',()=>{
 test('Next skips each pattern, microphone and navigation preserve the selected pattern',()=>{
  const r=sessionRuntime(true,false);r.session.enter();r.stage('chords').children[0].click();
  assert.equal(r.nodes.get('#routineStrumming').hidden,false);assert.equal(r.nodes.get('#routineNoteProgress').hidden,true);
- assert.ok(r.nodes.get('#routinePatternSteps').children[0].attrs['aria-current']);
- r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.ok(r.nodes.get('#routinePatternSteps').children[1].attrs['aria-current']);
+ assert.ok(r.nodes.get('#routinePatternIndex').value==='0');
+ r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.ok(r.nodes.get('#routinePatternIndex').value==='1');
  r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.stage('root').children[0].click();r.stage('chords').children[0].click();
- assert.ok(r.nodes.get('#routinePatternSteps').children[1].attrs['aria-current']);r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
+ assert.ok(r.nodes.get('#routinePatternIndex').value==='1');r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
  assert.equal(r.nodes.get('#routineRhythmControls').hidden,true);assert.equal(r.nodes.get('#routineStrumming').hidden,true);
-});
-
-test('Every guitar triad section keeps six named strings and the notes on their actual string lines',()=>{
- const c=runtime();c.document={createElementNS:()=>new Node()};vm.runInContext(fs.readFileSync(path.join(base,'core/routine-renderer.js'),'utf8'),c);
- const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar),exercise=c.RoutineExercises.create({engine,root:'D',quality:'minor'}).find(e=>e.id==='triads');
- for(const width of [280,390,1194])for(const section of exercise.sections){
-  const visible={...exercise,columns:exercise.columns.slice(section.start,section.end)},svg=new Node();svg.parentElement={clientWidth:width};
-  c.window.RoutineRenderer.render(svg,visible,engine,{index:1,animate:false});
-  const strings=svg.children.filter(n=>n.attrs.class==='routine-string-label'),lines=svg.children.filter(n=>n.attrs.stroke==='#899bb3');
-  assert.ok(strings.length>=6);assert.equal(strings.length%6,0);assert.equal(lines.length,strings.length);
-  for(let i=0;i<strings.length;i+=6)assert.equal(strings.slice(i,i+6).map(n=>n.textContent).join(','),'E,A,D,G,B,E');
-  const columns=svg.children.filter(n=>'data-column' in n.attrs);
-  columns.forEach((column,index)=>{
-   const frets=column.children.filter(n=>n.attrs.class==='routine-note-number');
-   assert.equal(frets.length,visible.columns[index].notes.length);
-   frets.forEach((fret,n)=>assert.equal(lines.findIndex(line=>line.attrs.y1===fret.attrs.y-1)%6,visible.columns[index].notes[n].string));
-  });
- }
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{
@@ -592,7 +466,7 @@ test('Ambient microphone input never displays a rhythm grade or advances progres
   assert.equal(r.nodes.get('#routineRhythmPreview').attrs['aria-pressed'],'true');
   assert.equal(r.nodes.get('#routineRepeatCount').textContent,'0 / 3');
  }
- assert.equal(r.nodes.get('#routinePatternSteps').children[0].attrs['aria-current'],'step');
+ assert.equal(r.nodes.get('#routinePatternIndex').value,'0');
 });
 
 test('Microphone PCM strums validate repeats during Listen with raw instrument input in every exercise',async()=>{
@@ -612,7 +486,7 @@ test('Microphone PCM strums validate repeats during Listen with raw instrument i
   if(!r.nodes.get('#routineRhythmFeedback').hidden)sawGrade=true;
  }
  assert.ok(sawGrade);assert.ok(r.c.scheduled>100);
- assert.equal(r.nodes.get('#routinePatternSteps').children[1].attrs['aria-current'],'step');
+ assert.equal(r.nodes.get('#routinePatternIndex').value,'1');
  await new Promise(setImmediate);assert.equal(r.nodes.get('#routineRhythmPreview').attrs['aria-pressed'],'true');
  r.stage('root').children[0].click();assert.equal(r.c.echoCancellation,false);
 });
@@ -759,21 +633,6 @@ test('Every root position through fret 12 is played in fret order for every inst
     assert.equal(exercise.columns.length,expected.length);
    }
   }
- }
-});
-
-test('Memory tabs reveal only the anchor and played notes, including their accessible description',()=>{
- const c=runtime();c.document={createElementNS:()=>new Node()};vm.runInContext(fs.readFileSync(path.join(base,'core/routine-renderer.js'),'utf8'),c);
- const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar),e=c.RoutineExercises.create({engine,root:'A',quality:'minor'})[0];
- const recall=e.sections[1],visible={...e,rootRecall:true,columns:e.columns.slice(recall.start,recall.end)};
- const frets=['12','10','7','5','5','2','0'];
- for(const width of [280,390,1100])for(const index of [null,0,1,2,3,7]){
-  const svg=new Node();svg.parentElement={clientWidth:width};c.window.RoutineRenderer.render(svg,visible,engine,index===null?null:{index});
-  const columns=svg.children.filter(n=>'data-column' in n.attrs),numbers=columns.map(n=>n.children.find(c=>c.attrs.class==='routine-note-number').textContent);
-  assert.deepEqual(numbers,frets.map((fret,i)=>i===0||i<index?fret:'?'));
-  assert.equal(svg.children.filter(n=>n.attrs.stroke==='#899bb3').length,6);
-  assert.equal((svg.children[0].textContent.match(/Find the fret on string/g)||[]).length,numbers.filter(n=>n==='?').length);
-  if(index<2)assert.doesNotMatch(svg.children[0].textContent,/fret 10/,'SVG title must not reveal the answer');
  }
 });
 

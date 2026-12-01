@@ -439,5 +439,7 @@
   "? = find the fret": "? = temukan fret",
   "Try from memory →": "Coba dari ingatan →",
   "Show frets": "Tampilkan fret",
-  "Find the fret on string {string}": "Temukan fret pada senar {string}"
+  "Find the fret on string {string}": "Temukan fret pada senar {string}",
+  "Rhythm guide": "Panduan ritme",
+  "Tap the fretboard for the next note": "Ketuk papan fret untuk beralih ke nada berikutnya"
 }

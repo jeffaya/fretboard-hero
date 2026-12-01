@@ -9,5 +9,8 @@
   }
   const OPEN_CENTER=35;
   const fretCenter=(fret,fretPos)=>fret===0?OPEN_CENTER:(fretPos(fret-1)+fretPos(fret))/2;
-  window.FretboardLayout={create,fretCenter,OPEN_CENTER};
+  function fretWindow(start,end){
+    return {maxFret:start===0?end:end-start+1,localFret:fret=>start===0?fret:fret-start+1};
+  }
+  window.FretboardLayout={create,fretCenter,fretWindow,OPEN_CENTER};
 })();

@@ -439,5 +439,7 @@
   "? = find the fret": "؟ = اعثر على الدستان",
   "Try from memory →": "جرّب من الذاكرة ←",
   "Show frets": "أظهر الدساتين",
-  "Find the fret on string {string}": "اعثر على الدستان على الوتر {string}"
+  "Find the fret on string {string}": "اعثر على الدستان على الوتر {string}",
+  "Rhythm guide": "دليل الإيقاع",
+  "Tap the fretboard for the next note": "المس لوحة الأصابع للانتقال إلى النغمة التالية"
 }

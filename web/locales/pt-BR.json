@@ -439,5 +439,7 @@
   "? = find the fret": "? = encontre a casa",
   "Try from memory →": "Tente de memória →",
   "Show frets": "Mostrar casas",
-  "Find the fret on string {string}": "Encontre a casa na corda {string}"
+  "Find the fret on string {string}": "Encontre a casa na corda {string}",
+  "Rhythm guide": "Como ler o ritmo",
+  "Tap the fretboard for the next note": "Toque na escala para avançar para a próxima nota"
 }

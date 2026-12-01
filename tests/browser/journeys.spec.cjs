@@ -62,13 +62,17 @@ for(const [instrument,strings] of instruments){
     for(let i=0;i<5;i++){
       await steps.nth(i).click();
       const rhythm=await page.locator('#routineStrumming').isVisible();
-      await visibleDrawing(page,rhythm?'#routineRhythmTab':'#routineTab',{notes:false,minHeight:40});
+      await visibleDrawing(page,rhythm?'#routineRhythmTab':'#routineBoard',{notes:false,minHeight:40});
       await expect(page.locator('#routineNext')).toBeEnabled();
       if(instrument==='guitar'&&i===2){
-        for(const [context,count] of [['Diagonal 1 · Frets 3–12 · Ascending',15],['Diagonal 1 · Frets 3–12 · Returning',14],
-          ['Diagonal 2 · Frets 8–17 · Ascending',15],['Diagonal 2 · Frets 8–17 · Returning',14]]){
+        for(const [context,count] of [['A minor · Diagonal 1 · Ascending',15],['A minor · Diagonal 1 · Returning',14],
+          ['A minor · Diagonal 2 · Ascending',15],['A minor · Diagonal 2 · Returning',14]]){
           await expect(page.locator('#routineContext')).toHaveText(context);
-          await expect(page.locator('#routineTab .routine-note-number')).toHaveCount(count);
+          await expect(page.locator('#routineNoteProgress')).toHaveText(`1 / ${count}`);
+          const frets=page.locator('#routineBoard [data-fret-label]'),first=context.includes('Diagonal 1');
+          await expect(frets.first()).toHaveText(first?'0':'6');
+          await expect(frets.last()).toHaveText(first?'12':'17');
+          await expect(page.locator('#routineBoard [data-state=target]')).toHaveCount(1);
           await expect(steps.nth(2)).toHaveAttribute('aria-current','step');
           await page.locator('#routineNext').click();await page.clock.fastForward(2800);
         }
@@ -79,7 +83,7 @@ for(const [instrument,strings] of instruments){
       await page.locator('#routineNext').click();await page.clock.fastForward(2800);
     }
     await expect(page.locator('#routineFinish')).toBeVisible();await page.locator('#routineReplay').click();
-    await visibleDrawing(page,'#routineTab',{notes:false,minHeight:40});await expect(page.locator('#routineTitle')).toContainText('A');
+    await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});await expect(page.locator('#routineTitle')).toContainText('A');
     await home(page,'routine');
   });
 }

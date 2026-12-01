@@ -439,5 +439,7 @@
   "? = find the fret": "? = ফ্রেট খুঁজুন",
   "Try from memory →": "মনে করে চেষ্টা করুন →",
   "Show frets": "ফ্রেট দেখান",
-  "Find the fret on string {string}": "{string} নম্বর তারে ফ্রেটটি খুঁজুন"
+  "Find the fret on string {string}": "{string} নম্বর তারে ফ্রেটটি খুঁজুন",
+  "Rhythm guide": "তালের নির্দেশিকা",
+  "Tap the fretboard for the next note": "পরের নোটে যেতে ফ্রেটবোর্ডে ট্যাপ করুন"
 }

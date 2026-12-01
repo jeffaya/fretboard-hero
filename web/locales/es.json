@@ -439,5 +439,7 @@
   "? = find the fret": "? = encuentra el traste",
   "Try from memory →": "Prueba de memoria →",
   "Show frets": "Mostrar trastes",
-  "Find the fret on string {string}": "Encuentra el traste en la cuerda {string}"
+  "Find the fret on string {string}": "Encuentra el traste en la cuerda {string}",
+  "Rhythm guide": "Cómo leer el ritmo",
+  "Tap the fretboard for the next note": "Toca el diapasón para pasar a la siguiente nota"
 }
