@@ -149,19 +149,21 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -feature -Vulkan -no-boot-anim -camera-back none -skin 720x1280
           script: |
+            adb shell wm density 300
             adb install "$RUNNER_TEMP/mic/release.apk"
+            adb install --no-incremental -t "$RUNNER_TEMP/mic/test.apk"
+            adb shell pm grant com.guitar.fretboardhero android.permission.RECORD_AUDIO
+            adb logcat -v brief MicRelease:I AndroidRuntime:E Capacitor/Console:W '*:S' > "$RUNNER_TEMP/microphone-logcat.log" &
+            timeout 180 adb shell am instrument -w com.guitar.fretboardhero.test/com.guitar.fretboardhero.MicrophoneTest | tee "$RUNNER_TEMP/microphone-test.log"
+            grep -F "Release microphone opened and stopped" "$RUNNER_TEMP/microphone-test.log" || { tail -80 "$RUNNER_TEMP/microphone-logcat.log"; free -h; exit 1; }
+            adb shell am force-stop com.guitar.fretboardhero
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm grant com.android.chrome android.permission.RECORD_AUDIO
             adb reverse tcp:4173 tcp:4173
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
-            adb install --no-incremental -t "$RUNNER_TEMP/mic/test.apk"
-            adb shell pm grant com.guitar.fretboardhero android.permission.RECORD_AUDIO
-            adb shell am instrument -w com.guitar.fretboardhero.test/com.guitar.fretboardhero.MicrophoneTest > "$RUNNER_TEMP/microphone-test.log"
-            cat "$RUNNER_TEMP/microphone-test.log"
-            grep -F "Release microphone opened and stopped" "$RUNNER_TEMP/microphone-test.log" || { adb logcat -b crash -d; adb shell cmd appops get com.guitar.fretboardhero RECORD_AUDIO; exit 1; }
   browser:
     name: Browser / ${{ matrix.project }}
     runs-on: ${{ matrix.os }}

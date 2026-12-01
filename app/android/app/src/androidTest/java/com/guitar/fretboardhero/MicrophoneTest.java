@@ -92,8 +92,10 @@ public class MicrophoneTest extends Instrumentation {
         Context target = getTargetContext();
         Intent launch = target.getPackageManager().getLaunchIntentForPackage(target.getPackageName());
         if (launch == null) throw new AssertionError("No launcher for the installed release");
+        Log.i("MicRelease", "Opening release activity");
         Activity activity = startActivitySync(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
+            Log.i("MicRelease", "Finding the tuner in the release WebView");
             CompletableFuture<WebView> found = new CompletableFuture<>();
             runOnMainSync(() -> found.complete(findWebView(activity.getWindow().getDecorView())));
             WebView web = found.get(10, TimeUnit.SECONDS);
@@ -101,6 +103,7 @@ public class MicrophoneTest extends Instrumentation {
             AudioManager audio = target.getSystemService(AudioManager.class);
             await("Fretboard Hero did not open", () -> "true".equals(evaluate(web,
                     "document.body?.getAttribute('aria-busy')==='false' && !!document.querySelector('.tuner-dialog')")));
+            Log.i("MicRelease", "Opening the tuner");
             tap(web, "#homeTuner");
             await("The tuner did not open after tapping its home button", () -> "true".equals(evaluate(web,
                     "document.querySelector('.tuner-dialog').open")));
@@ -112,6 +115,7 @@ public class MicrophoneTest extends Instrumentation {
             }
             await("Tuner could not start audio analysis", () -> "true".equals(evaluate(web,
                     "!!document.querySelector('.tuner-mic[aria-checked=true][aria-busy=false]')")));
+            Log.i("MicRelease", "Releasing active capture");
             tap(web, ".tuner-mic");
             await("Android kept recording after the switch was turned off", () -> audio.getActiveRecordingConfigurations().isEmpty());
         } finally {
