@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function environment(saved=new Map()){
+function environment(saved=new Map(),platform='android'){
  const events={},contexts=[],frames=new Map(),tracks=[],requests=[],native={};let id=0;
  class Context{
   constructor(){this.state='running';this.sampleRate=48000;this.events={};this.nodes=[];this.destination={};this.resumeCalls=0;contexts.push(this)}
@@ -10,7 +10,7 @@ function environment(saved=new Map()){
   createGain(){return this.node({gain:{value:1}})}
   createMediaStreamSource(){return this.node()}
  }
- const c={localStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},window:{AudioContext:Context,addEventListener:(n,f)=>events[n]=f,Capacitor:{Plugins:{App:{addListener:(n,f)=>native[n]=f}}}},document:{hidden:false,addEventListener:(n,f)=>events[n]=f},navigator:{mediaDevices:{getUserMedia:constraints=>new Promise((resolve,reject)=>requests.push({resolve,reject,constraints}))}},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id),Float32Array};
+ const c={localStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},window:{AudioContext:Context,addEventListener:(n,f)=>events[n]=f,Capacitor:{getPlatform:()=>platform,Plugins:{App:{addListener:(n,f)=>native[n]=f}}}},document:{hidden:false,addEventListener:(n,f)=>events[n]=f},navigator:{mediaDevices:{getUserMedia:constraints=>new Promise((resolve,reject)=>requests.push({resolve,reject,constraints}))}},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id),setTimeout,clearTimeout,Float32Array};
  vm.runInNewContext(fs.readFileSync(require.resolve('../core/microphone.js'),'utf8'),c);
  function stream(){const track={readyState:'live',events:{},stop(){this.readyState='ended'},addEventListener(n,f){this.events[n]=f}};tracks.push(track);return {getTracks:()=>[track],getAudioTracks:()=>[track]}}
  return {c,api:c.window.FretboardMicrophone,events,native,contexts,tracks,requests,stream,frames};
@@ -148,7 +148,7 @@ test('Stopping while interruption recovery is pending cannot revive microphone c
 test('Failed foreground recovery releases capture and reports a retryable error',async()=>{
  const r=environment(),errors=[],mic=r.api.create({onFrame(){},onState:(_,error)=>{if(error)errors.push(error.name)}}),started=mic.start();r.requests[0].resolve(r.stream());await started;
  r.contexts[0].resume=()=>Promise.reject({name:'NotAllowedError'});r.contexts[0].state='suspended';await r.contexts[0].events.statechange();
- assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');assert.deepEqual(errors,['NotAllowedError']);
+ assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');assert.deepEqual(errors,['AudioSuspended']);
 });
 
 
@@ -183,4 +183,51 @@ test('A pitch exercise can discard buffered audio while keeping the live track a
  assert.ok(received[0].samples.every(value=>value<.02));
  mic.stop();mic.clearAnalysisHistory();
  assert.ok(ctx.nodes.every(node=>node.connections.length===0));
+});
+
+test('A direct link waits for a tap unless microphone access is already granted',async()=>{
+ for(const permission of ['prompt','granted','denied',undefined]){
+  const r=environment(),errors=[],mic=r.api.create({onState:(_,error)=>{if(error)errors.push(error)}});
+  r.c.navigator.userActivation={isActive:false};
+  if(permission)r.c.navigator.permissions={query:async()=>({state:permission})};
+  const started=mic.start({onEntry:true});await new Promise(setImmediate);
+  assert.equal(r.requests.length,permission==='granted'?1:0);
+  if(permission==='granted')r.requests[0].resolve(r.stream());
+  await started;
+  assert.equal(errors[0]?.name,permission==='denied'?'NotAllowedError':undefined);
+  if(permission==='prompt'){const retry=mic.start();r.requests[0].resolve(r.stream());await retry;assert.equal(mic.state,'on')}
+  mic.stop();
+ }
+});
+test('A pending iOS permission sheet survives inactivity but actual backgrounding cancels capture',async()=>{
+ const r=environment(new Map(),'ios'),mic=r.api.create({onFrame(){}});
+ const start=mic.start();r.c.document.hidden=true;r.events.visibilitychange();
+ r.native.appStateChange?.({isActive:false});
+ r.requests[0].resolve(r.stream());await start;assert.equal(mic.state,'on');
+ r.native.pause();assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');
+ const next=mic.start();r.native.pause();r.requests[1].resolve(r.stream());await next;assert.equal(r.tracks[1].readyState,'ended');
+});
+test('Browser permission sheets can briefly hide the page; a hidden tab never keeps a newly granted track',async()=>{
+ for(const returns of [false,true]){
+  const r=environment(new Map(),'web'),mic=r.api.create({onFrame(){}});
+  const started=mic.start();r.c.document.hidden=true;r.events.visibilitychange();
+  if(returns){r.c.document.hidden=false;r.events.visibilitychange()}
+  r.requests[0].resolve(r.stream());await started;
+  assert.equal(mic.state,returns?'on':'off');assert.equal(r.tracks[0].readyState,returns?'live':'ended');
+  mic.stop();
+ }
+});
+test('Unsupported capture constraints fall back to the default mic, while a refusal is never retried',async()=>{
+ const r=environment(),mic=r.api.create({onFrame(){}});
+ const start=mic.start();r.requests[0].reject({name:'OverconstrainedError'});await new Promise(setImmediate);
+ assert.equal(r.requests[1].constraints.audio,true);r.requests[1].resolve(r.stream());await start;assert.equal(mic.state,'on');
+ mic.stop();const denied=mic.start();r.requests[2].reject({name:'NotAllowedError'});await denied;assert.equal(r.requests.length,3);
+});
+test('A granted mic with a stalled audio context is released and reports a retry, not a permission denial',async()=>{
+ const r=environment(),errors=[],mic=r.api.create({onState:(_,error)=>{if(error)errors.push(error)}});
+ let timeout;r.c.setTimeout=callback=>{timeout=callback;return 1};r.c.clearTimeout=()=>{};
+ const started=mic.start();r.contexts[0].resume=()=>new Promise(()=>{});r.requests[0].resolve(r.stream());await new Promise(setImmediate);
+ timeout();await started;
+ assert.equal(r.api.errorMessage(errors[0]),'Tap the microphone to start listening.');
+ assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');
 });

@@ -87,6 +87,12 @@ jobs:
           ./gradlew.bat --no-scan testDebugUnitTest
           if ($LASTEXITCODE -ne 0) { throw "Native Android tests failed" }
       - uses: actions/upload-artifact@v7
+        with:
+          name: microphone-test-bundle
+          path: dist/fretboard-hero-guitar-store-release.aab
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-native-test-reports
@@ -98,6 +104,37 @@ jobs:
         if: always()
         shell: pwsh
         run: Remove-Item app/android/keystore.properties, app/android/app/ci-test.keystore, dist -Recurse -Force -ErrorAction SilentlyContinue
+  android-microphone:
+    name: Android / release WebView microphone
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: microphone-test-bundle
+          path: ${{ runner.temp }}/mic
+      - name: Install the release bundle as an APK for the emulator
+        working-directory: ${{ runner.temp }}/mic
+        run: |
+          curl --fail --location --retry 3 --output bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar' | sha256sum --check
+          keytool -genkeypair -keystore emulator.jks -alias ci -storepass android -keypass android -keyalg RSA -validity 2 -dname "CN=CI Test Only"
+          java -jar bundletool.jar build-apks --bundle=fretboard-hero-guitar-store-release.aab --output=release.apks --mode=universal --ks=emulator.jks --ks-key-alias=ci --ks-pass=pass:android --key-pass=pass:android
+          unzip -p release.apks universal.apk > release.apk
+      - name: Give the runner access to KVM
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Exercise microphone denial, retry and capture inside the installed app
+        uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0 (Node 24)
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: |
+            adb install "$RUNNER_TEMP/mic/release.apk"
+            python3 tests/android/microphone.py
   browser:
     name: Browser / ${{ matrix.project }}
     runs-on: ${{ matrix.os }}
@@ -124,6 +161,11 @@ jobs:
           cache-dependency-path: tests/browser/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Start an audio output for Firefox Web Audio
+        if: matrix.engine == 'firefox'
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
       - run: npm test -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: always()
@@ -137,17 +179,18 @@ jobs:
   required:
     name: Required regressions
     if: always()
-    needs: [regression, android, browser]
+    needs: [regression, android, android-microphone, browser]
     runs-on: ubuntu-latest
     steps:
       - name: Require every regression job to succeed
         env:
           UNIT: ${{ needs.regression.result }}
           ANDROID: ${{ needs.android.result }}
+          WEBVIEW: ${{ needs.android-microphone.result }}
           BROWSER: ${{ needs.browser.result }}
         run: |
-          echo "Unit=$UNIT Android=$ANDROID Browser=$BROWSER"
-          [[ "$UNIT" == success && "$ANDROID" == success && "$BROWSER" == success ]]
+          echo "Unit=$UNIT Android=$ANDROID WebView=$WEBVIEW Browser=$BROWSER"
+          [[ "$UNIT" == success && "$ANDROID" == success && "$WEBVIEW" == success && "$BROWSER" == success ]]
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

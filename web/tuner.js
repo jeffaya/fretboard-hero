@@ -114,7 +114,7 @@
     opener=trigger||button;returnScreen=document.body.dataset.screen||'home';
     FretboardMicrophone.release();stop();dialog.showModal();
     if(history)window.FretboardNavigation?.write('tuner');
-    if(micPreference.enabled)microphone.start();
+    if(micPreference.enabled)microphone.start({onEntry:true});
   }
   document.querySelectorAll('[data-open-tuner]').forEach(trigger=>trigger.addEventListener('click',event=>{
     if(trigger.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;

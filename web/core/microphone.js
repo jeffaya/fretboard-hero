@@ -2,7 +2,21 @@
 (() => {
   'use strict';
   let owner=null;
+  const native=window.Capacitor;
+  const nativeLifecycle=['ios','android'].includes(native?.getPlatform?.())&&native.Plugins?.App;
   function release(){owner?.stop()}
+  // AudioContext.resume() can stay pending after the capture permission was granted.
+  // Allow another tap if the browser cannot start its audio output on this gesture.
+  async function resumeAudio(context){
+    let timer;
+    try{
+      await Promise.race([context.resume(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject({name:'AudioSuspended'}),4000);
+      })]);
+      if(context.state!=='running')throw {name:'AudioSuspended'};
+    }catch{throw {name:'AudioSuspended'}}
+    finally{clearTimeout(timer)}
+  }
   function preference(name){
     const key=`fretboard-${name}-microphone`;
     let enabled=true;
@@ -14,7 +28,7 @@
   }
   function create({fftSize=8192,interval=90,onFrame,onState=()=>{}}){
     let stream,context,source,analyser,silentOutput,frame=0,generation=0,state='off',echoCancellation=false,recovering=false;
-    let configuring=Promise.resolve();
+    let configuring=Promise.resolve(),requestingPermission=false;
     const report=(value,error)=>{state=value;onState(value,error)};
     function configure(captured){
       // Serialize live changes so leaving Rhythm always restores raw input,
@@ -40,7 +54,7 @@
       source.connect(analyser);analyser.connect(silentOutput);
     }
     function stop(){
-      generation++;cancelAnimationFrame(frame);
+      generation++;requestingPermission=false;cancelAnimationFrame(frame);
       configuring=Promise.resolve();
       stream?.getTracks().forEach(track=>track.stop());stream=null;
       source?.disconnect();analyser?.disconnect();silentOutput?.disconnect();source=null;analyser=null;silentOutput=null;recovering=false;
@@ -48,22 +62,39 @@
       if(owner===api)owner=null;
       report('off');
     }
-    async function start(){
+    async function start({onEntry=false}={}){
       if(state!=='off')return;
       release();owner=api;const token=++generation;report('pending');
       try{
         const Audio=window.AudioContext||window.webkitAudioContext;
         if(typeof navigator.mediaDevices?.getUserMedia!=='function')throw {name:window.isSecureContext===false?'InsecureContext':'CaptureUnavailable'};
         if(!Audio)throw {name:'AudioUnavailable'};
+        if(onEntry&&navigator.userActivation?.isActive===false){
+          // A deep link or history restore may run before the first user gesture.
+          let permission;
+          try{permission=await navigator.permissions?.query({name:'microphone'})}catch{}
+          if(token!==generation)return;
+          if(permission?.state==='denied')throw {name:'NotAllowedError'};
+          if(permission?.state!=='granted'){stop();return}
+        }
         const pendingContext=new Audio();context=pendingContext;
         // Start both requests in the user gesture. An autoplay-suspended context
         // can leave resume() pending until mic consent; do not block that prompt.
         pendingContext.resume().catch(()=>{});
         const requestedEcho=echoCancellation;
-        const captured=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:requestedEcho,noiseSuppression:false,autoGainControl:false},video:false});
+        requestingPermission=true;
+        let captured,defaultInput=false;
+        try{
+          captured=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:requestedEcho,noiseSuppression:false,autoGainControl:false},video:false});
+        }catch(error){
+          if(token!==generation||!['OverconstrainedError','NotSupportedError'].includes(error.name))throw error;
+          captured=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+          defaultInput=true;
+        }
         if(token!==generation){captured.getTracks().forEach(track=>track.stop());return}
-        stream=captured;
-        if(echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
+        stream=captured;requestingPermission=false;
+        if(document.hidden&&!nativeLifecycle){stop();return}
+        if(defaultInput||echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
         if(token!==generation)return;
         source=context.createMediaStreamSource(stream);
         // Keep the graph rendering on mobile WebViews without monitoring the mic.
@@ -71,8 +102,7 @@
         clearAnalysisHistory();silentOutput.connect(context.destination);
         // The permission sheet / audio route can suspend the context after the
         // first resume. Resume again after acquiring the stream and wiring it.
-        await pendingContext.resume();if(token!==generation)return;
-        if(pendingContext.state!=='running')throw {name:'AudioSuspended'};
+        await resumeAudio(pendingContext);if(token!==generation)return;
         stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{if(token===generation)stop()}));
         context.addEventListener('statechange',async()=>{
           if(token!==generation||pendingContext.state==='running'||recovering)return;
@@ -81,8 +111,7 @@
           // backgrounding still releases capture via the lifecycle handlers.
           recovering=true;report('pending');
           try{
-            await pendingContext.resume();if(token!==generation)return;
-            if(pendingContext.state!=='running')throw {name:'AudioSuspended'};
+            await resumeAudio(pendingContext);if(token!==generation)return;
             report('on');
           }catch(error){if(token===generation){stop();onState('off',error)}}
           finally{if(token===generation)recovering=false}
@@ -108,7 +137,7 @@
     },setEchoCancellation(value){
       value=Boolean(value);if(value===echoCancellation)return configuring;
       echoCancellation=value;return stream?configure(stream):Promise.resolve();
-    },get state(){return state}};
+    },get state(){return state},get requestingPermission(){return requestingPermission}};
     return api;
   }
   function errorMessage(error){
@@ -116,12 +145,16 @@
       InsecureContext:'Microphone access requires HTTPS. Open the secure version of this site.',
       CaptureUnavailable:'Microphone access is unavailable here. Open the site directly in an up-to-date browser.',
       AudioUnavailable:'Audio analysis is unavailable. Update your browser or system and try again.',
-      NotAllowedError:'Microphone access denied.'
+      AudioSuspended:'Tap the microphone to start listening.',
+      NotAllowedError:'Allow microphone access in the site or app settings, then try again.'
     })[error?.name]||'Microphone unavailable.';
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!owner?.requestingPermission)release()});
   window.addEventListener('pagehide',release);
-  window.Capacitor?.Plugins?.App?.addListener('appStateChange',({isActive})=>{if(!isActive)release()});
+  // On iOS a permission sheet resigns active. Only entering the background
+  // should cancel it. Android's appStateChange(false) is emitted on stop.
+  if(native?.getPlatform?.()==='ios')nativeLifecycle?.addListener('pause',release);
+  else if(nativeLifecycle)nativeLifecycle.addListener('appStateChange',({isActive})=>{if(!isActive)release()});
   window.FretboardMicrophone=Object.freeze({create,release,errorMessage,preference});
 })();
 
