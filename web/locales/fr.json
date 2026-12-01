@@ -439,5 +439,7 @@
   "? = find the fret": "? = retrouve la case",
   "Try from memory →": "Essaie de mémoire →",
   "Show frets": "Afficher les cases",
-  "Find the fret on string {string}": "Retrouve la case sur la corde {string}"
+  "Find the fret on string {string}": "Retrouve la case sur la corde {string}",
+  "Rhythm guide": "Lire le motif",
+  "Tap the fretboard for the next note": "Touche le manche pour passer à la note suivante"
 }

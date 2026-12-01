@@ -439,5 +439,7 @@
   "? = find the fret": "? = trova il tasto",
   "Try from memory →": "Prova a memoria →",
   "Show frets": "Mostra i tasti",
-  "Find the fret on string {string}": "Trova il tasto sulla corda {string}"
+  "Find the fret on string {string}": "Trova il tasto sulla corda {string}",
+  "Rhythm guide": "Leggi il ritmo",
+  "Tap the fretboard for the next note": "Tocca la tastiera per passare alla nota successiva"
 }

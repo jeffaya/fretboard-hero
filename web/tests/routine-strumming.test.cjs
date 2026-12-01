@@ -39,7 +39,7 @@ test('Listening alone keeps looping without awarding grades or repeats',async()=
 });
 test('Unavailable audio leaves practice running and shows the error',async()=>{
  const r=runtime(async()=>false);await settle();
- assert.equal(r.progress.clock.snapshot(0).paused,false);assert.equal(r.nodes.get('#routinePatternHelp').textContent,'Audio preview unavailable.');
+ assert.equal(r.progress.clock.snapshot(0).paused,false);assert.equal(r.nodes.get('#routineAudioError').textContent,'Audio preview unavailable.');
  assert.equal(r.nodes.get('#routineRhythmPreview').textContent,'Listen');
 });
 test('A late preview opening after navigation cannot start playback',async()=>{

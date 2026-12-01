@@ -1,35 +1,63 @@
-/* Open routine layout: only the tablature has a panel surface. */
+/* The practice surface uses the shared neck and note appearance from Learn and Map. */
+.routine-screen { flex-direction:column; height:100dvh; min-height:0; overflow:hidden; }
+#routine>.topbar { flex:none; grid-template-columns:42px minmax(0,1fr) 44px 42px; }
+#routine>.topbar>.section-heading { align-items:flex-start; text-align:start; }
+#routineMenuBtn { grid-column:4; display:flex; }
+#routineListening { grid-column:3; grid-row:1; position:relative; }
+#routineListening[hidden],#routine [hidden] { display:none !important; }
+#routineMic { position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; }
+#routineMic svg { width:20px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
+body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; }
+#routineMic[aria-checked=true]::after { content:""; position:absolute; inset:5px 5px auto auto; width:6px; height:6px; background:currentColor; border-radius:50%; }
+#routineMic[aria-checked=false]::after { content:""; position:absolute; width:23px; height:2px; transform:rotate(45deg); background:currentColor; }
+#routineMicStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#routineListening:has(.is-error) #routineMic { color:#ffb79b; }
+#routineListening:is(:hover,:focus-within) #routineMicStatus.is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
-.routine-screen {
-  flex-direction: column;
-  height: 100dvh;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-bottom: max(12px,var(--sa-bottom));
-  scroll-padding-block: 12px;
+.routine-content { width:min(1280px,100%); margin-inline:auto; display:flex; flex:1; min-height:0; }
+.routine-exercise { position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
+.routine-steps.ui-steps { flex:none; margin:9px 12px 0; }
+.routine-cue { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px; }
+#routineContext { margin:0 0 3px; color:var(--ui-muted); font-size:clamp(15px,2vw,19px); }
+.routine-prompt { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
+#routineTitle { margin:0; color:white; font-size:clamp(28px,4vw,38px); line-height:1.1; }
+#routineTitle:focus { outline:none; }
+#routinePosition { color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
+.routine-count { flex:none; text-align:end; font-variant-numeric:tabular-nums; }
+.routine-count strong,.routine-count small { display:block; line-height:1.1; }
+.routine-count strong { font-size:clamp(20px,3vw,30px); }
+.routine-count small { max-width:9em; font-size:14px; color:var(--ui-muted); }
+.routine-practice { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:auto; flex:1; }
+#routineBoardWrap { flex:1; min-height:0; }
+#routineBoard { display:block; width:100%; height:100%; direction:ltr; }
+#routineBoard[role=button] { cursor:pointer; }
+.routine-path { fill:none; stroke:#79d4ba; stroke-width:3.3; opacity:.7; stroke-linejoin:round; stroke-linecap:round; }
+.routine-strumming { margin-block:auto; padding-inline:8px; }
+.routine-rhythm-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.routine-pattern { min-width:0; }
+.routine-pattern select { max-width:100%; min-height:44px; font:inherit; color:var(--ui-text); background:var(--ui-bg); border:0; }
+.routine-pattern span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.routine-strumming summary { display:list-item; padding:12px 4px; cursor:pointer; color:var(--ui-muted); }
+.routine-legend { white-space:pre-line; }
+.routine-actions { display:flex; justify-content:center; flex:none; padding:8px 12px max(10px,var(--sa-bottom)); }
+.routine-actions button { max-width:100%; }
+#routineRootReveal { min-height:44px; }
+@media (min-width:768px) {
+  #routine>.topbar>.section-heading { align-items:center; }
+  #routineDrawer:not(.open),#routineDrawerBackdrop:not(.show) { display:none; }
+  #routineDrawer.open { display:block; position:fixed; z-index:40; inset:8px 8px auto auto; width:min(380px,90vw); max-height:90dvh; overflow:auto; padding:16px; background:var(--ui-bg); border:1px solid #485671; border-radius:12px; transform:none; }
+  #routineDrawer .drawer-head { display:flex; align-items:center; justify-content:space-between; }
+  #routineDrawerBackdrop.show { display:block; position:fixed; inset:0; z-index:35; background:#020407b8; pointer-events:auto; opacity:1; }
 }
-
-.routine-screen>.topbar,
-.routine-content,
-#routineDrawer { flex-shrink: 0; }
-
-.routine-content {
-  box-sizing: border-box;
-  width: min(1040px,100%);
-  margin: 12px auto 0;
-  padding: 0 24px;
+body #app #routineDrawer>.control-panel { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+@media (orientation:landscape) and (min-width:1001px) {
+  .routine-content { width:min(1280px,calc(100% - 64px)); }
+  .routine-steps.ui-steps { margin:20px 0 12px; }
+  .routine-cue { margin-top:auto; }
+  .routine-practice { flex:0 1 auto; max-height:60dvh; }
+  #routineBoardWrap { flex:auto; height:min(427px,32vw,calc(100dvh - 285px)); }
+  .routine-actions { margin-top:auto; padding-bottom:max(20px,var(--sa-bottom)); }
 }
-
-.routine-exercise {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  text-align: center;
-}
-
 /* Shared step navigation: numbered slate, magenta current, mint completed.
    Main stages are buttons; pattern stages reuse the same noninteractive shell. */
 .ui-steps {
@@ -40,7 +68,7 @@
   list-style: none;
   gap: 8px;
   padding: 0;
-  margin: 0;
+  margin-inline: 0;
 }
 .ui-steps > li { min-width: 0; display: flex; }
 body #app .ui-steps .ui-step {
@@ -85,60 +113,11 @@ body #app .ui-steps .is-current .ui-step {
   color: #fff;
 }
 .ui-steps .is-current .ui-step::before { background: var(--step-accent); color: #fff; }
-.routine-steps { margin-bottom: 18px; }
-.routine-pattern-steps { --step-count: 3; }
-body #app .routine-pattern-steps .ui-step { min-height: 48px; padding: 8px 10px; font-size: 15px; }
-
-.routine-exercise h2 {
-  margin: 0 0 8px;
-  color: #fff;
-  font-size: clamp(26px,3vw,42px);
-  line-height: 1.2;
+@media (max-width:767px),(max-height:599px) {
+  .routine-steps { gap:4px; }
+  body #app .routine-steps .ui-step { flex-direction:column; justify-content:center; text-align:center; min-height:44px; padding:2px; gap:2px; border-radius:7px; font-size:clamp(10px,3vw,12px); }
+  .routine-steps .ui-step::before { flex-basis:16px; width:18px; height:16px; font-size:12px; border-radius:4px; }
 }
-
-/* Keep the heading focus for assistive navigation without framing the title.
-   The tablature notes provide the visual target; button focus stays visible. */
-.routine-exercise h2:focus { outline: none; }
-
-#routineContext { margin: 0 0 8px; color: #ffe38a; font-size: 18px; }
-
-.routine-block-label { fill: #e5efff; font-size: 13px; }
-.routine-melody-name { font-size: 13px; }
-.routine-melody-degree { fill: #ffe38a; font-size: 12px; }
-.routine-slide { fill: none; stroke: #ffe38a; stroke-width: 2; }
-
-#routineInstruction {
-  margin: 0 0 16px;
-  color: var(--ui-muted);
-  font-size: 18px;
-  line-height: 1.35;
-}
-
-.routine-tab-scroll {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 12px 8px;
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.routine-tab-scroll svg { display: block; width: 100%; height: auto; }
-
-.routine-legend {
-  text-align: left;
-  font-size: 14px;
-  color: #70f7ff;
-  margin: 8px 8px 0;
-  white-space: pre-line;
-  line-height: 1.4;
-}
-
-.routine-practice { min-width: 0; }
-.routine-root-help { text-align: center; }
-#routineRootReveal { min-height: 44px; padding: 8px 16px; font-size: 16px; }
-.routine-strumming { border-radius: 16px; font-family: var(--ui-font); padding: clamp(12px,2vw,24px); }
-#routinePatternHelp { margin: 8px 0 12px; color: #b7c9df; text-align: left; font-size: 14px; }
 .routine-rhythm-tab { position: relative; min-width: 0; }
 .routine-rhythm-tab svg { display: block; width: 100%; height: auto; overflow: visible; }
 .rhythm-arrow { fill: #fff; }
@@ -163,7 +142,7 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 96px;
+  min-width: 44px;
 }
 #routineRhythmPreview::before {
   content: "";
@@ -176,17 +155,6 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 #routineRhythmPreview[aria-pressed="true"] {
   --rhythm-playback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='4' width='4' height='16' rx='1'/%3E%3Crect x='14' y='4' width='4' height='16' rx='1'/%3E%3C/svg%3E");
 }
-
-.routine-repeat-progress { padding-top: 14px; border-top: 1px solid #768eae35; text-align: left; }
-.routine-repeat-heading { display: flex; align-items: baseline; gap: 12px; font-size: 16px; color: #fff; }
-#routineRepeatCount { color: #70f7df; font-variant-numeric: tabular-nums; }
-.routine-repeat-dots { display: flex; gap: 5px; width: 96px; margin-block: 7px; }
-.routine-repeat-dots span { flex: 1; height: 4px; border-radius: 4px; background: #768eae55; }
-.routine-repeat-dots .is-complete { background: #70f7df; box-shadow: 0 0 8px #00dca744; }
-#routineRepeatHint,#routineRepeatStatus { margin: 3px 0 0; color: #c6d3e6; font-size: 14px; line-height: 1.35; }
-#routineRepeatStatus { color: #ffe38a; }
-
-.routine-actions { display: flex; justify-content: center; margin: 16px 0 0; }
 
 .routine-actions button {
   width: 220px;
@@ -208,62 +176,6 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   padding: 0 18px;
   font-size: 16px;
   white-space: nowrap;
-}
-
-@media (min-width:768px) {
-  #routineDrawer .control-group { min-width: 0; }
-
-  #routineDrawer .control-options { display: none; }
-
-  #routineDrawer .control-select { display: block; width: 100%; min-width: 0; max-width: none; }
-
-  #routineDrawer .select-trigger { height: 48px; max-width: none; }
-
-  body #app #routineDrawer>.control-panel { display: grid; grid-template-columns: minmax(110px,1fr) minmax(160px,1fr) auto; max-width: 1000px; margin-inline: auto; gap: 16px; padding-block: 0; align-items: start; }
-}
-
-@media (min-width:1001px) and (max-height:700px) {
-  .routine-screen { --sa-top: env(safe-area-inset-top,0px); --screen-nav-h: calc(56px + var(--sa-top)); }
-
-  .routine-content { margin-top: 4px; }
-
-  .routine-steps { margin-bottom: 8px; }
-
-  body #app .routine-steps .ui-step { min-height: 48px; font-size: 14px; }
-
-  .routine-exercise h2 { font-size: 28px; margin-bottom: 4px; }
-
-  #routineInstruction { font-size: 16px; margin-bottom: 8px; }
-
-  .routine-tab-scroll { padding-block: 4px; }
-
-  .routine-actions { margin-top: 8px; }
-
-  .routine-actions button { min-height: 44px; font-size: 20px; }
-}
-
-@media (max-width:767px),(orientation:landscape) and (max-width:1000px) and (max-height:599px) {
-  .routine-content { padding: 0 10px; margin-top: 0; }
-
-  .ui-steps { gap: 5px; }
-  .routine-steps { margin-bottom: 14px; }
-  body #app .routine-steps .ui-step { flex-direction: column; justify-content: flex-start; text-align: center; font-size: clamp(9.5px,3vw,12px); min-height: 68px; padding: 8px 1px; gap: 6px; border-radius: 9px; }
-  .routine-steps .ui-step::before { flex-basis: 24px; width: 24px; height: 24px; font-size: 15px; }
-  body #app .routine-pattern-steps .ui-step { flex-direction: column; text-align: center; padding: 8px 4px; gap: 5px; font-size: 13px; }
-
-  .routine-exercise h2 { font-size: 26px; }
-
-  #routineInstruction { font-size: 15px; margin-bottom: 12px; }
-
-  .routine-tab-scroll { padding: 8px 0; border-radius: 12px; }
-
-  .routine-legend { font-size: 12px; }
-
-  .routine-actions button { min-height: 44px; font-size: 20px; }
-
-  #routineDrawer .control-options { display: grid; }
-
-  #routineDrawer .control-select { display: none; }
 }
 
 .routine-exercise.is-complete {
@@ -346,94 +258,6 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
   .routine-medal { animation: none; }
 }
 
-.routine-target {
-  display: inline-block;
-  margin: 0 .12em;
-  padding: 0 .2em;
-  border-radius: 8px;
-  color: #70f7ff;
-  background: #103940;
-  border: 1px solid #70f7ff88;
-  text-shadow: 0 0 14px #70f7ff77;
-  box-shadow: 0 0 16px #70f7ff20;
-  font-size: 1.25em;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-@media (min-width:1001px) and (max-height:580px) {
-  .routine-steps,
-  #routineInstruction { margin-bottom: 4px; }
-}
-
-@media (min-width:1001px) and (min-height:741px) and (orientation:landscape) {
-  .routine-content { margin-top: clamp(20px,calc((100dvh - 740px)*.25),140px); }
-
-  .routine-steps { margin-bottom: clamp(24px,4dvh,56px); }
-
-  .routine-exercise h2 { margin-bottom: 12px; }
-
-  #routineInstruction { margin-bottom: clamp(20px,3dvh,36px); }
-
-  .routine-actions { margin-top: clamp(24px,3dvh,40px); }
-}
-
-/* The microphone switch stays beside its status, including off and errors. */
-body #app #routineMic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex: none;
-  min-height: 44px;
-  padding: 4px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  box-shadow: none;
-  color: #a4faff;
-  cursor: pointer;
-}
-#routineMic svg { width: 20px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-#routineMic:focus-visible { outline: 2px solid #70f7ff; outline-offset: 2px; }
-#routineMic:disabled { opacity: .6; cursor: default; }
-.routine-listening { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 8px 12px; border: 1px solid #647c9d; border-radius: 12px; background: #071426b8; color: #c6d3e6; font: 16px/1.3 var(--ui-font); text-align: left; }
-#routineMicStatus { flex: 1 1 130px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-#routineMicStatus.is-error { color: #ff8585; }
-#routineNoteProgress { flex: none; margin-left: auto; padding: 5px 10px; border: 1px solid #70f7ff55; border-radius: 20px; color: #fff; font-variant-numeric: tabular-nums; }
-
-@media (max-width: 540px) {
-  /* Keep mic, playback and tempo together. The switch already shows on/off;
-     retain its live status for assistive technology and show actionable messages. */
-  .routine-listening:has(#routineRhythmControls:not([hidden])) {
-    display: grid;
-    grid-template-columns: auto minmax(0,1fr);
-    padding-inline: 8px;
-  }
-  .routine-rhythm-controls { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; margin-left: 0; }
-  #routineRhythmPreview { flex: 1; min-width: 0; white-space: nowrap; }
-  .routine-listening:has(#routineRhythmControls:not([hidden])) #routineMicStatus {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .routine-listening:has(#routineRhythmControls:not([hidden])):has(#routineMic[aria-busy="false"]) #routineMicStatus:not(.is-error) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-.routine-chord-link { stroke: transparent; stroke-width: 3; }
-.routine-tab-column.is-target .routine-chord-link { stroke: var(--ui-purple); filter: drop-shadow(0 0 5px var(--ui-purple)); }
-.routine-tab-column.is-target .routine-note-face { fill: var(--ui-purple); stroke: var(--ui-purple); stroke-width: 2; filter: drop-shadow(0 0 6px var(--ui-purple)); }
-.routine-tab-column.is-target .routine-note-number { fill: #fff; }
-.routine-tab-column.is-played .routine-note-face { fill: #073c33; stroke: #4de7b6; stroke-width: 1; }
-.routine-tab-column.is-played .routine-note-number { fill: #88ffda; }
-.routine-tab-column.is-played .routine-chord-link { stroke: #4de7b680; }
-.routine-path { fill: none; stroke: #4de7b6; stroke-width: 2.5; opacity: .8; filter: drop-shadow(0 0 3px #4de7b680); }
-.routine-path.is-arriving { stroke: var(--ui-purple); filter: drop-shadow(0 0 3px var(--ui-purple)); stroke-dasharray: 1; stroke-dashoffset: 0; animation: routine-trace .42s ease-out both; }
 .routine-transition {
   position: fixed; z-index: 25; left: 50%; top: 50%; transform: translate(-50%,-50%);
   display: flex; flex-direction: column; align-items: center; gap: 12px;
@@ -461,15 +285,10 @@ body #app #routineMic {
 .routine-transition-burst i:nth-child(4) { --dx: 70px; --dy: 39px; --turn: 80deg; }
 .routine-transition-burst i:nth-child(5) { --dx: -46px; --dy: -38px; --turn: -120deg; background: #ff73e1; width: 4px; height: 4px; }
 .routine-transition-burst i:nth-child(6) { --dx: 52px; --dy: -36px; --turn: 110deg; background: #ffe38a; width: 4px; height: 4px; }
-.is-transitioning #routineTabScroll { opacity: .55; transition: opacity .2s; }
-@keyframes routine-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.is-transitioning #routineBoardWrap { opacity: .55; transition: opacity .2s; }
 @keyframes routine-cheer-in { from { opacity: 0; translate: 0 14px; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes routine-cheer-badge { from { opacity: 0; transform: rotate(-24deg) scale(.6); } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
 @keyframes routine-cheer-spark { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(var(--turn)); } }
-@media (max-width:767px),(orientation:landscape) and (max-width:1000px) and (max-height:599px) {
-  body #app #routineDrawer>.control-panel { display: flex; flex-direction: column; align-items: stretch; }
-  .routine-listening { font-size: 14px; gap: 8px; }
-}
 @media (max-width:380px) {
   .routine-transition strong { font-size: 29px; }
 }
@@ -482,6 +301,15 @@ body #app #routineMic {
   .routine-transition p { font-size: 18px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .routine-path.is-arriving,.routine-transition,.routine-transition-badge,.routine-transition-burst i { animation: none; }
-  .is-transitioning #routineTabScroll { transition: none; }
+  .routine-transition,.routine-transition-badge,.routine-transition-burst i { animation: none; }
+  .is-transitioning #routineBoardWrap { transition: none; }
+}
+
+.routine-exercise.is-complete { overflow:auto; }
+.is-complete .routine-cue { justify-content:center; margin-top:0; }
+@media(max-height:460px){
+  .routine-steps { margin-top:0; }
+  .routine-cue { padding-block:2px; }
+  #routineTitle { font-size:22px; }
+  .routine-actions { padding-block:2px; }
 }

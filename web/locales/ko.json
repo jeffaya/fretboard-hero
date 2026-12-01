@@ -439,5 +439,7 @@
   "? = find the fret": "? = 프렛 찾기",
   "Try from memory →": "기억으로 도전 →",
   "Show frets": "프렛 표시",
-  "Find the fret on string {string}": "{string}번 줄에서 프렛 찾기"
+  "Find the fret on string {string}": "{string}번 줄에서 프렛 찾기",
+  "Rhythm guide": "리듬 읽는 법",
+  "Tap the fretboard for the next note": "다음 음으로 가려면 지판을 누르세요"
 }

@@ -439,5 +439,7 @@
   "? = find the fret": "? = フレットを探す",
   "Try from memory →": "記憶で挑戦 →",
   "Show frets": "フレットを表示",
-  "Find the fret on string {string}": "{string}弦のフレットを探す"
+  "Find the fret on string {string}": "{string}弦のフレットを探す",
+  "Rhythm guide": "リズムの読み方",
+  "Tap the fretboard for the next note": "指板をタップして次の音へ進む"
 }

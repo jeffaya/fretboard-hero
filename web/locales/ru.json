@@ -439,5 +439,7 @@
   "? = find the fret": "? — найдите лад",
   "Try from memory →": "Попробовать по памяти →",
   "Show frets": "Показать лады",
-  "Find the fret on string {string}": "Найдите лад на струне {string}"
+  "Find the fret on string {string}": "Найдите лад на струне {string}",
+  "Rhythm guide": "Как читать ритм",
+  "Tap the fretboard for the next note": "Коснитесь грифа, чтобы перейти к следующей ноте"
 }

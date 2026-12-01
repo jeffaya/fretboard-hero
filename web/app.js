@@ -39,7 +39,7 @@
   }));
   window.FretboardNavigation?.subscribe(screen=>go(screen==='tuner'?'home':screen,{history:false}));
   // Shared controls live in core/controls.js.
-  ['learn','map','routine'].forEach(name=>FretboardControls.bindDrawer({name}));
+  ['learn','map','routine'].forEach(name=>FretboardControls.bindDrawer({name,alwaysCollapsible:name==='routine'}));
 
   // Adaptive select-buttons proxy the existing buttons, so gameplay has
   // one source of truth regardless of responsive presentation.
@@ -113,7 +113,10 @@
   $$('.control-panel').forEach(el=>adaptiveObserver.observe(el));
   window.addEventListener('resize',scheduleControlsRefresh);
 
-  const routineSession=RoutineSession.create({engine,refreshControls:refreshAllSelects});
+  const routineSession=RoutineSession.create({
+    engine,refreshControls:refreshAllSelects,
+    renderBoard:(...args)=>RoutineRenderer.render(...args,{appearance,renderCore:renderFretboardCore,svgEl})
+  });
 
   // Build instrument-dependent controls from the active profile.
   const modeHost=$('#modeControls');if(modeHost){modeHost.innerHTML='';ModeRegistry.list(instrument).forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.dataset.mode=m.id;b.textContent=m.label;b.classList.toggle('active',m.id===state.mode||(i===0&&!instrument.modes[state.mode]));modeHost.appendChild(b)});if(!instrument.modes[state.mode])state.mode=ModeRegistry.list(instrument)[0]?.id||'';}
@@ -211,8 +214,16 @@
 
   // Shared neck renderer for Learn, Map and Quiz.
   // Modes only add their own overlays, notes and interactions on top of this shared core.
-  function renderFretboardCore(svg,{prefix,maxFret,onSurface,fretOffset=0}={}){
-    const layout=FretboardLayout.create({portrait:portrait(),stringCount:STRING_COUNT,maxFret});
+  function renderFretboardCore(svg,{prefix,maxFret,onSurface,fretOffset=0,fitPortrait=false}={}){
+    const vertical=portrait();
+    const size={};
+    if(vertical&&fitPortrait){
+      const ratio=svg.clientWidth/svg.clientHeight;
+      // Preserve the native 26-unit note radius even on short twelve-fret boards.
+      size.height=Math.max(155+maxFret*72,520/ratio);
+      size.width=size.height*ratio;
+    }
+    const layout=FretboardLayout.create({portrait:vertical,stringCount:STRING_COUNT,maxFret,...size});
     const {isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos}=layout;
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML='';
     svg.dataset.noteRadius=String(Math.min(isP?26:24,(fretPos(1)-fretPos(0)-20)/2));
@@ -396,10 +407,10 @@
   }
   function renderQuizBoard(){const svg=$('#quizFretboard');const q=state.quiz?.current;if(!q)return;const prev={root:state.root,quality:state.quality};state.root=q.root;state.quality=q.quality||'major';renderFretboardQuiz(svg,q);state.root=prev.root;state.quality=prev.quality}
   function renderFretboardQuiz(svg,q){
-    const [startFret,endFret]=q.window||[0,6],hasOpen=startFret===0,localMax=hasOpen?endFret:(endFret-startFret+1);
+    const [startFret,endFret]=q.window||[0,6],hasOpen=startFret===0;
+    const {maxFret:localMax,localFret:localForFret}=FretboardLayout.fretWindow(startFret,endFret);
     const {isP,fretPos,visualStringPos}=renderFretboardCore(svg,{prefix:'quiz',maxFret:localMax,fretOffset:startFret});
     const defs=svg.querySelector('defs');const glow=svgEl('filter',{id:'qglow',x:'-50%',y:'-50%',width:'200%',height:'200%'});glow.append(svgEl('feGaussianBlur',{stdDeviation:'6',result:'b'}));const merge=svgEl('feMerge');merge.append(svgEl('feMergeNode',{in:'b'}),svgEl('feMergeNode',{in:'SourceGraphic'}));glow.append(merge);defs?.append(glow);
-    const localForFret=f=>hasOpen?f:(f-startFret+1);
     const fretBounds=f=>{
       if(hasOpen&&f===0){const center=FretboardLayout.OPEN_CENTER;return[center-28,center+28]}
       const local=localForFret(f);return[fretPos(local-1),fretPos(local)];

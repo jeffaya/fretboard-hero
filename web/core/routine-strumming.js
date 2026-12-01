@@ -37,14 +37,18 @@
         group.append(el('text',{x,y:y+46,'text-anchor':'middle','class':'rhythm-beat'},label));svg.append(group);
         if(sub===0){const right=x+(p.division-1)*spacing;svg.append(el('path',{d:`M${x} ${y+57} v7 H${right} v-7`,'class':'rhythm-beam'}));if(p.division===4)svg.append(el('line',{x1:x,x2:right,y1:y+69,y2:y+69,'class':'rhythm-beam'}))}
       });
-      const nav=$('#routinePatternSteps');nav.replaceChildren();
-      exercise.patterns.forEach((p,i)=>{
-        const step=document.createElement('li'),label=document.createElement('span');
-        label.className='ui-step';label.dataset.step=String(i+1);label.textContent=t(p.name);
-        step.classList.toggle('is-current',i===index);step.classList.toggle('is-complete',i<index);
-        if(i===index)step.setAttribute('aria-current','step');step.append(label);nav.append(step);
+      const chooser=$('#routinePatternIndex');
+      chooser.replaceChildren();
+      exercise.patterns.forEach((value,i)=>{
+        const option=document.createElement('option');
+        option.value=String(i);option.textContent=`${i+1} / ${exercise.patterns.length} · ${t(value.name)}`;
+        chooser.append(option);
       });
-      nav.setAttribute('aria-label',t('Warm-up patterns'));
+      chooser.value=String(index);
+      text('#routinePatternLabel',t('Warm-up patterns'));
+      text('#routineGuideLabel',t('Rhythm guide'));
+      text('#routineTitle',t(p.name));
+      text('#routineContext',t('Right-hand warm-up'));
       text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
       const timing=t('Numbers = beats · & = halfway between beats · Beams = one beat');
       text('#routineLegend',[
@@ -54,8 +58,6 @@
       ].join('\n'));
       text('#routineRepeatLabel',t('Successful repeats'));
       text('#routineRepeatHint',t('3 successful repeats → continue automatically.'));
-      const dots=$('#routineRepeatDots');dots.replaceChildren();
-      for(let i=0;i<RoutineRhythm.REQUIRED_REPEATS;i++)dots.append(document.createElement('span'));
       $('#routineTempo').setAttribute('aria-label',t('Tempo'));
       paint(performance.now());
     }
@@ -68,9 +70,6 @@
       if(show){const cell=cells[feedback.slot];if(cell){const box=svg.viewBox?.baseVal,width=box?.width||Number(svg.getAttribute('viewBox').split(' ')[2]),height=box?.height||Number(svg.getAttribute('viewBox').split(' ')[3]);$('#routineRhythmFeedback').style.left=`${Math.max(15,Math.min(85,cell.x/width*100))}%`;$('#routineRhythmFeedback').style.top=`${Math.max(0,(cell.y-43)/height*100)}%`}}
       const successes=clock.snapshot(now).successes;
       text('#routineRepeatCount',`${successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
-      Array.from($('#routineRepeatDots').children).forEach((dot,i)=>dot.classList.toggle('is-complete',i<successes));
-      text('#routineRepeatStatus',t(!guided?'Turn on the mic to advance automatically.':playing?'Play along with the example. Headphones recommended.':''));
-      $('#routineRepeatStatus').hidden=guided&&!playing;
       text('#routineRhythmPreview',t(playing?'Pause':'Listen'));$('#routineRhythmPreview').setAttribute('aria-pressed',String(playing));
       $('#routineNoteProgress').hidden=true;
       if(slot!==lastSlot&&slot>=0&&!s.paused){
@@ -96,16 +95,23 @@
       // clickable so a tap can unlock audio; stale openings cannot start it.
       const ready=await audio.open();if(token!==request||!exercise)return;
       $('#routineRhythmPreview').setAttribute('aria-busy','false');
-      if(!ready){stopPlayback();text('#routinePatternHelp',t('Audio preview unavailable.'));paint(performance.now());return}
+      if(!ready){stopPlayback();text('#routineAudioError',t('Audio preview unavailable.'));$('#routineAudioError').hidden=false;paint(performance.now());return}
       text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
+      $('#routineAudioError').hidden=true;
       const now=performance.now();playing=true;audio.schedule(pattern(),clock.snapshot(now));paint(now);
     }
-    function next(){
+    function changePattern(nextIndex){
       if(!exercise)return;
-      stopPlayback();cancel();clearFeedback();index++;
+      stopPlayback();cancel();clearFeedback();index=nextIndex;
       if(index===exercise.patterns.length){save();onComplete();return}
+      $('#routineAudioError').hidden=true;
       clock=makeClock(guided);save();onAudioReset();lastSlot=-1;build();start();startPlayback();
     }
+    function next(){changePattern(index+1)}
+    $('#routinePatternIndex').addEventListener('change',event=>{
+      const selected=Number(event.target.value);
+      if(exercise&&Number.isInteger(selected)&&selected>=0&&selected<exercise.patterns.length&&selected!==index)changePattern(selected);
+    });
     $('#routineTempo').value=String(tempo);
     $('#routineTempo').addEventListener('change',event=>{
       const value=Number(event.target.value);if(!Number.isFinite(value)||value<20||value>120)return;tempo=value;if(!clock)return;
@@ -137,7 +143,7 @@
           tempo=progress?.tempo||tempo;$('#routineTempo').value=String(tempo);
           clock=progress?.clock||makeClock(guided);if(clock.snapshot(performance.now()).guided!==guided)clock.setGuided(guided,performance.now());
           if(progress?.clock)clock.resume(performance.now());
-          firstVisit=!progress?.clock;save();onAudioReset();start();
+          $('#routineAudioError').hidden=true;firstVisit=!progress?.clock;save();onAudioReset();start();
         }else if(guided!==listening){pendingAttacks=[];guided=listening;clock.setGuided(guided,performance.now());onAudioReset()}
         build();if(firstVisit)startPlayback();
       },

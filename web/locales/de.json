@@ -439,5 +439,7 @@
   "? = find the fret": "? = finde den Bund",
   "Try from memory →": "Auswendig versuchen →",
   "Show frets": "Bünde anzeigen",
-  "Find the fret on string {string}": "Finde den Bund auf Saite {string}"
+  "Find the fret on string {string}": "Finde den Bund auf Saite {string}",
+  "Rhythm guide": "Rhythmus lesen",
+  "Tap the fretboard for the next note": "Tippe für den nächsten Ton auf das Griffbrett"
 }
