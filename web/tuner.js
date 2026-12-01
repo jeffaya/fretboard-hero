@@ -79,7 +79,7 @@
     b.onclick=()=>{selected=index===0?(selected<0?lastDetected:-1):index-1;reset();if(microphone.state==='on')setStatus('Play one open string at a time.');controls.forEach((el,i)=>{if(i===0)el.setAttribute('aria-checked',String(selected<0));else el.setAttribute('aria-pressed',String(i===selected+1));});};controls.push(b);(index===0?$('.tuner-heading'):$('.tuner-strings')).append(b);
   });
   const micPreference=FretboardMicrophone.preference('tuner');
-  const microphone=FretboardMicrophone.create({fftSize:16384,interval:55,onFrame:tick,onState(state,error){
+  const microphone=FretboardMicrophone.create({onFrame:tick,onState(state,error){
     mic.textContent=t('Microphone');mic.setAttribute('aria-checked',String(state!=='off'));mic.setAttribute('aria-busy',String(state==='pending'));
     if(state!=='on')reset();
     setStatus(error?FretboardMicrophone.errorMessage(error):state==='pending'?'Allow microphone access':state==='on'?'Play one open string at a time.':'Microphone off');
@@ -113,8 +113,8 @@
     if(dialog.open)return;
     opener=trigger||button;returnScreen=document.body.dataset.screen||'home';
     FretboardMicrophone.release();stop();dialog.showModal();
-    if(history)window.FretboardNavigation?.write('tuner');
     if(micPreference.enabled)microphone.start();
+    if(history)window.FretboardNavigation?.write('tuner');
   }
   document.querySelectorAll('[data-open-tuner]').forEach(trigger=>trigger.addEventListener('click',event=>{
     if(trigger.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;

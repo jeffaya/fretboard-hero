@@ -1,0 +1,42 @@
+const {test,expect,ready,openMenu}=require('./fixtures.cjs');
+
+// These are browser-provided input devices. Both getUserMedia and AudioContext
+// use their native implementations, including permission checks and track cleanup.
+test.use({
+  launchOptions:async({browserName,launchOptions},use)=>{
+    if(browserName==='chromium'){
+      await use({...launchOptions,args:[...(launchOptions.args||[]),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+    }else if(browserName==='firefox'){
+      await use({...launchOptions,firefoxUserPrefs:{...launchOptions.firefoxUserPrefs,
+        'media.navigator.streams.fake':true,'media.navigator.permission.disabled':true}});
+    }else await use(launchOptions);
+  }
+});
+
+test('A granted microphone captures in the tuner and routine and releases both tracks',async({browserName,context,page,baseURL})=>{
+  if(browserName!=='firefox')await context.grantPermissions(['microphone'],{origin:baseURL});
+  await page.addInitScript(()=>{
+    const Context=window.AudioContext||window.webkitAudioContext;
+    const connect=Context.prototype.createMediaStreamSource;
+    window.capturedTracks=[];
+    Context.prototype.createMediaStreamSource=function(stream){
+      const source=connect.call(this,stream);
+      window.capturedTracks.push(...stream.getAudioTracks());
+      return source;
+    };
+  });
+  const tracks=()=>page.evaluate(()=>window.capturedTracks.map(track=>track.readyState));
+  await page.goto('/?lang=en');await ready(page);await page.locator('#homeTuner').click();
+  const mic=page.locator('.tuner-mic');
+  await expect(mic).toHaveAttribute('aria-checked','true');
+  await expect(mic).toHaveAttribute('aria-busy','false');
+  await expect.poll(tracks).toEqual(['live']);
+  await page.locator('.tuner-dialog .ui-modal-close').click();
+  await expect.poll(tracks).toEqual(['ended']);
+  await openMenu(page,'routine');
+  await expect(page.locator('#routineMic')).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('#routineMic')).toHaveAttribute('aria-busy','false');
+  await expect.poll(tracks).toEqual(['ended','live']);
+  await page.locator('#routineMic').click();
+  await expect.poll(tracks).toEqual(['ended','ended']);
+});

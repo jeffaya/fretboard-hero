@@ -65,10 +65,11 @@
         stream=captured;
         if(echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
         if(token!==generation)return;
-        source=context.createMediaStreamSource(stream);
+        analyser=context.createAnalyser();analyser.fftSize=fftSize;analyser.smoothingTimeConstant=0;
+        source=context.createMediaStreamSource(stream);source.connect(analyser);
         // Keep the graph rendering on mobile WebViews without monitoring the mic.
         silentOutput=context.createGain();silentOutput.gain.value=0;
-        clearAnalysisHistory();silentOutput.connect(context.destination);
+        analyser.connect(silentOutput);silentOutput.connect(context.destination);
         // The permission sheet / audio route can suspend the context after the
         // first resume. Resume again after acquiring the stream and wiring it.
         await pendingContext.resume();if(token!==generation)return;
