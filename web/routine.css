@@ -291,7 +291,7 @@ body #app .routine-rhythm-controls button { min-height: 44px; padding: 8px 12px;
 .routine-transition-burst i:nth-child(5) { --dx: -46px; --dy: -38px; --turn: -120deg; background: #ff73e1; width: 4px; height: 4px; }
 .routine-transition-burst i:nth-child(6) { --dx: 52px; --dy: -36px; --turn: 110deg; background: #ffe38a; width: 4px; height: 4px; }
 .is-transitioning .fretboard-stage { opacity: .55; transition: opacity .2s; }
-@keyframes routine-cheer-in { from { opacity: 0; translate: 0 14px; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes routine-cheer-in { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 @keyframes routine-cheer-badge { from { opacity: 0; transform: rotate(-24deg) scale(.6); } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
 @keyframes routine-cheer-spark { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(var(--turn)); } }
 @media (max-width:380px) {

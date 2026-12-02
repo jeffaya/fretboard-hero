@@ -125,7 +125,12 @@ for(const [route,screen,mode] of [
  if(mode)await expect(page.locator(`#modeControls button[data-mode="${mode}"]`)).toHaveClass(/active/);
  if(screen==='learn')await visibleDrawing(page,'#learnFretboard',{strings:6});
  if(screen==='fretmap')await visibleDrawing(page,'#mapFretboard',{strings:6});
- if(screen==='routine')await expect(page.locator('#routineTitle')).not.toHaveText('');
+ if(screen==='routine'){
+  const heading=page.locator('#routineHeadingTitle');
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText('A minor');
+  await visibleDrawing(page,'#routineBoard',{strings:6});
+ }
  await page.locator(`#${screen} [data-go="home"]`).click();await expect(page.locator('#home')).toBeVisible();
 });
 
