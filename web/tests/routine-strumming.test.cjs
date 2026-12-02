@@ -100,28 +100,47 @@ test('Three complete repeats played over Listen advance each pattern and finish 
 });
 
 
-for(const guitar of [false,true])test(`Actual synthesized guide through microphone onset detection ${guitar?'accepts simultaneous guitar':'never earns repeats by itself'}`,async()=>{
- const {runtime:playbackRuntime}=require('./echo-fixtures.cjs'),playback=playbackRuntime(48000);playback.setTime(0);
+for(const instrument of ['guide only','chord','muted strings'])test(`Grading against audible guide with independent capture and playback delays: ${instrument}`,async()=>{
+ const outputLatency=.18,inputLatencyMs=105,guitar=instrument!=='guide only';
+ const {runtime:playbackRuntime}=require('./echo-fixtures.cjs'),playback=playbackRuntime(48000,{outputLatency});playback.setTime(0);
  const r=runtime(async()=>true,playback.audio);await settle();
  const c={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../core/routine-guide.js'),'utf8'),c);const gate=c.window.RoutineGuide.createStrumGate();
  const rate=48000,track=new Float32Array(rate*11),window=new Float32Array(16384);let emitted=0,attacks=0;
+ let seed=501,sawGrade=false;
  if(guitar)for(let stroke=0;stroke<16;stroke++){
-  const start=Math.round((stroke*750+60)*rate/1000);
+  const start=Math.round(stroke*750*rate/1000);
   for(let i=0;i<rate*.2&&start+i<track.length;i++){
    const t=i/rate;let value=0;for(const f of [110,164.81,220,261.63,329.63])value+=.035*Math.sin(2*Math.PI*f*t)*Math.exp(-t*14);
-   track[start+i]+=value;
+   seed=seed*16807%2147483647;
+   track[start+i]+=instrument==='chord'?value:.09*(seed/2147483647*2-1)*Math.exp(-t*45);
   }
  }
- for(let now=0;now<=9200;now+=20){
+ for(let now=0;now<=9300;now+=20){
   playback.setTime(now);r.frame(now);
   while(emitted<playback.sources.length){
-   const source=playback.sources[emitted++],pcm=source.buffer.getChannelData(0),start=Math.round((source.at+.060)*rate);
+   const source=playback.sources[emitted++],pcm=source.buffer.getChannelData(0),start=Math.round((source.at+outputLatency+.004)*rate);
    for(let i=0;i<pcm.length&&start+i<track.length;i++)track[start+i]+=.6*pcm[i];
   }
-  const end=Math.round(now*rate/1000);window.fill(0);const start=Math.max(0,end-window.length);window.set(track.subarray(start,end),Math.max(0,window.length-end));
-  gate.update({samples:window,sampleRate:rate,now,refractory:r.controller.refractory,onAttack:at=>{attacks++;r.controller.captureAttack(at,now)}});
-  r.controller.processInput({samples:window,sampleRate:rate,now});
+  const capturedAt=now-inputLatencyMs,end=Math.max(0,Math.round(capturedAt*rate/1000));
+  window.fill(0);const start=Math.max(0,end-window.length);window.set(track.subarray(start,end),Math.max(0,window.length-end));
+  gate.update({samples:window,sampleRate:rate,now:capturedAt,refractory:r.controller.refractory,onAttack:at=>{attacks++;r.controller.captureAttack(at,capturedAt)}});
+  r.controller.processInput({samples:window,sampleRate:rate,now,capturedAt});
   if(!guitar){assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,true,`false grade at ${now}`);assert.equal(r.progress.clock.snapshot(now).successes,0)}
+  else if(!r.nodes.get('#routineRhythmFeedback').hidden){
+   sawGrade=true;assert.equal(r.nodes.get('#routineRhythmGrade').textContent,'Excellent');
+  }
  }
- assert.ok(attacks>=10,`expected audible attacks, got ${attacks}`);assert.equal(r.progress.index,guitar?1:0);
+ assert.ok(attacks>=10,`expected audible attacks, got ${attacks}`);assert.equal(sawGrade,guitar);assert.equal(r.progress.index,guitar?1:0);
+});
+
+test('A delayed microphone callback grades the buffered attack at its original time',async()=>{
+ const {runtime:playbackRuntime,capture}=require('./echo-fixtures.cjs'),playback=playbackRuntime();
+ playback.setTime(0);const r=runtime(async()=>true,playback.audio);await settle();
+ playback.setTime(640);r.frame(640);playback.setTime(750);r.frame(750);
+ const pcm=playback.sources.at(-1).buffer.getChannelData(0);
+ r.controller.captureAttack(750,775);
+ const now=910,samples=capture(pcm,48000,{now,start:750,delay:0,guitar:.08});
+ r.controller.processInput({samples,sampleRate:48000,now});
+ assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,false);
+ assert.equal(r.nodes.get('#routineRhythmGrade').textContent,'Excellent');
 });

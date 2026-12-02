@@ -1,6 +1,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const echo=require('../core/routine-echo.js');
 const {runtime,capture}=require('./echo-fixtures.cjs');
+for(const timestamps of [true,false])test(`Audible strokes land on the visual beat across output latency and late frames (timestamps=${timestamps})`,async()=>{
+ const outputLatency=.18,baseLatency=.02,latencyMs=200;
+ const r=runtime(48000,{outputLatency,baseLatency,timestamps});
+ await r.audio.open();
+ for(let frame=1000;frame<3200;frame+=32){
+  r.setTime(frame+14); // the animation callback runs after its timestamp
+  r.audio.schedule({division:1,slots:[{}]},{position:(frame-1000)/500,beatMs:500},frame);
+ }
+ const audible=r.sources.map(source=>Math.round(source.at*1000+latencyMs));
+ assert.deepEqual(audible,[1500,2000,2500,3000,3500]);
+});
 for(const rate of [44100,48000])for(const mute of [undefined,'palm','percussive'])test(`Known ${mute||'open'} speaker output is rejected at ${rate} Hz, including delay, gain and reflections`,async()=>{
  const r=runtime(rate);await r.audio.open();r.audio.schedule({division:1,slots:[{mute}]},{beatMs:750,position:0});
  const pcm=r.sources[0].buffer.getChannelData(0);

@@ -3,6 +3,7 @@
   const DEFAULT_TEMPO=80,REQUIRED_REPEATS=3;
   function create({pattern,tempo=DEFAULT_TEMPO,guided=true,now=0,onRepeat=()=>{}}){
     let beatMs=60000/tempo,origin=now,anchor=0,pausedAt=null,validFrom=now,closed=0,successes=0,finished=false;
+    let firstScoredRepeat=0;
     const hits=new Set(),extras=new Map(),events=pattern.slots.flatMap((stroke,slot)=>stroke?[{slot,beat:slot/pattern.division}]:[]);
     const position=now=>anchor+((pausedAt??now)-origin)/beatMs;
     const gap=Math.min(...events.map((event,i)=>((events[(i+1)%events.length].beat-event.beat+pattern.beats)%pattern.beats||pattern.beats)));
@@ -16,10 +17,12 @@
       attack(at){
         if(!guided||finished||pausedAt!==null||at<validFrom)return null;
         const p=position(at),target=nearest(p);if(!target||p<-.2)return null;
-        const offset=p-target.beat,distance=Math.abs(offset),repeat=Math.floor(target.beat/pattern.beats);
+        const offset=p-target.beat,repeat=Math.floor(target.beat/pattern.beats);
         if(repeat<closed)return null;
-        const inTime=distance<=windowBeats,duplicate=hits.has(target.id);
-        const grade=distance<=.05?'Excellent':distance<=.1?'Good':inTime?(offset<0?'Early':'Late'):(offset<0?'Too early':'Too late');
+        // Compare inclusive beat boundaries despite floating-point phase arithmetic.
+        const within=limit=>Math.abs(offset)<=limit+1e-9;
+        const inTime=within(windowBeats),duplicate=hits.has(target.id);
+        const grade=within(.05)?'Excellent':within(.1)?'Good':inTime?(offset<0?'Early':'Late'):(offset<0?'Too early':'Too late');
         if(inTime&&!duplicate)hits.add(target.id);
         else if(!inTime)extras.set(repeat,(extras.get(repeat)||0)+1);
         return {at,slot:target.slot,offset:offset*beatMs,grade,inTime,accepted:inTime&&!duplicate};
@@ -32,7 +35,7 @@
         while(p>=(closed+1)*pattern.beats+100/beatMs){
           const count=events.filter(e=>hits.has(closed*pattern.slots.length+e.slot)).length;
           const success=guided&&count/(events.length+(extras.get(closed)||0))>=.75;
-          if(guided){if(success)successes++;onRepeat(success)}
+          if(guided&&closed>=firstScoredRepeat){if(success)successes++;onRepeat(success)}
           for(const e of events)hits.delete(closed*pattern.slots.length+e.slot);extras.delete(closed);closed++;
           if(successes>=REQUIRED_REPEATS){finished=true;return true}
         }
@@ -49,7 +52,9 @@
       setGuided(value,now){
         // A partly unmonitored motif cannot count as a successful repeat.
         guided=value;validFrom=now;hits.clear();extras.clear();
-        closed=Math.max(closed,Math.ceil(Math.max(0,position(now))/pattern.beats));
+        const repeat=Math.max(0,position(now))/pattern.beats;
+        closed=Math.max(closed,Math.floor(repeat));
+        firstScoredRepeat=Math.ceil(repeat);
       },
       get refractory(){return Math.max(60,Math.min(150,gap*beatMs*.45))}
     };

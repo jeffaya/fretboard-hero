@@ -16,6 +16,16 @@ test('80 BPM starts immediately; all six timing labels use beat percentages',()=
   const c=create({pattern:pulse});const r=c.attack(750+fraction*750);assert.equal(r.grade,grade);assert.equal(r.accepted,accepted);
  }
 });
+for(const tempo of [20,48,80,120])test(`Both edges of the five-percent band earn Excellent at ${tempo} BPM`,()=>{
+ const beat=60000/tempo,origin=1789.375;
+ for(const offset of [-.05,.05]){
+  const c=create({pattern:pulse,tempo,now:origin});
+  for(let i=1;i<=16;i++){
+   const hit=c.attack(origin+(i+offset)*beat);
+   assert.equal(hit.grade,'Excellent');assert.equal(hit.accepted,true);
+  }
+ }
+});
 for(const tempo of [20,48,80,120])for(const pattern of catalog)test(`${pattern.id} completes only after three full motif repeats at ${tempo} BPM`,()=>{
  const beat=60000/tempo,clock=create({pattern,tempo}),end=pattern.beats*3;
  for(let slot=0;slot<end*pattern.division;slot++){
@@ -44,7 +54,9 @@ test('Pause, tempo, microphone changes and stalled frames preserve phase and com
 test('Re-enabling the microphone discards the entire partly unmonitored eight-beat motif',()=>{
  const pattern=catalog.find(p=>p.beats===8),c=create({pattern,guided:false}),beat=750;
  c.setGuided(true,5*beat);
- for(let i=5*pattern.division;i<pattern.slots.length;i++)if(pattern.slots[i])assert.equal(c.attack(i/pattern.division*beat),null);
+ for(let i=5*pattern.division;i<pattern.slots.length;i++)if(pattern.slots[i]){
+  const hit=c.attack(i/pattern.division*beat);assert.equal(hit?.grade,'Excellent');assert.equal(hit.accepted,true);
+ }
  c.tick(8*beat+101);assert.equal(c.snapshot(8*beat+101).successes,0);
  for(let i=0;i<pattern.slots.length;i++)if(pattern.slots[i])c.attack((8+i/pattern.division)*beat);
  c.tick(16*beat+101);assert.equal(c.snapshot(16*beat+101).successes,1);

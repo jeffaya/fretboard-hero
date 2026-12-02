@@ -470,21 +470,29 @@ test('Ambient microphone input never displays a rhythm grade or advances progres
  assert.equal(activePattern(r),0);
 });
 
-for(const inTime of [true,false])test(`Microphone PCM strums during Listen: ${inTime?'three successful measures advance':'offbeat measures do not advance'}`,async()=>{
+for(const stroke of ['chord','muted','offbeat'])test(`Microphone PCM during Listen with capture latency: ${stroke}`,async()=>{
+ const inTime=stroke!=='offbeat',inputLatencyMs=165;
  const r=sessionRuntime(true,true,{playback:true});r.session.enter();
  assert.equal(r.c.echoCancellation,false);r.stage('chords').children[0].click();
  await new Promise(setImmediate);assert.equal(r.c.echoCancellation,false);
  const rate=48000,samples=new Float32Array(16384),counts=new Set();let sawGrade=false;
  // The first motif is quarter-note downstrokes. Start on its second beat,
  // leaving the normal microphone settling window intact.
- for(let now=1020;now<=10120;now+=20){
-  const end=Math.round(now*rate/1000);
+ let seed=123;
+ const noise=Float32Array.from({length:rate},()=>{seed=seed*16807%2147483647;return seed/2147483647*2-1});
+ for(let now=1020;now<=10300;now+=20){
+  const capturedAt=now-inputLatencyMs,end=Math.round(capturedAt*rate/1000);
   for(let i=0;i<samples.length;i++){
    const time=(end-samples.length+i)/rate-(inTime?0:.375),beat=Math.floor((time-1)/.75),age=time-(1+beat*.75);
-   samples[i]=beat<1?0:.03*Math.min(age/.008,1)*Math.exp(-age*12)*(Math.sin(2*Math.PI*110*time)+.5*Math.sin(2*Math.PI*220*time));
+   const sound=stroke==='muted'?noise[(end-samples.length+i)%rate]*Math.exp(-age*45):
+    Math.sin(2*Math.PI*110*time)+.5*Math.sin(2*Math.PI*220*time)+.4*Math.sin(2*Math.PI*261.63*time);
+   samples[i]=beat<1?0:.03*Math.min(age/.008,1)*Math.exp(-age*12)*sound;
   }
-  r.c.frame(now);r.c.audio.onFrame({samples,sampleRate:rate,now});
-  if(!r.nodes.get('#routineRhythmFeedback').hidden)sawGrade=true;
+  r.c.frame(now);r.c.audio.onFrame({samples,sampleRate:rate,now,capturedAt});
+  if(!r.nodes.get('#routineRhythmFeedback').hidden){
+   sawGrade=true;
+   if(inTime)assert.equal(r.nodes.get('#routineRhythmGrade').textContent,'Excellent');
+  }
   const count=Number(r.nodes.get('#routineRepeatCount').textContent.split(' / ')[0]);
   counts.add(count);
   assert.equal(r.nodes.get('#routineRepeatDots').children.filter(dot=>dot.classes.has('is-complete')).length,count);

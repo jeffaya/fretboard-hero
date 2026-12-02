@@ -5,6 +5,7 @@
   function create({root,onProgress,onComplete,onAudioReset,onRepeat}){
     const $=selector=>root.querySelector(selector),t=value=>window.FretboardI18n?.text(value)||value,svg=$('#routineRhythmTab'),audio=RoutineRhythmAudio.create();
     let exercise=null,index=0,clock=null,playing=false,guided=false,frame=0,lastFrame=0,tempo=RoutineRhythm.DEFAULT_TEMPO,feedback=null,cells=[],request=0,lastSlot=-1,pendingAttacks=[];
+    let inputLatencyMs=0;
     const pattern=()=>exercise.patterns[index];
     function text(selector,value){const node=$(selector);if(node.textContent!==value)node.textContent=value}
     function cancel(){cancelAnimationFrame(frame);frame=0;lastFrame=0}
@@ -111,8 +112,8 @@
       frame=0;if(!clock||clock.snapshot(now).paused)return;
       if(lastFrame&&now-lastFrame>350){clock.shift(now-lastFrame);audio.stop();onAudioReset();clearFeedback()}
       lastFrame=now;
-      if(clock.tick(now)){next();return}
-      if(playing)audio.schedule(pattern(),clock.snapshot(now));
+      if(clock.tick(now-inputLatencyMs)){next();return}
+      if(playing)audio.schedule(pattern(),clock.snapshot(now),now);
       paint(now);frame=requestAnimationFrame(tick);
     }
     function start(){cancel();if(clock&&!clock.snapshot(performance.now()).paused)frame=requestAnimationFrame(tick)}
@@ -126,7 +127,7 @@
       $('#routineRhythmPreview').setAttribute('aria-busy','false');
       if(!ready){stopPlayback();text('#routinePatternHelp',t('Audio preview unavailable.'));paint(performance.now());return}
       text('#routinePatternHelp','');
-      const now=performance.now();playing=true;audio.schedule(pattern(),clock.snapshot(now));paint(now);
+      const now=performance.now();playing=true;audio.schedule(pattern(),clock.snapshot(now),now);paint(now);
     }
     function next(){
       if(!exercise)return;
@@ -138,7 +139,7 @@
     $('#routineTempo').addEventListener('change',event=>{
       const value=Number(event.target.value);if(!Number.isFinite(value)||value<20||value>120)return;tempo=value;if(!clock)return;
       const now=performance.now();clock.setTempo(tempo,now);clearFeedback();save();
-      onAudioReset();if(playing){audio.stop();audio.schedule(pattern(),clock.snapshot(now))}
+      onAudioReset();if(playing){audio.stop();audio.schedule(pattern(),clock.snapshot(now),now)}
       start();paint(now);
     });
     $('#routineRhythmPreview').addEventListener('click',async()=>{
@@ -170,20 +171,22 @@
         }else if(guided!==listening){pendingAttacks=[];guided=listening;clock.setGuided(guided,performance.now());onAudioReset()}
         build();if(firstVisit)startPlayback();
       },
-      captureAttack(at,now){
-        if(!clock||!guided||clock.snapshot(now).paused)return;
-        if(audio.reference?.(now))pendingAttacks.push(at);
-        else this.attack(at,now);
+      captureAttack(at,capturedAt){
+        if(!clock||!guided||clock.snapshot(capturedAt).paused)return;
+        if(audio.reference?.(capturedAt))pendingAttacks.push(at);
+        else this.attack(at,performance.now());
       },
-      processInput({samples,sampleRate,now}){
+      processInput({samples,sampleRate,now,capturedAt=now}){
+        inputLatencyMs=now-capturedAt;
         if(!clock||!guided||clock.snapshot(now).paused){pendingAttacks=[];return}
-        const ready=pendingAttacks.filter(at=>now-at>=60);pendingAttacks=pendingAttacks.filter(at=>now-at<60);
-        if(!ready.length)return;
-        const reference=audio.reference?.(now);
-        // Classify the waveform after its attack, then grade its original time.
-        // A simultaneous guitar stroke remains eligible: no beat is muted.
-        const echo=reference&&RoutineEcho.isGuideOnly(samples,sampleRate,reference);
-        for(const at of ready)if(now-at<=120&&!echo)this.attack(at,now);
+        while(pendingAttacks.length&&capturedAt-pendingAttacks[0]>=60){
+          const at=pendingAttacks.shift(),end=at+60;
+          // Use the samples surrounding this attack even when a frame arrives late.
+          const length=samples.length-Math.round((capturedAt-end)*sampleRate/1000);
+          if(length<RoutineEcho.WINDOW_MS*sampleRate/1000)continue;
+          const reference=audio.reference(end);
+          if(!reference||!RoutineEcho.isGuideOnly(samples.subarray(0,length),sampleRate,reference))this.attack(at,now);
+        }
       },
       attack(at,now){
         if(!clock)return;const value=clock.attack(at);if(!value||!value.accepted&&value.inTime)return;

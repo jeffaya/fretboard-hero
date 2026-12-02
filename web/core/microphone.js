@@ -88,6 +88,8 @@
           }catch(error){if(token===generation){stop();onState('off',error)}}
           finally{if(token===generation)recovering=false}
         });
+        const latency=stream.getAudioTracks()[0]?.getSettings?.().latency;
+        const inputLatencyMs=Number.isFinite(latency)&&latency>0?latency*1000:0;
         let samples=new Float32Array(fftSize),spectrum=new Float32Array(fftSize/2);
         let last=-Infinity;
         function tick(now){
@@ -95,8 +97,9 @@
           frame=requestAnimationFrame(tick);if(now-last<interval)return;last=now;
           if(pendingContext.state!=='running'||state!=='on')return;
           if(samples.length!==fftSize){samples=new Float32Array(fftSize);spectrum=new Float32Array(fftSize/2)}
+          const readAt=performance.now();
           analyser.getFloatTimeDomainData(samples);analyser.getFloatFrequencyData(spectrum);
-          onFrame({samples,spectrum,sampleRate:context.sampleRate,fftSize,now});
+          onFrame({samples,spectrum,sampleRate:context.sampleRate,fftSize,now:readAt,capturedAt:readAt-inputLatencyMs});
         }
         report('on');frame=requestAnimationFrame(tick);
       }catch(error){if(token!==generation)return;stop();onState('off',error)}
