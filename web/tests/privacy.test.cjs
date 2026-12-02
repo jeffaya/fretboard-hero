@@ -8,14 +8,14 @@ function setup({url='https://fretboard-hero.com/privacy',saved=null,languages=['
  const stored={'fretboard-language':saved,'fretboard-instrument':instrument},events={},calls={};
  const el=()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v}});
  const articles=policies.map(p=>({lang:p.attrs.lang,hidden:false,dataset:{skipLabel:p.attrs['data-skip-label']},querySelector:s=>({textContent:decode(p.body.match(s==='h1'?/<h1[^>]*>([^<]*)/:/<p class="policy-intro">([^<]*)/)[1])})}));
- const home=[el()],logo=el(),icon=el(),description={},skip={};
+ const home=[el()],logo=el(),image=el(),icon=el(),description={},skip={};
  const data=JSON.parse(html.match(/id="policyConfig">([\s\S]*?)<\/script>/)[1]);
- const single={'#policyConfig':{textContent:JSON.stringify(data)},'meta[name="description"]':description,'.skip-link':skip,'.brand':home[0],'.brand svg':logo,'link[rel="icon"]':icon};
+ const single={'#policyConfig':{textContent:JSON.stringify(data)},'meta[name="description"]':description,'.skip-link':skip,'.brand':home[0],'.brand svg':logo,'.brand image':image,'link[rel="icon"]':icon};
  const document={documentElement:{dataset:{}},querySelector:s=>single[s],querySelectorAll:s=>s==='article[lang]'?articles:home,createElement:el,head:{appendChild(script){queueMicrotask(()=>{try{vm.runInContext(fs.readFileSync('web/'+script.src.slice(2).split('?')[0],'utf8'),ctx);script.onload()}catch{script.onerror()}})}}};
  const location={href:url,get search(){return new URL(this.href).search},assign(value){this.href=value},reload(){calls.reloaded=true}};
  const ctx=vm.createContext({console,document,window:{addEventListener:(name,fn)=>events[name]=fn,FretboardDocumentShell:{async mount(data,options){calls.shell=data;calls.navigate=options.navigate}}},URL,URLSearchParams,location,navigator:{languages},localStorage:{getItem(key){if(storageBlocked)throw Error('blocked');return stored[key]}},sessionStorage:{getItem(){return session},removeItem(){session=null}},fetch:async()=>{if(configUnavailable)throw Error('offline');return {ok:true,json:async()=>({instrument:defaultInstrument})}}});
- for(const file of ['web/core/instrument-selection.js','web/core/document-branding.js','web/privacy.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
- return {articles,document,home,logo,icon,description,skip,location,events,calls,ready:()=>new Promise(setImmediate),get product(){const key=ctx.window.FretboardInstrumentSelection.catalog[document.documentElement.dataset.instrument].productKey;return ctx.window.FRETBOARD_PRODUCTS[key]}};
+ for(const file of ['web/core/instrument-selection.js','web/core/product-wordmarks.js','web/core/document-branding.js','web/privacy.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+ return {articles,document,home,logo,image,icon,description,skip,location,events,calls,ready:()=>new Promise(setImmediate),get product(){const key=ctx.window.FretboardInstrumentSelection.catalog[document.documentElement.dataset.instrument].productKey;return ctx.window.FRETBOARD_PRODUCTS[key]}};
 }
 test('Every app language has a complete static policy, contact, retention and deletion sections',()=>{
  const ctx={window:{}};vm.runInNewContext(fs.readFileSync('web/core/i18n.js','utf8'),ctx);
@@ -47,7 +47,9 @@ test('Every footer language navigates with the instrument and translated labels'
   const s=setup({url:'https://fretboard-hero.com/privacy?lang='+locale+'&instrument='+instrument,saved:'en',storageBlocked:true});await s.ready();
   assert.equal(s.calls.shell.locale,locale);assert.equal(s.calls.shell.instrument,instrument);assert.equal(s.calls.shell.languages.length,policies.length);
   assert.ok(s.calls.shell.ui.privacy);assert.ok(s.calls.shell.ui.contact);if(locale!=='en')assert.notEqual(s.calls.shell.ui.privacy,'Privacy policy');
-  assert.equal(s.logo.attrs.viewBox,s.product.assets.heroLogoViewport);assert.equal(s.home[0].attrs['aria-label'],s.product.branding.name);
+  assert.equal(s.logo.attrs.viewBox,s.product.assets.heroLogoViewport);
+  const wordmark=require('../core/product-wordmarks.js').get(locale,s.product.branding.instrumentName);
+  assert.equal(s.home[0].attrs['aria-label'],wordmark.name);assert.equal(s.image.attrs.href,'./'+wordmark.asset);
   assert.ok(s.document.title.endsWith(s.product.branding.name));assert.equal(s.description.content,s.articles.find(a=>a.lang===locale).querySelector('.policy-intro').textContent);
   assert.equal(s.home[0].href,'./?lang='+locale+'&instrument='+instrument);
   s.calls.navigate('hi');const target=new URL(s.location.href);assert.equal(target.searchParams.get('lang'),'hi');assert.equal(target.searchParams.get('instrument'),instrument);assert.equal(target.hash,'');

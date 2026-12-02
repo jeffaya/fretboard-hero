@@ -1,3 +1,4 @@
+import wordmarks from './web/core/product-wordmarks.js';
 import {routeLocales} from './web/core/route-locales.js';
 import {appAlternates, appCanonical, appSummary, ogLocales, requestedLocale} from './web/core/route-seo.js';
 import {entryScreen, matchRoute} from './web/core/routes.js';
@@ -51,7 +52,7 @@ export default {
       .on('meta[property="og:image:width"]', attr('content', '1024'))
       .on('meta[property="og:image:height"]', attr('content', '500'))
       .on('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', attr('content', imageAlt))
-      .on('#home .hero-name', { element(el) { el.setInnerContent(`${instrument.name} Fretboard Hero`); } })
+      .on('#home .hero-name', { element(el) { el.setInnerContent(wordmarks.get(language,instrument.name).name); } })
       .on('#productStructuredData', { element(el) {
         el.setInnerContent(JSON.stringify({
           '@context':'https://schema.org', '@type':'WebApplication',

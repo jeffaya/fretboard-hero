@@ -12,8 +12,10 @@
     await products.get(instrument);
     const product=window.FRETBOARD_PRODUCTS[entry.productKey];
     if(current===revision){
+      const wordmark=window.FretboardWordmarks.get(document.documentElement.lang,product.branding.instrumentName);
       document.querySelector('.brand svg')?.setAttribute('viewBox',product.assets.heroLogoViewport);
-      document.querySelector('.brand')?.setAttribute('aria-label',product.branding?.name||product.name);
+      document.querySelector('.brand image')?.setAttribute('href',assetBase+wordmark.asset);
+      document.querySelector('.brand')?.setAttribute('aria-label',wordmark.name);
       const icon=document.querySelector('link[rel="icon"]');if(icon)icon.href=assetBase+'assets/instruments/'+entry.productKey+'/favicon.ico';
     }
     return product;

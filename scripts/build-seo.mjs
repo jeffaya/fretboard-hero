@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {languages as legacy} from './seo/content.mjs';
 import {copy,lessonCopy} from './lessons/translations.mjs';
 import {lessonBody} from './lessons/render.mjs';
+import wordmarks from '../web/core/product-wordmarks.js';
 import {escape,renderPage,renderSection,renderRelated} from './pages/components.mjs';
 import {appRoutes} from '../web/core/routes.js';
 import {appAlternates,ogLocales} from '../web/core/route-seo.js';
@@ -40,7 +41,7 @@ function render(locale,instrument,topic,aboutPage){
  if(topic==='routine'&&instrument==='bass-4')summary=text.bass[2];
  const description=isAbout?intro:`${name} (${tuning}) · ${summary}`;
  const pageLanguages=(isAbout?Object.keys(legacy):routes.languages).map(lang=>({locale:lang,label:copy[lang].label,href:isAbout?legacy[lang].about:routes.route(lang,instrument,topic)}));
- const product=products[family(instrument)],brand={name:product.branding.name,viewport:product.assets.heroLogoViewport};
+ const product=products[family(instrument)],brand={...wordmarks.get(locale,product.branding.instrumentName),viewport:product.assets.heroLogoViewport};
  const appURL=exercise(locale,instrument,topic),home={href:exercise(locale,instrument,'home'),label:text.ui.back};
  const image=origin+`/assets/instruments/${family(instrument)}/og.jpg`;
  const graph={'@context':'https://schema.org','@graph':[
@@ -54,14 +55,14 @@ function render(locale,instrument,topic,aboutPage){
 ${pageLanguages.map(lang=>`<link rel="alternate" hreflang="${lang.locale}" href="${origin+lang.href}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${origin+pageLanguages.find(l=>l.locale==='en').href}">
 <meta property="og:type" content="${topic==='home'?'website':'article'}">
-<meta property="og:site_name" content="${escape(brand.name)}">
+<meta property="og:site_name" content="${escape(product.branding.name)}">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:locale" content="${ogLocales[locale]}">
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1024"><meta property="og:image:height" content="500">
-<meta property="og:image:alt" content="${escape(brand.name)}">
+<meta property="og:image:alt" content="${escape(product.branding.name)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}">
 <meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${image}">
 <link rel="icon" href="/assets/instruments/${family(instrument)}/favicon.ico">

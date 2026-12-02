@@ -12,7 +12,7 @@ export function renderLink({href,label,attrs}) {
 export function renderHeader({home,assetBase,branding}) {
   return `<header class="site-header">
 <a class="brand" href="${escape(home.href)}" aria-label="${escape(branding?.name||'Guitar Fretboard Hero')}"${attributes(home.attrs)}>
-<svg viewBox="${escape(branding?.viewport||'0 0 900 550')}" width="152" height="93" aria-hidden="true" focusable="false"><image href="${assetBase}assets/home/product-wordmarks.webp" width="2700" height="550"/></svg>
+<svg viewBox="${escape(branding?.viewport||'0 0 900 550')}" width="152" height="93" aria-hidden="true" focusable="false"><image href="${assetBase}${escape(branding?.asset||'assets/home/product-wordmarks.webp')}" width="2700" height="550"/></svg>
 </a>
 </header>`;
 }
