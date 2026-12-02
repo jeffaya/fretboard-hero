@@ -1,4 +1,4 @@
-# Bass Fretboard Hero — Google Play — ar
+# غيتار باس بطل لوحة الأصابع — Google Play — ar
 
 Fiche **العربية** pour l’édition basse. Langue de l’application `ar` · fiche Google Play `ar`.
 
@@ -6,10 +6,10 @@ Fiche **العربية** pour l’édition basse. Langue de l’application `ar`
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 26 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+غيتار باس بطل لوحة الأصابع
 ```
 
 ### Brève description — 67 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 تعلّم نغمات الباس وسلالمه وأربيجاته مع تمارين يومية واختبار وموالف.
 ```
 
-### Description complète — 1738 / 4 000 caractères
+### Description complète — 1745 / 4 000 caractères
 
 ```text
-ابنِ خط باس من ثلاث نغمات. ابدأ بأساس التآلف ثم أضف الثالثة والخامسة. تعرض لك خريطة Bass Fretboard Hero مكان كل نغمة على أوتار الباس الأربعة.
+ابنِ خط باس من ثلاث نغمات. ابدأ بأساس التآلف ثم أضف الثالثة والخامسة. تعرض لك خريطة غيتار باس بطل لوحة الأصابع مكان كل نغمة على أوتار الباس الأربعة.
 
 تمرّن كل يوم
 في كل تمرين يومي خمس خطوات في مقام واحد. اعثر على نغمات الأساس، واعزف السلّم، وصِل بين التآلفات الثلاثية، ثم اعزف الأربيجات واستكشف السلّم الخماسي. يوضّح التاب أين تضع أصابعك، وتبيّن أسماء النغمات والدرجات ما تعزفه.

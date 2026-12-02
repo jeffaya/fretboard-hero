@@ -1,3 +1,4 @@
+const {get: getWordmark} = require('../../web/core/product-wordmarks.js');
 const {test,expect,visibleDrawing,ready,installStore}=require('./fixtures.cjs');
 
 for(const [locale,route,description,learn,heading,triads,penta] of [
@@ -204,7 +205,9 @@ for(const [locale,label] of [['ar','العربية'],['bn','বাংলা'],['
  await page.locator('.guide-card').click();
  await page.locator(`.page-nav a[href="/${locale}/ukulele/chords/"]`).click();
  await expect(page.locator('html')).toHaveAttribute('lang',locale);
- await expect(page.locator('.brand')).toHaveAttribute('aria-label','Ukulele Fretboard Hero');
+ const wordmark = getWordmark(locale, 'Ukulele');
+ await expect(page.locator('.brand')).toHaveAccessibleName(wordmark.name);
+ await expect(page.locator('.brand image')).toHaveAttribute('href', '/' + wordmark.asset);
  await expect(page.locator('.brand svg')).toHaveAttribute('viewBox','1800 0 900 550');
  await expect(page.locator('[data-chord-root]')).toHaveCount(12);
  await page.locator('[data-chord-root="1"]').click();
@@ -303,7 +306,7 @@ test('Privacy shares guide footer language and download controls',async({page},t
  await expect(page.locator('article[lang="ja"]')).toBeVisible();
  await expect(page.locator('.home-footer .language-trigger')).toContainText('日本語');
  await expect(page.locator('.home-footer a[href*="privacy"]')).toHaveAttribute('href',/lang=ja&instrument=bass-4/);
- await expect(page.locator('.brand')).toHaveAttribute('aria-label','Bass Fretboard Hero');
+ await expect(page.locator('.brand')).toHaveAccessibleName('ベース 指板の英雄');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.locator('.home-footer').screenshot({path:testInfo.outputPath('privacy-footer-ja.png')});
 });

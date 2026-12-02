@@ -207,7 +207,6 @@ body[data-loading="true"] #app { visibility: hidden; }
 
 #home .hero-logo-fallback { display: block; color: var(--ui-text); font: 800 clamp(24px, 6vw, 40px)/1.15 var(--ui-font); }
 
-#home .hero-logo svg[hidden] { display: none; }
 
 .neck-note-pill,
 .learn-legend .legend.neck-note-pill,

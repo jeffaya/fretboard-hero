@@ -1,15 +1,15 @@
-# Bass Fretboard Hero — Google Play — hi-IN
+# बास फ्रेटबोर्ड का नायक — Google Play — hi-IN
 
 Fiche **हिन्दी**, pour l’édition basse. Code de langue dans l’application : `hi` ; langue de la fiche Google Play : `hi-IN`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 22 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+बास फ्रेटबोर्ड का नायक
 ```
 
 ### Brève description — 69 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 बेस के नोट, स्केल और आर्पेजियो सीखें: दैनिक अभ्यास, क्विज़ और ट्यूनर।
 ```
 
-### Description complète — 2065 / 4 000 caractères
+### Description complète — 2068 / 4 000 caractères
 
 ```text
-अपने चार तार वाले बेस को बेहतर जानें। Bass Fretboard Hero में निर्देशित अभ्यास, विज़ुअल लर्निंग टूल, फ्रेटबोर्ड क्विज़ और ट्यूनर एक ही ऐप में मिलते हैं।
+अपने चार तार वाले बेस को बेहतर जानें। बास फ्रेटबोर्ड का नायक में निर्देशित अभ्यास, विज़ुअल लर्निंग टूल, फ्रेटबोर्ड क्विज़ और ट्यूनर एक ही ऐप में मिलते हैं।
 
 रोज़ अभ्यास की आदत बनाएँ
 एक ही की में पाँच अभ्यास करें: रूट नोट ढूँढें, स्केल बजाएँ, ट्रायड जोड़ें, लय का अभ्यास करें और पेंटाटोनिक पैटर्न सीखें। टैबलेचर, नोट के नाम और स्केल डिग्री आपको समझने में मदद करते हैं कि आप क्या बजा रहे हैं। अपनी गति से आगे बढ़ें और अभ्यास दोहराएँ।

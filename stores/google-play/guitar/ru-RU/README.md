@@ -1,4 +1,4 @@
-# Guitar Fretboard Hero — Google Play — ru-RU
+# Гитара Герой грифа — Google Play — ru-RU
 
 Fiche **Русский** pour l’édition guitare. Langue de l’application `ru` · fiche Google Play `ru-RU`.
 
@@ -6,10 +6,10 @@ Fiche **Русский** pour l’édition guitare. Langue de l’application `r
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 21 / 30 caractères
+### Nom de l'application — 18 / 30 caractères
 
 ```text
-Guitar Fretboard Hero
+Гитара Герой грифа
 ```
 
 ### Brève description — 78 / 80 caractères
@@ -18,10 +18,10 @@ Guitar Fretboard Hero
 Изучайте ноты, гаммы и аккорды на гитаре с упражнениями, викториной и тюнером.
 ```
 
-### Description complète — 2310 / 4 000 caractères
+### Description complète — 2307 / 4 000 caractères
 
 ```text
-Сыграйте короткую фразу у порожка, а затем найдите её выше по грифу. Карта в Guitar Fretboard Hero показывает, где одни и те же ноты встречаются на шести струнах. Так проще подобрать удобную аппликатуру и запомнить, как перейти в соседнюю позицию.
+Сыграйте короткую фразу у порожка, а затем найдите её выше по грифу. Карта в Гитара Герой грифа показывает, где одни и те же ноты встречаются на шести струнах. Так проще подобрать удобную аппликатуру и запомнить, как перейти в соседнюю позицию.
 
 Пять упражнений на каждый день
 Занимайтесь в одной тональности. Найдите основные тоны, сыграйте гамму, соедините трезвучия, разберите ритмический рисунок и пройдите пентатонику. Табулатура подсказывает струну и лад, а рядом видны названия нот и ступени гаммы.

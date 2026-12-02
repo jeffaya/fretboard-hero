@@ -2,7 +2,7 @@
 
 Fiche **Deutsch**, pour l’édition basse. Code de langue dans l’application : `de` ; langue de la fiche Google Play : `de-DE`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 

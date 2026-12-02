@@ -38,3 +38,24 @@ test('Every language and instrument ships the correct wordmark in the static gui
     }
   }
 });
+
+test('Google Play listing titles match the app in every supported language', () => {
+  const storeLocales = {
+    en: 'en-US', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', it: 'it-IT', bn: 'bn-BD',
+    hi: 'hi-IN', ja: 'ja-JP', ko: 'ko-KR', ru: 'ru-RU'
+  };
+  for (const locale of routes.languages) {
+    for (const instrument of ['Guitar', 'Bass', 'Ukulele']) {
+      const file = `stores/google-play/${instrument.toLowerCase()}/${storeLocales[locale] || locale}/README.md`;
+      const readme = fs.readFileSync(file, 'utf8');
+      const [title, , description] = [...readme.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g)].map(match => match[1]);
+      const {name} = get(locale, instrument);
+      assert.equal(title, name, file);
+      assert.ok([...title].length <= 30, file);
+      if (editions[locale]) {
+        assert.ok(description.includes(name), file);
+        assert.ok(!description.includes(instrument + ' Fretboard Hero'), file);
+      }
+    }
+  }
+});

@@ -1,4 +1,4 @@
-# Ukulele Fretboard Hero — Google Play — bn-BD
+# ইউকুলেলে ফ্রেটবোর্ডের নায়ক — Google Play — bn-BD
 
 Fiche **বাংলা** pour l’édition ukulélé. Langue de l’application `bn` · fiche Google Play `bn-BD`.
 
@@ -6,10 +6,10 @@ Fiche **বাংলা** pour l’édition ukulélé. Langue de l’application
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 22 / 30 caractères
+### Nom de l'application — 27 / 30 caractères
 
 ```text
-Ukulele Fretboard Hero
+ইউকুলেলে ফ্রেটবোর্ডের নায়ক
 ```
 
 ### Brève description — 70 / 80 caractères
@@ -18,10 +18,10 @@ Ukulele Fretboard Hero
 ইউকুলেলের নোট, স্কেল ও কর্ড শিখুন। সঙ্গে দৈনিক অনুশীলন, কুইজ ও টিউনার।
 ```
 
-### Description complète — 1980 / 4 000 caractères
+### Description complète — 1985 / 4 000 caractères
 
 ```text
-ইউকুলেলেতে চেনা একটি কর্ড ধরুন। Ukulele Fretboard Hero-র মানচিত্রে দেখুন একই কর্ড আর কোথায় বাজানো যায়। মানচিত্রটি উঁচু G তারসহ চার তারের G–C–E–A টিউনিং অনুসরণ করে।
+ইউকুলেলেতে চেনা একটি কর্ড ধরুন। ইউকুলেলে ফ্রেটবোর্ডের নায়ক-র মানচিত্রে দেখুন একই কর্ড আর কোথায় বাজানো যায়। মানচিত্রটি উঁচু G তারসহ চার তারের G–C–E–A টিউনিং অনুসরণ করে।
 
 প্রতিদিনের পাঁচটি অনুশীলন
 একই স্কেলে পাঁচ ধাপে অনুশীলন করুন। মূল স্বর খুঁজুন, স্কেল বাজান, ত্রিস্বর কর্ড জুড়ে বাজান, কর্ডের আকার বদলান আর পেন্টাটোনিক প্যাটার্ন তুলুন। ট্যাবে তার ও ফ্রেটের অবস্থান মিলিয়ে নিন। পাশে নোটের নাম ও স্কেলের ধাপও দেখুন।

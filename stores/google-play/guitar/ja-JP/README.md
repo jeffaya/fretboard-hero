@@ -1,15 +1,15 @@
-# Guitar Fretboard Hero — Google Play — ja-JP
+# ギター 指板の英雄 — Google Play — ja-JP
 
 Fiche **日本語**, pour l'application guitare. Code de langue dans l'application : `ja` ; langue de la fiche Google Play : `ja-JP`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), avec les termes musicaux adaptés à la langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), avec les termes musicaux adaptés à la langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 21 / 30 caractères
+### Nom de l'application — 9 / 30 caractères
 
 ```text
-Guitar Fretboard Hero
+ギター 指板の英雄
 ```
 
 ### Brève description — 36 / 80 caractères
@@ -18,10 +18,10 @@ Guitar Fretboard Hero
 毎日の練習、クイズ、チューナーで、ギターの音、スケール、コードを学ぼう。
 ```
 
-### Description complète — 1009 / 4 000 caractères
+### Description complète — 997 / 4 000 caractères
 
 ```text
-ギターの指板を、もっと身近に。Guitar Fretboard Heroは、ガイド付きの練習、視覚的に学べるツール、指板クイズ、チューナーをひとつにまとめたアプリです。
+ギターの指板を、もっと身近に。ギター 指板の英雄は、ガイド付きの練習、視覚的に学べるツール、指板クイズ、チューナーをひとつにまとめたアプリです。
 
 毎日練習する習慣を
 ひとつのキーで5つの練習に取り組めます。ルート音を探し、スケールを弾き、トライアドをつなぎ、リズムを練習し、ペンタトニックのパターンをたどりましょう。タブ譜、音名、度数表示が、弾いている内容の理解を助けます。自分のペースで進め、何度でも練習を繰り返せます。

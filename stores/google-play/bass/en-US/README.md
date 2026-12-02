@@ -2,7 +2,7 @@
 
 Fiche **English (United States)**, pour l’édition basse. Code de langue dans l’application : `en` ; langue de la fiche Google Play : `en-US`.
 
-Fiche de référence en anglais. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Fiche de référence en anglais. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 

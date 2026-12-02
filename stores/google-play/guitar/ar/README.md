@@ -1,4 +1,4 @@
-# Guitar Fretboard Hero — Google Play — ar
+# غيتار بطل لوحة الأصابع — Google Play — ar
 
 Fiche **العربية** pour l’édition guitare. Langue de l’application `ar` · fiche Google Play `ar`.
 
@@ -6,10 +6,10 @@ Fiche **العربية** pour l’édition guitare. Langue de l’application `a
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 21 / 30 caractères
+### Nom de l'application — 22 / 30 caractères
 
 ```text
-Guitar Fretboard Hero
+غيتار بطل لوحة الأصابع
 ```
 
 ### Brève description — 68 / 80 caractères
@@ -18,10 +18,10 @@ Guitar Fretboard Hero
 تعلّم نغمات الغيتار وسلالمه وتآلفاته مع تمارين يومية واختبار وموالف.
 ```
 
-### Description complète — 1795 / 4 000 caractères
+### Description complète — 1796 / 4 000 caractères
 
 ```text
-اعزف جملة قصيرة على الغيتار ثم جرّبها في موضع آخر. تساعدك خريطة Guitar Fretboard Hero على إيجاد النغمات نفسها على الأوتار الستة وفهم العلاقة بين السلالم والتآلفات.
+اعزف جملة قصيرة على الغيتار ثم جرّبها في موضع آخر. تساعدك خريطة غيتار بطل لوحة الأصابع على إيجاد النغمات نفسها على الأوتار الستة وفهم العلاقة بين السلالم والتآلفات.
 
 تمرّن كل يوم
 اتبع خمسة تمارين في مقام واحد. حدّد نغمات الأساس، واعزف السلّم، ثم صِل بين التآلفات الثلاثية. اختر نمطًا إيقاعيًا للضرب على الأوتار واضبط سرعته، ثم انتقل إلى السلّم الخماسي. يبيّن التاب الوتر والخانة لكل نغمة وتظهر بجانبه أسماء النغمات ودرجات السلّم.

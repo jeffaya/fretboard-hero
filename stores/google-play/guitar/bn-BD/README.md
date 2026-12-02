@@ -1,4 +1,4 @@
-# Guitar Fretboard Hero — Google Play — bn-BD
+# গিটার ফ্রেটবোর্ডের নায়ক — Google Play — bn-BD
 
 Fiche **বাংলা** pour l’édition guitare. Langue de l’application `bn` · fiche Google Play `bn-BD`.
 
@@ -6,10 +6,10 @@ Fiche **বাংলা** pour l’édition guitare. Langue de l’application `
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 21 / 30 caractères
+### Nom de l'application — 24 / 30 caractères
 
 ```text
-Guitar Fretboard Hero
+গিটার ফ্রেটবোর্ডের নায়ক
 ```
 
 ### Brève description — 68 / 80 caractères
@@ -18,10 +18,10 @@ Guitar Fretboard Hero
 গিটারের নোট, স্কেল ও কর্ড শিখুন। সঙ্গে দৈনিক অনুশীলন, কুইজ ও টিউনার।
 ```
 
-### Description complète — 2016 / 4 000 caractères
+### Description complète — 2019 / 4 000 caractères
 
 ```text
-গিটারে একটি ছোট সুর বাজান। এবার হাত সরিয়ে অন্য জায়গা থেকে একই সুর বাজিয়ে দেখুন। Guitar Fretboard Hero-র মানচিত্রে ছয়টি তারের কোথায় কোন নোট পাবেন তা দেখে নিতে পারেন।
+গিটারে একটি ছোট সুর বাজান। এবার হাত সরিয়ে অন্য জায়গা থেকে একই সুর বাজিয়ে দেখুন। গিটার ফ্রেটবোর্ডের নায়ক-র মানচিত্রে ছয়টি তারের কোথায় কোন নোট পাবেন তা দেখে নিতে পারেন।
 
 প্রতিদিনের পাঁচটি অনুশীলন
 একই স্কেলে মূল স্বর খুঁজুন, স্কেল বাজান, ত্রিস্বর কর্ড জুড়ে বাজান, তাল চর্চা করুন আর পেন্টাটোনিক প্যাটার্ন তুলুন। ট্যাব দেখে কোন তারের কোন ফ্রেটে আঙুল রাখবেন বুঝতে পারবেন। পাশে নোটের নাম আর স্কেলে তার অবস্থানও দেখা যায়।

@@ -29,7 +29,7 @@ La liste de l'application provient de [web/core/i18n.js](../../../web/core/i18n.
 2. Copier les blocs du nom, de la brève description et de la description complète dans la langue correspondante de la fiche Google Play.
 3. Utiliser les valeurs du JSON pour les textes alternatifs des images correspondantes, si la console les demande.
 
-Le nom **Guitar Fretboard Hero** reste identique dans toutes les langues. Les titres des rubriques restent en français pour conserver la compatibilité avec `stores/tools/validate.cjs` ; seuls les contenus des blocs sont destinés à la fiche publique.
+Utiliser le nom indiqué dans la fiche de la langue choisie. Les titres des rubriques restent en français pour conserver la compatibilité avec `stores/tools/validate.cjs` ; seuls les contenus des blocs sont destinés à la fiche publique.
 
 | Champ | Limite |
 | --- | --- |
