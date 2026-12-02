@@ -9,7 +9,7 @@ function runtime(open=async()=>true,playback=null){
  const nodes=new Map(),root={querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)}},events={},frames=new Map();let id=0,now=0,progress,completed=0,tuner=false;
  const scheduled=[],audio=playback||{open,close(){},stop(){},schedule(_,s){scheduled.push(s)}};
  const document={hidden:false,createElement:()=>new Node(),createElementNS:()=>new Node(),querySelector:()=>tuner,addEventListener:(name,f)=>events[name]=f};
- const c={window:{},document,RoutineRhythm:rhythm,RoutineEcho:require('../core/routine-echo.js'),RoutineRhythmAudio:{create:()=>audio},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id)};
+ const c={window:{FretboardControls:{compactLayout:{matches:false}}},document,RoutineRhythm:rhythm,RoutineEcho:require('../core/routine-echo.js'),RoutineRhythmAudio:{create:()=>audio},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../core/routine-strumming.js'),'utf8'),c);
  const exercise={strumming:true,patterns:defaults()},controller=c.window.RoutineStrumming.create({root,onProgress:(index,p)=>progress={index,...p},onComplete:()=>completed++,onRepeat(){},onAudioReset(){}});
  controller.update(exercise,0,true);

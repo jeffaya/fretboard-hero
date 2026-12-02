@@ -15,45 +15,62 @@
       if(!clock||document.hidden||document.querySelector?.('.tuner-dialog[open]'))return;
       clock.resume(performance.now());onAudioReset();save();start();paint(performance.now());
     }
+    function drawScore(p){
+      const score=$('#routineRhythmScore'),width=Math.max(240,svg.parentElement.clientWidth);
+      const compact=window.FretboardControls.compactLayout.matches;
+      const shortScreen=compact&&window.innerHeight<=480;
+      const beatsPerRow=compact?Math.min(4,p.beats):p.beats;
+      const beatWidth=width/beatsPerRow,gap=Math.min(20,beatWidth*.10);
+      const spacing=(beatWidth-gap)/p.division;
+      const radius=Math.min(shortScreen?14:compact?30:53,spacing*.40);
+      const topSpace=shortScreen?17:compact?29:40;
+      const labelSpace=shortScreen?15:compact?23:33;
+      const rowHeight=topSpace+radius*2+labelSpace+(shortScreen?20:26),rows=Math.ceil(p.beats/beatsPerRow);
+      svg.setAttribute('viewBox',`0 0 ${width} ${rows*rowHeight}`);
+      svg.setAttribute('aria-label',t(p.name));
+      score.replaceChildren();cells=[];
+      for(let beat=0;beat<p.beats;beat++){
+        const row=Math.floor(beat/beatsPerRow);
+        const first=(beat%beatsPerRow)*beatWidth+(gap+spacing)/2;
+        const last=first+(p.division-1)*spacing;
+        const y=row*rowHeight+radius+topSpace;
+        const countY=y+radius+labelSpace,beamY=countY+8;
+        score.append(el('line',{x1:first,x2:last,y1:y,y2:y,class:'rhythm-track'}));
+        score.append(el('path',{d:`M${first} ${beamY} v5 H${last} v-5`,class:'rhythm-beam'}));
+        if(p.division===4)score.append(el('line',{x1:first,x2:last,y1:beamY+8,y2:beamY+8,class:'rhythm-beam'}));
+        for(let sub=0;sub<p.division;sub++){
+          const slot=beat*p.division+sub,stroke=p.slots[slot],x=first+sub*spacing;
+          const group=el('g',{'data-slot':slot,class:'rhythm-slot'});
+          if(stroke){
+            group.append(el('title',{},t(stroke.mute==='percussive'?'Muted hit':stroke.mute==='palm'?'Palm mute':stroke.direction==='up'?'Up':'Down')));
+            group.append(el('circle',{cx:x,cy:y,r:radius+Math.min(radius*.17,8),class:'rhythm-halo'}));
+            group.append(el('circle',{cx:x,cy:y,r:radius,class:'rhythm-pick'}));
+            const transform=`translate(${x} ${y}) scale(${radius/36})`;
+            if(stroke.mute==='percussive')group.append(el('text',{transform,y:10,class:'rhythm-hit'},'×'));
+            else group.append(el('path',{class:'rhythm-arrow',d:'M-4 -18 H4 V2 H12 L0 18 L-12 2 H-4 Z',transform:transform+(stroke.direction==='up'?' rotate(180)':'')}));
+            const mark=[stroke.mute==='palm'?'PM':'',stroke.accent?'>':''].filter(Boolean).join(' ');
+            if(mark)group.append(el('text',{x,y:y-radius-8,class:'rhythm-mark'},mark));
+          }else{
+            group.append(el('circle',{cx:x,cy:y,r:Math.min(4,radius*.22),class:'rhythm-rest'}));
+          }
+          const label=sub===0?String(beat+1):p.division===2?'&':['','e','&','a'][sub];
+          group.append(el('text',{x,y:countY,class:sub===0?'rhythm-beat':'rhythm-subdivision'},label));
+          score.append(group);cells.push({group,x,row,feedbackY:y-radius-30});
+        }
+      }
+    }
     function build(){
       if(!exercise)return;
-      const p=pattern(),width=Math.max(240,Math.round(svg.parentElement.clientWidth));
-      const perRow=p.division===4?(width<600?2:width<1050?4:8):(width<680?4:8),beats=Math.min(p.beats,perRow),slots=beats*p.division;
-      const spacing=(width-32)/slots,rows=Math.ceil(p.beats/beats),height=rows*126;
-      svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);svg.setAttribute('aria-label',t(p.name));cells=[];
-      p.slots.forEach((stroke,slot)=>{
-        const row=Math.floor(slot/slots),column=slot%slots,x=16+(column+.5)*spacing,y=45+row*126;
-        const group=el('g',{'data-slot':slot});
-        if(stroke){
-          const title=t(stroke.mute==='percussive'?'Muted hit':stroke.mute==='palm'?'Palm mute':stroke.direction==='up'?'Up':'Down');
-          group.append(el('title',{},title));
-          const size=Math.min(21,spacing*.34);
-          const arrow=stroke.mute==='percussive'?el('text',{x,y:y+16,'text-anchor':'middle','class':'rhythm-arrow rhythm-percussive'},'×'):el('path',{d:'M-4 -21 H4 V5 H13 L0 21 L-13 5 H-4 Z',transform:`translate(${x} ${y}) scale(${size/21})${stroke.direction==='up'?' rotate(180)':''}`,'class':'rhythm-arrow'});
-          group.append(arrow);if(stroke.mute==='palm')group.append(el('text',{x,y:y-27,'text-anchor':'middle','class':'rhythm-mark'},'PM'));
-          if(stroke.accent)group.append(el('text',{x,y:y-27,'text-anchor':'middle','class':'rhythm-mark'},'>'));
-          cells[slot]={arrow,x,y,row};
-        }
-        const sub=slot%p.division,beat=Math.floor(slot/p.division)+1,label=sub===0?String(beat):p.division===2?'&':['','e','&','a'][sub];
-        group.append(el('text',{x,y:y+46,'text-anchor':'middle','class':'rhythm-beat'},label));svg.append(group);
-        if(sub===0){const right=x+(p.division-1)*spacing;svg.append(el('path',{d:`M${x} ${y+57} v7 H${right} v-7`,'class':'rhythm-beam'}));if(p.division===4)svg.append(el('line',{x1:x,x2:right,y1:y+69,y2:y+69,'class':'rhythm-beam'}))}
-      });
-      const nav=$('#routinePatternSteps');nav.replaceChildren();
-      exercise.patterns.forEach((p,i)=>{
-        const step=document.createElement('li'),label=document.createElement('span');
-        label.className='ui-step';label.dataset.step=String(i+1);label.textContent=t(p.name);
-        step.classList.toggle('is-current',i===index);step.classList.toggle('is-complete',i<index);
-        if(i===index)step.setAttribute('aria-current','step');step.append(label);nav.append(step);
-      });
-      nav.setAttribute('aria-label',t('Warm-up patterns'));
-      text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
+      const p=pattern();
+      drawScore(p);
+      text('#routineHeadingTitle',t(p.name));
+      text('#routineHint',t('Right hand · Pattern {n} / {b}').replace('{n}',index+1).replace('{b}',exercise.patterns.length));
       const timing=t('Numbers = beats · & = halfway between beats · Beams = one beat');
       text('#routineLegend',[
         t('↓ Downstroke · ↑ Upstroke · × Muted hit · PM Palm-muted stroke · > Accent (play louder)'),
         timing+(p.division===4?' · '+t('e / a = second / fourth sixteenth of the beat'):''),
         t('No arrow = keep moving without striking · Pink = current stroke')
       ].join('\n'));
-      text('#routineRepeatLabel',t('Successful repeats'));
-      text('#routineRepeatHint',t('3 successful repeats → continue automatically.'));
       const dots=$('#routineRepeatDots');dots.replaceChildren();
       for(let i=0;i<RoutineRhythm.REQUIRED_REPEATS;i++)dots.append(document.createElement('span'));
       $('#routineTempo').setAttribute('aria-label',t('Tempo'));
@@ -62,10 +79,13 @@
     function paint(now){
       if(!clock)return;
       const s=clock.snapshot(now),slot=s.slot;
-      cells.forEach((cell,i)=>{if(cell)cell.arrow.classList.toggle('is-current',i===slot&&!s.paused)});
+      cells.forEach(({group},i)=>{
+        group.classList.toggle('is-current',i===slot&&!s.paused);
+        group.classList.toggle('is-played',i<slot);
+      });
       const show=feedback&&now<feedback.until&&!s.paused;
       $('#routineRhythmFeedback').hidden=!show;
-      if(show){const cell=cells[feedback.slot];if(cell){const box=svg.viewBox?.baseVal,width=box?.width||Number(svg.getAttribute('viewBox').split(' ')[2]),height=box?.height||Number(svg.getAttribute('viewBox').split(' ')[3]);$('#routineRhythmFeedback').style.left=`${Math.max(15,Math.min(85,cell.x/width*100))}%`;$('#routineRhythmFeedback').style.top=`${Math.max(0,(cell.y-43)/height*100)}%`}}
+      if(show){const cell=cells[feedback.slot];if(cell){const box=svg.viewBox?.baseVal,width=box?.width||Number(svg.getAttribute('viewBox').split(' ')[2]),height=box?.height||Number(svg.getAttribute('viewBox').split(' ')[3]);$('#routineRhythmFeedback').style.left=`${Math.max(15,Math.min(85,cell.x/width*100))}%`;$('#routineRhythmFeedback').style.top=`${Math.max(0,cell.feedbackY/height*100)}%`}}
       const successes=clock.snapshot(now).successes;
       text('#routineRepeatCount',`${successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
       Array.from($('#routineRepeatDots').children).forEach((dot,i)=>dot.classList.toggle('is-complete',i<successes));
@@ -96,7 +116,7 @@
       const ready=await audio.open();if(token!==request||!exercise)return;
       $('#routineRhythmPreview').setAttribute('aria-busy','false');
       if(!ready){stopPlayback();text('#routinePatternHelp',t('Audio preview unavailable.'));paint(performance.now());return}
-      text('#routinePatternHelp',t('Keep your hand moving through the gaps.'));
+      text('#routinePatternHelp','');
       const now=performance.now();playing=true;audio.schedule(pattern(),clock.snapshot(now));paint(now);
     }
     function next(){
@@ -117,7 +137,9 @@
       if(playing){stopPlayback();paint(performance.now());return}
       await startPlayback();
     });
-    $('#routineTuner').addEventListener('click',()=>{if(clock){stopPlayback();clock.pause(performance.now());save();cancel();paint(performance.now())}});
+    function pauseForTuner(){if(clock){stopPlayback();clock.pause(performance.now());save();cancel();paint(performance.now())}}
+    $('#routineTuner').addEventListener('click',pauseForTuner);
+    $('#routineRhythmTuner').addEventListener('click',pauseForTuner);
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&clock){stopPlayback();clock.pause(performance.now());save();cancel();paint(performance.now())}
       else if(!document.hidden)resumePractice();
@@ -128,7 +150,7 @@
       stop(){if(clock){clock.pause(performance.now());save()}stopPlayback();cancel();clearFeedback();exercise=null;clock=null;cells=[];lastSlot=-1},
       update(nextExercise,nextIndex=0,listening=false,progress=null){
         const next=nextExercise?.strumming?nextExercise:null;
-        $('#routineStrumming').hidden=!next;$('#routineRhythmControls').hidden=!next;
+        $('#routineStrumming').hidden=!next;
         if(!next){this.stop();return}
         let firstVisit=false;
         if(next!==exercise){

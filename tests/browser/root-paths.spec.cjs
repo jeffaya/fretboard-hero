@@ -132,16 +132,32 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   await page.clock.runFor(2800);
   await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
   await page.locator('#routineSteps button').last().click();
-  await expect(page.locator('#routineTitle')).toHaveText('Échauffement main droite');
-  await expect(page.locator('#routineSummaryDetail')).toHaveText('Un accord au choix, ou les cordes étouffées.');
-  await expect(page.locator('#routinePatternSteps li')).toHaveCount(3);
+  await expect(page.locator('#routineHeadingTitle')).toHaveText('Pulsation');
+  const beatRows=()=>page.locator('#routineRhythmScore .rhythm-beat').evaluateAll(beats=>{
+    const rows=new Map();
+    for(const beat of beats){
+      const y=beat.getAttribute('y');
+      if(!rows.has(y))rows.set(y,[]);
+      rows.get(y).push(Number(beat.textContent));
+    }
+    return [...rows.values()];
+  });
+  expect(await beatRows()).toEqual([[1,2,3,4]]);
+  await expect(page.locator('#routineHint')).toHaveText('Main droite · Motif 1 / 3');
+  await expect(page.locator('#routineSummary')).toBeHidden();
   await expect(page.locator('#routineRepeatCount')).toHaveText('0 / 3');
   await expect(page.locator('#routineRepeatDots span')).toHaveCount(3);
-  await expect(page.locator('#routineLegend')).toBeVisible();
+  const guide=page.locator('.rhythm-guide summary');
+  await guide.click();await expect(page.locator('#routineLegend')).toBeVisible();await guide.click();
   expect((await page.locator('#routineRepeatCount').boundingBox()).y).toBeGreaterThan((await page.locator('#routineRhythmTab').boundingBox()).y);
   await page.locator('#routineNext').click();
-  await expect(page.locator('#routinePatternSteps li').nth(1)).toHaveAttribute('aria-current','step');
+  await expect(page.locator('#routineHeadingTitle')).toHaveText('Folk simple');
+  await expect(page.locator('#routineHint')).toHaveText('Main droite · Motif 2 / 3');
   expect(Math.abs((await page.locator('#routineNext').boundingBox()).y-footerTop)).toBeLessThan(2);
+  await page.locator('#routineNext').click();
+  await expect(page.locator('#routineHeadingTitle')).toHaveText('Palm mute');
+  const compact=await page.evaluate(()=>FretboardControls.compactLayout.matches);
+  expect(await beatRows()).toEqual(compact?[[1,2,3,4],[5,6,7,8]]:[[1,2,3,4,5,6,7,8]]);
   await page.locator('#routineSteps button').first().click();
   await expect.poll(()=>positions(page)).toEqual(outward);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
