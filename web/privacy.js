@@ -33,8 +33,7 @@
   let defaultInstrument='guitar';
   try{const response=await fetch('./site.config.json',{cache:'no-store'});if(response.ok){const config=await response.json();if(Object.hasOwn(selection.catalog,config.instrument))defaultInstrument=config.instrument}}catch{}
   instrument=selection.resolve(defaultInstrument);
-  document.documentElement.dataset.instrument=instrument;
-  try{const product=await window.FretboardDocumentBranding.apply(instrument,'./');brandName=product.branding?.name||product.name}catch{}
+  try{const product=await window.FretboardDocumentBranding.apply(instrument);brandName=window.FretboardWordmarks.get(locale,product.branding.instrumentName).name}catch{}
   updateNavigation();
   await window.FretboardDocumentShell.mount({...data,locale,instrument,ui:data.localizedUI[locale]},{navigate:next=>{
    const url=new URL(location.href);url.searchParams.set('lang',next);url.searchParams.set('instrument',instrument);url.hash='';location.assign(url.href);

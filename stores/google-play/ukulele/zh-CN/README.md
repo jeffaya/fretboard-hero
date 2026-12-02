@@ -1,15 +1,15 @@
-# Ukulele Fretboard Hero — Google Play — zh-CN
+# 尤克里里 指板英雄 — Google Play — zh-CN
 
 Fiche **简体中文**, pour l’édition ukulélé. Code de langue dans l’application : `zh-CN` ; langue de la fiche Google Play : `zh-CN`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 22 / 30 caractères
+### Nom de l'application — 9 / 30 caractères
 
 ```text
-Ukulele Fretboard Hero
+尤克里里 指板英雄
 ```
 
 ### Brève description — 32 / 80 caractères
@@ -18,10 +18,10 @@ Ukulele Fretboard Hero
 通过每日练习、指板测验和调音器，学习尤克里里的音名、音阶与和弦。
 ```
 
-### Description complète — 756 / 4 000 caractères
+### Description complète — 743 / 4 000 caractères
 
 ```text
-在尤克里里指板上轻松找到音的位置。Ukulele Fretboard Hero 将引导练习、可视化学习工具、指板测验和调音器整合在一个应用中。
+在尤克里里指板上轻松找到音的位置。尤克里里 指板英雄 将引导练习、可视化学习工具、指板测验和调音器整合在一个应用中。
 
 养成每日练习的习惯
 在同一调性中完成五项练习：寻找根音、弹奏音阶、连接三和弦、练习节奏，以及探索五声音阶指型。清晰的四线谱、音名和音级标记，帮助你理解正在弹奏的内容。按自己的节奏完成步骤，并重复练习。

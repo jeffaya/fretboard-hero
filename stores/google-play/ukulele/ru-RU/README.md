@@ -1,4 +1,4 @@
-# Ukulele Fretboard Hero — Google Play — ru-RU
+# Укулеле Герой грифа — Google Play — ru-RU
 
 Fiche **Русский** pour l’édition ukulélé. Langue de l’application `ru` · fiche Google Play `ru-RU`.
 
@@ -6,10 +6,10 @@ Fiche **Русский** pour l’édition ukulélé. Langue de l’application 
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 22 / 30 caractères
+### Nom de l'application — 19 / 30 caractères
 
 ```text
-Ukulele Fretboard Hero
+Укулеле Герой грифа
 ```
 
 ### Brève description — 75 / 80 caractères
@@ -18,10 +18,10 @@ Ukulele Fretboard Hero
 Ноты, гаммы и аккорды на укулеле. Ежедневные упражнения, викторина и тюнер.
 ```
 
-### Description complète — 2351 / 4 000 caractères
+### Description complète — 2348 / 4 000 caractères
 
 ```text
-Возьмите знакомый аккорд на укулеле и найдите его в другой части грифа. Карта в Ukulele Fretboard Hero учитывает строй соль–до–ми–ля (G–C–E–A) с высокой струной соль. Сыграйте струны по очереди и послушайте, какая нота в аккорде звучит ниже остальных.
+Возьмите знакомый аккорд на укулеле и найдите его в другой части грифа. Карта в Укулеле Герой грифа учитывает строй соль–до–ми–ля (G–C–E–A) с высокой струной соль. Сыграйте струны по очереди и послушайте, какая нота в аккорде звучит ниже остальных.
 
 Пять упражнений на каждый день
 Выполните пять упражнений в одной тональности. Найдите основные тоны, сыграйте гамму, соедините трезвучия, смените несколько форм аккордов и разберите пентатонику. Табулатура показывает струну и лад, а подписи помогают связать каждую ноту со ступенью гаммы.

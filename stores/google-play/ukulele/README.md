@@ -44,7 +44,7 @@ Les dossiers reprennent les codes déjà utilisés par la [fiche guitare](../gui
 ## Copier les textes
 
 1. Ouvrir le README de la langue et copier les trois blocs dans les champs correspondants de Google Play Console.
-2. Conserver le nom **Ukulele Fretboard Hero** dans toutes les langues.
+2. Utiliser le nom indiqué dans la fiche de la langue choisie.
 3. Après préparation des images, vérifier les textes alternatifs face aux visuels avant de les renseigner si la console les demande.
 
 | Champ | Limite du dépôt |

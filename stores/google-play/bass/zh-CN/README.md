@@ -1,15 +1,15 @@
-# Bass Fretboard Hero — Google Play — zh-CN
+# 贝斯 指板英雄 — Google Play — zh-CN
 
 Fiche **简体中文**, pour l’édition basse. Code de langue dans l’application : `zh-CN` ; langue de la fiche Google Play : `zh-CN`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 7 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+贝斯 指板英雄
 ```
 
 ### Brève description — 32 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 通过每日练习、指板测验和调音器，学习四弦贝斯的音名、音阶与琶音。
 ```
 
-### Description complète — 715 / 4 000 caractères
+### Description complète — 703 / 4 000 caractères
 
 ```text
-熟悉你的四弦贝斯。Bass Fretboard Hero 将引导练习、可视化学习工具、指板测验和调音器整合在一个应用中。
+熟悉你的四弦贝斯。贝斯 指板英雄 将引导练习、可视化学习工具、指板测验和调音器整合在一个应用中。
 
 养成每日练习的习惯
 在同一调性中完成五项练习：寻找根音、弹奏音阶、连接三和弦、练习节奏，以及探索五声音阶指型。清晰的四线谱、音名和音级标记，帮助你理解正在弹奏的内容。按自己的节奏完成步骤，并重复练习。

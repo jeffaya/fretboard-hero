@@ -1,4 +1,4 @@
-# Bass Fretboard Hero — Google Play — ru-RU
+# Бас Герой грифа — Google Play — ru-RU
 
 Fiche **Русский** pour l’édition basse. Langue de l’application `ru` · fiche Google Play `ru-RU`.
 
@@ -6,10 +6,10 @@ Fiche **Русский** pour l’édition basse. Langue de l’application `ru`
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 15 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+Бас Герой грифа
 ```
 
 ### Brève description — 79 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 Ноты, гаммы и арпеджио на бас-гитаре. Ежедневные упражнения, викторина и тюнер.
 ```
 
-### Description complète — 2307 / 4 000 caractères
+### Description complète — 2303 / 4 000 caractères
 
 ```text
-Как выбрать ноту для басовой линии, когда меняется аккорд? Начните с основного тона, добавьте терцию и квинту. В Bass Fretboard Hero можно посмотреть, где каждая из этих нот находится на четырёх струнах бас-гитары.
+Как выбрать ноту для басовой линии, когда меняется аккорд? Начните с основного тона, добавьте терцию и квинту. В Бас Герой грифа можно посмотреть, где каждая из этих нот находится на четырёх струнах бас-гитары.
 
 Пять упражнений на каждый день
 Пять упражнений объединены одной тональностью. Найдите основные тоны, сыграйте гамму, соедините трезвучия, разберите арпеджио и пентатонику. Сверяйтесь с четырёхструнной табулатурой и подписями ступеней, чтобы понимать роль каждой ноты в басовой линии.

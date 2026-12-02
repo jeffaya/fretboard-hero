@@ -1,4 +1,4 @@
-# Bass Fretboard Hero — Google Play — bn-BD
+# বেস ফ্রেটবোর্ডের নায়ক — Google Play — bn-BD
 
 Fiche **বাংলা** pour l’édition basse. Langue de l’application `bn` · fiche Google Play `bn-BD`.
 
@@ -6,10 +6,10 @@ Fiche **বাংলা** pour l’édition basse. Langue de l’application `bn
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 22 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+বেস ফ্রেটবোর্ডের নায়ক
 ```
 
 ### Brève description — 70 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 বেসের নোট, স্কেল ও আর্পেজিও শিখুন। সঙ্গে দৈনিক অনুশীলন, কুইজ ও টিউনার।
 ```
 
-### Description complète — 1977 / 4 000 caractères
+### Description complète — 1980 / 4 000 caractères
 
 ```text
-কর্ড বদলালে বেসে কোন নোট ধরবেন? মূল স্বরের সঙ্গে তৃতীয় ও পঞ্চম স্বর জুড়ে একটি ছোট বেসলাইন বাজান। Bass Fretboard Hero-র মানচিত্রে চার তারের বেসে ওই নোটগুলোর অবস্থান দেখুন।
+কর্ড বদলালে বেসে কোন নোট ধরবেন? মূল স্বরের সঙ্গে তৃতীয় ও পঞ্চম স্বর জুড়ে একটি ছোট বেসলাইন বাজান। বেস ফ্রেটবোর্ডের নায়ক-র মানচিত্রে চার তারের বেসে ওই নোটগুলোর অবস্থান দেখুন।
 
 প্রতিদিনের পাঁচটি অনুশীলন
 একই স্কেলে পাঁচ ধাপে বাজান। মূল স্বর খুঁজুন, স্কেল বাজান, ত্রিস্বর কর্ড জুড়ে দিন, আর্পেজিও চর্চা করুন আর পেন্টাটোনিক প্যাটার্ন তুলুন। চার তারের ট্যাব আপনাকে আঙুল রাখার জায়গা দেখায়। পাশাপাশি নোটের নাম আর স্কেলের ধাপও দেখে নিন।

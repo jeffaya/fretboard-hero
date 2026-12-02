@@ -22,7 +22,7 @@
       icon512:`${iconBase}icon-512.png`,
       ...(product.assets||{})
     };
-    const name=branding.name||product.name||'Fretboard Hero';
+    const name=wordmarkName||branding.name||product.name||'Fretboard Hero';
     const url=seo.canonical||product.url||location.href;
     const ogImage=new URL(assets.ogImage||'assets/instruments/guitar/og.jpg?v=20261020.1','https://fretboard-hero.com/').href;
 
@@ -34,7 +34,7 @@
     setAttr('link[rel="canonical"]','href',url);
     setMeta('meta[property="og:title"]',seo.ogTitle||seo.title||name);
     setMeta('meta[property="og:description"]',seo.ogDescription||seo.description||'Interactive fretboard trainer.');
-    setMeta('meta[property="og:site_name"]',seo.siteName||name);
+    setMeta('meta[property="og:site_name"]',name);
     setMeta('meta[property="og:url"]',url);
     setMeta('meta[property="og:image"]',ogImage);
     setMeta('meta[property="og:image:type"]','image/jpeg');
@@ -60,9 +60,8 @@
     }
 
     setAttr('#home .hero-logo svg','viewBox',assets.heroLogoViewport);
-    const logoName=wordmarkName||name;
-    setText('#home .hero-name',logoName);
-    setAria('#home',`${logoName} ${window.FretboardI18n?.text('Home')||'home'}`);
+    setText('#home .hero-name',name);
+    setAria('#home',`${name} ${window.FretboardI18n?.text('Home')||'home'}`);
     setText('.tagline',`MASTER THE ${(branding.instrumentName||instrument?.label||'INSTRUMENT').toUpperCase()} NECK`);
 
     const instrumentLabel=(instrument?.label||branding.instrumentName||'instrument').toLowerCase();

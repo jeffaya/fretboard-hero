@@ -1,15 +1,15 @@
-# Guitar Fretboard Hero — Google Play — hi-IN
+# गिटार फ्रेटबोर्ड का नायक — Google Play — hi-IN
 
 Fiche **हिन्दी**, pour l'application guitare. Code de langue dans l'application : `hi` ; langue de la fiche Google Play : `hi-IN`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), avec les termes musicaux adaptés à la langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), avec les termes musicaux adaptés à la langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 21 / 30 caractères
+### Nom de l'application — 24 / 30 caractères
 
 ```text
-Guitar Fretboard Hero
+गिटार फ्रेटबोर्ड का नायक
 ```
 
 ### Brève description — 69 / 80 caractères
@@ -18,10 +18,10 @@ Guitar Fretboard Hero
 गिटार के नोट, स्केल और कॉर्ड सीखें: रोज़ाना अभ्यास, क्विज़ और ट्यूनर।
 ```
 
-### Description complète — 2027 / 4 000 caractères
+### Description complète — 2030 / 4 000 caractères
 
 ```text
-अपने गिटार के फ्रेटबोर्ड को बेहतर जानें। Guitar Fretboard Hero में निर्देशित अभ्यास, देखकर सीखने के साधन, फ्रेटबोर्ड क्विज़ और ट्यूनर एक ही जगह मिलते हैं।
+अपने गिटार के फ्रेटबोर्ड को बेहतर जानें। गिटार फ्रेटबोर्ड का नायक में निर्देशित अभ्यास, देखकर सीखने के साधन, फ्रेटबोर्ड क्विज़ और ट्यूनर एक ही जगह मिलते हैं।
 
 रोज़ अभ्यास की आदत बनाएँ
 एक ही की में पाँच अभ्यास करें: रूट नोट ढूँढें, स्केल बजाएँ, ट्रायड जोड़ें, लय का अभ्यास करें और पेंटाटोनिक पैटर्न सीखें। टैबलेचर, नोट के नाम और स्केल डिग्री आपको समझने में मदद करते हैं कि आप क्या बजा रहे हैं। अपनी गति से आगे बढ़ें और अभ्यास दोहराएँ।

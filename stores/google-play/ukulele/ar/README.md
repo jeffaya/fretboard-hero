@@ -1,4 +1,4 @@
-# Ukulele Fretboard Hero — Google Play — ar
+# يوكوليلي بطل لوحة الأصابع — Google Play — ar
 
 Fiche **العربية** pour l’édition ukulélé. Langue de l’application `ar` · fiche Google Play `ar`.
 
@@ -6,10 +6,10 @@ Fiche **العربية** pour l’édition ukulélé. Langue de l’application 
 
 Copier le contenu de chaque bloc dans le champ correspondant de la Play Console.
 
-### Nom de l'application — 22 / 30 caractères
+### Nom de l'application — 25 / 30 caractères
 
 ```text
-Ukulele Fretboard Hero
+يوكوليلي بطل لوحة الأصابع
 ```
 
 ### Brève description — 71 / 80 caractères
@@ -18,10 +18,10 @@ Ukulele Fretboard Hero
 تعلّم نغمات اليوكوليلي وسلالمه وتآلفاته مع تمارين يومية واختبار وموالف.
 ```
 
-### Description complète — 1741 / 4 000 caractères
+### Description complète — 1744 / 4 000 caractères
 
 ```text
-اعزف تآلفًا تعرفه على اليوكوليلي ثم ابحث عنه في موضع آخر. توضّح لك خريطة Ukulele Fretboard Hero العلاقة بين أشكال التآلفات على الأوتار الأربعة المضبوطة على صول، دو، مي، لا، مع وتر صول الحاد.
+اعزف تآلفًا تعرفه على اليوكوليلي ثم ابحث عنه في موضع آخر. توضّح لك خريطة يوكوليلي بطل لوحة الأصابع العلاقة بين أشكال التآلفات على الأوتار الأربعة المضبوطة على صول، دو، مي، لا، مع وتر صول الحاد.
 
 تمرّن كل يوم
 اتبع خمسة تمارين في مقام واحد. اعثر على نغمات الأساس، واعزف السلّم، وصِل بين التآلفات الثلاثية، وتمرّن على أشكال التآلفات ثم على السلّم الخماسي. يوضّح التاب الوتر والخانة بينما تساعدك أسماء النغمات ودرجاتها على فهم اللحن.

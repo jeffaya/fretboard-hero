@@ -1,15 +1,15 @@
-# Bass Fretboard Hero — Google Play — ko-KR
+# 베이스 지판의 영웅 — Google Play — ko-KR
 
 Fiche **한국어**, pour l’édition basse. Code de langue dans l’application : `ko` ; langue de la fiche Google Play : `ko-KR`.
 
-Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console. Le nom de marque reste identique dans toutes les langues.
+Traduction de la [fiche anglaise](../en-US/README.md), adaptée à l’instrument et aux termes musicaux de cette langue. Copier uniquement le contenu des trois blocs ci-dessous dans la console.
 
 ## Textes à copier-coller
 
-### Nom de l'application — 19 / 30 caractères
+### Nom de l'application — 10 / 30 caractères
 
 ```text
-Bass Fretboard Hero
+베이스 지판의 영웅
 ```
 
 ### Brève description — 49 / 80 caractères
@@ -18,10 +18,10 @@ Bass Fretboard Hero
 매일 연습, 지판 퀴즈, 튜너로 4현 베이스의 음 이름, 스케일, 아르페지오를 익히세요.
 ```
 
-### Description complète — 1146 / 4 000 caractères
+### Description complète — 1137 / 4 000 caractères
 
 ```text
-4현 베이스 지판을 더 친숙하게 익혀 보세요. Bass Fretboard Hero는 가이드 연습, 시각적 학습 도구, 지판 퀴즈, 튜너를 하나의 앱에 담았습니다.
+4현 베이스 지판을 더 친숙하게 익혀 보세요. 베이스 지판의 영웅는 가이드 연습, 시각적 학습 도구, 지판 퀴즈, 튜너를 하나의 앱에 담았습니다.
 
 매일 연습하는 습관 만들기
 하나의 조성에서 다섯 가지 연습을 진행하세요. 근음을 찾고, 스케일을 연주하고, 트라이어드를 연결하고, 리듬을 연습하고, 펜타토닉 패턴을 탐색할 수 있습니다. 타브 악보, 음 이름, 도수 표시가 연주 내용을 이해하도록 도와줍니다. 자신의 속도에 맞춰 진행하고 루틴을 반복해 보세요.
