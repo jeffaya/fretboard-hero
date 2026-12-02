@@ -133,7 +133,11 @@ test('Every modal has a reachable top-right close cross, including quiz results 
  await page.clock.pauseAt(new Date('2025-01-01T10:05:00Z'));
  await page.locator('#routineNext').click();await page.clock.runFor(400);
  await closeButton(page,'#routineTransition');await expect(page.locator('#routineTransition')).toBeHidden();await expect(page.locator('#routineNext')).toBeEnabled();
- const title=await page.locator('#routineTitle').textContent();await page.clock.fastForward(3000);await expect(page.locator('#routineTitle')).toHaveText(title);
+ // Closing the transition starts the return pass. The original timer must not advance it again.
+ await expect(page.locator('#routineRootReveal')).toHaveJSProperty('hidden',false);
+ await page.clock.fastForward(3000);
+ await expect(page.locator('#routineSteps [aria-current=step]')).toHaveAttribute('data-exercise','root');
+ await expect(page.locator('#routineRootReveal')).toHaveJSProperty('hidden',false);
 });
 
 test('Native in-app navigation keeps local asset URLs and the purchase close button restores focus',async({page})=>{
