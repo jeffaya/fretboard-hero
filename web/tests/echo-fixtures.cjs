@@ -4,7 +4,10 @@ function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
  class Context{
   constructor(){this.sampleRate=rate;this.state='running';this.destination={};this.outputLatency=outputLatency;this.baseLatency=baseLatency;if(!timestamps)this.getOutputTimestamp=undefined}
   get currentTime(){return now/1000}
-  getOutputTimestamp(){return {contextTime:now/1000-baseLatency-outputLatency,performanceTime:now}}
+  getOutputTimestamp(){
+    const performanceTime=timestamps==='future'?now+this.currentTime*1000:now;
+    return {contextTime:this.currentTime-baseLatency-outputLatency,performanceTime};
+  }
   resume(){return Promise.resolve()}close(){this.state='closed';return Promise.resolve()}
   createBuffer(_,length,rate){const data=new Float32Array(length);return {length,sampleRate:rate,getChannelData:()=>data}}
   createBufferSource(){const source={connect(){},disconnect(){},start(at){this.at=at},stop(){this.stopped=now}};sources.push(source);return source}

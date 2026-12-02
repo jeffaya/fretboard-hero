@@ -5,9 +5,13 @@
   function create(){
     let context=null,next=0;const sources=new Map(),buffers=new Map();let history=[];
     function outputTime(at){
-      const stamp=context.getOutputTimestamp?.();
-      if(stamp?.performanceTime>0)return stamp.performanceTime+(at-stamp.contextTime)*1000;
-      return performance.now()+(at-context.currentTime+(context.baseLatency||0)+(context.outputLatency||0))*1000;
+      const stamp=context.getOutputTimestamp?.(),now=performance.now();
+      // The timestamp describes an already rendered frame. Some WebKit audio
+      // backends report a performanceTime that moves ahead by the context uptime.
+      if(stamp?.performanceTime>0&&stamp.performanceTime<=now+10&&Number.isFinite(stamp.contextTime)){
+        return stamp.performanceTime+(at-stamp.contextTime)*1000;
+      }
+      return now+(at-context.currentTime+(context.baseLatency||0)+(context.outputLatency||0))*1000;
     }
     function stop(){
       const now=context?outputTime(context.currentTime):performance.now();

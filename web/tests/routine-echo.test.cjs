@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const echo=require('../core/routine-echo.js');
 const {runtime,capture}=require('./echo-fixtures.cjs');
-for(const timestamps of [true,false])test(`Audible strokes land on the visual beat across output latency and late frames (timestamps=${timestamps})`,async()=>{
+for(const timestamps of [true,false,'future'])test(`Audible strokes land on the visual beat across output latency and late frames (timestamps=${timestamps})`,async()=>{
  const outputLatency=.18,baseLatency=.02,latencyMs=200;
  const r=runtime(48000,{outputLatency,baseLatency,timestamps});
  await r.audio.open();

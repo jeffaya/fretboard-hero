@@ -10,19 +10,28 @@ const recordings=process.env.RHYTHM_QA_CHORD&&process.env.RHYTHM_QA_MUTED?{
 test('Speaker guide and delayed guitar reach the live microphone analyser and only played strokes earn rings',async({page})=>{
   await page.addInitScript(recordings=>{
     const Context=window.AudioContext||window.webkitAudioContext;
-    let input,stream,delay;
-    const clips={},state=window.rhythmInput={mode:'guide',emitted:0};
+    let speaker,stream,delay,awaitingGuide=false;
+    // The test speaker and guitar share an output sample clock. The app still
+    // captures their delayed mix through a separate native microphone context.
+    class DeviceContext extends Context{
+      constructor(...args){
+        if(awaitingGuide){awaitingGuide=false;return speaker}
+        super(...args);
+      }
+    }
+    if(window.AudioContext)window.AudioContext=DeviceContext;else window.webkitAudioContext=DeviceContext;
+    const clips={},state=window.rhythmInput={mode:'guide',scheduled:[]};
     async function microphone(){
       if(stream)return stream;
-      input=new Context();
-      const destination=input.createMediaStreamDestination();
-      delay=input.createDelay(1);delay.delayTime.value=.175;delay.connect(destination);
+      speaker=new Context();awaitingGuide=true;
+      const destination=speaker.createMediaStreamDestination();
+      delay=speaker.createDelay(1);delay.delayTime.value=.175;delay.connect(destination);
       for(const kind of ['chord','muted']){
         if(recordings){
           const bytes=Uint8Array.from(atob(recordings[kind]),c=>c.charCodeAt(0));
-          clips[kind]=await input.decodeAudioData(bytes.buffer);
+          clips[kind]=await speaker.decodeAudioData(bytes.buffer);
         }else{
-          const rate=input.sampleRate,buffer=input.createBuffer(1,Math.ceil(rate*.32),rate);
+          const rate=speaker.sampleRate,buffer=speaker.createBuffer(1,Math.ceil(rate*.32),rate);
           const data=buffer.getChannelData(0);let seed=123;
           for(let i=0;i<data.length;i++){
             const t=i/rate;seed=seed*16807%2147483647;
@@ -35,27 +44,22 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
       stream=destination.stream;
       const track=stream.getAudioTracks()[0],settings=track.getSettings.bind(track);
       track.getSettings=()=>{const result=settings();delete result.latency;return result};
-      input.resume().catch(()=>{});
+      speaker.resume().catch(()=>{});
       return stream;
     }
     Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:microphone}});
     const nativeStart=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(at=0,...rest){
       const result=nativeStart.call(this,at,...rest);
-      if(!input||this.context===input||!this.buffer||!stream)return result;
-      input.resume().catch(()=>{});
-      const stamp=this.context.getOutputTimestamp?.();
-      const until=stamp?.performanceTime>0?(stamp.performanceTime-performance.now())/1000+at-stamp.contextTime:
-        at-this.context.currentTime+(this.context.outputLatency||0)+(this.context.baseLatency||0);
-      const when=input.currentTime+Math.max(0,until),guide=input.createBufferSource();
-      guide.buffer=this.buffer;guide.connect(delay);nativeStart.call(guide,when);
+      if(this.context!==speaker||!this.buffer||!stream)return result;
+      this.connect(delay);
       if(state.mode!=='guide'){
-        const kind=state.mode==='late'?'chord':state.mode,player=input.createBufferSource();
+        const kind=state.mode==='late'?'chord':state.mode,player=speaker.createBufferSource();
         player.buffer=clips[kind];player.connect(delay);
         const offset=recordings?(kind==='chord'?.17:2.325):0;
-        nativeStart.call(player,when+(state.mode==='late'?.23:0),offset,.32);
+        nativeStart.call(player,at+(state.mode==='late'?.23:0),offset,.32);
       }
-      state.emitted++;
+      state.scheduled.push(at);
       return result;
     };
   },recordings);
@@ -64,7 +68,13 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.locator('#routineSteps button').last().click();
   await expect(page.locator('#routineMic')).toHaveAttribute('aria-busy','false');
   await expect(page.locator('#routineRhythmPreview')).toHaveAttribute('aria-pressed','true');
-  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.emitted)).toBeGreaterThanOrEqual(5);
+  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.scheduled.length)).toBeGreaterThanOrEqual(5);
+  const intervals=await page.evaluate(()=>{
+    const times=window.rhythmInput.scheduled;
+    return times.slice(1).map((at,i)=>at-times[i]).sort((a,b)=>a-b);
+  });
+  // Fresh sessions start on Pulse at 80 BPM, one audible attack every 750 ms.
+  expect(intervals[Math.floor(intervals.length/2)]).toBeCloseTo(.75,1);
   const hits=page.locator('#routineRhythmScore .is-accepted .rhythm-halo'),grade=page.locator('#routineRhythmFeedback');
   await expect(hits).toHaveCount(0);await expect(grade).toBeHidden();
   const bar=page.locator('.routine-repeat-heading'),baseline=(await bar.boundingBox()).y;
