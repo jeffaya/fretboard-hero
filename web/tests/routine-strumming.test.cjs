@@ -180,3 +180,13 @@ for(const reportedMs of [0,280])test(`Speaker leakage measures 175 ms of real ca
   else if(i>=2)assert.equal(r.nodes.get('#routineRhythmGrade').textContent,i===5?'Too late':'Excellent');
  }
 });
+
+test('A pending attack whose confirmation frame is silent leaves the verdict hidden',async()=>{
+  const {runtime:playbackRuntime}=require('./echo-fixtures.cjs');
+  const playback=playbackRuntime();playback.setTime(0);
+  const r=runtime(async()=>true,playback.audio);await settle();
+  playback.setTime(640);r.frame(640);playback.setTime(750);r.frame(750);
+  r.controller.captureAttack(920,940);
+  r.controller.processInput({samples:new Float32Array(16384),sampleRate:48000,now:972});
+  assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,true);
+});

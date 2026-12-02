@@ -53,11 +53,12 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
       const result=nativeStart.call(this,at,...rest);
       if(this.context!==speaker||!this.buffer||!stream)return result;
       if(state.mode==='guide'&&state.scheduled.length===2){
-        // Reproduce a 10 ms gap between two captured packets of the same click.
-        for(const [offset,wait,duration] of [[0,0,.015],[.015,.025,this.buffer.duration-.015]]){
-          const packet=speaker.createBufferSource();packet.buffer=this.buffer;packet.connect(delay);
-          nativeStart.call(packet,at+wait,offset,duration);
-        }
+        // Insert exactly one lost packet without introducing a second source onset.
+        const pcm=this.buffer.getChannelData(0),rate=this.buffer.sampleRate;
+        const cut=Math.round(.015*rate),gap=Math.round(.010*rate);
+        const capture=speaker.createBuffer(1,pcm.length+gap,rate),out=capture.getChannelData(0);
+        out.set(pcm.subarray(0,cut));out.set(pcm.subarray(cut),cut+gap);
+        const echo=speaker.createBufferSource();echo.buffer=capture;echo.connect(delay);nativeStart.call(echo,at);
       }else this.connect(delay);
       if(state.mode!=='guide'){
         const kind=state.mode==='late'?'chord':state.mode,player=speaker.createBufferSource();
