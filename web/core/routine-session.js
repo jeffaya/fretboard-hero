@@ -16,7 +16,7 @@
     const micPreference=FretboardMicrophone.preference('routine');
     const microphone=FretboardMicrophone.create({fftSize:16384,interval:80,onFrame:listen,onState:audioState});
     const strumming=RoutineStrumming.create({root,
-      onProgress(index,progress){if(current()){current().index=index;current().rhythm=progress;renderNext()}},onComplete:advance,onRepeat:(id,success)=>rhythmPractice.record(id,success),onAudioReset:()=>{strumGate.reset();settleUntil=performance.now()+120}
+      onProgress(index,progress){if(current()){current().index=index;current().rhythm=progress}},onComplete:advance,onRepeat:(id,success)=>rhythmPractice.record(id,success),onAudioReset:()=>{strumGate.reset();settleUntil=performance.now()+120}
     });
     function resetGates(repeat=false){
       gate.reset(repeat);strumGate.reset();
@@ -159,18 +159,6 @@
       $('#routineTransition').hidden=true;$('#routineNext').disabled=false;
       $('#routineExercise').classList.toggle('is-transitioning',false);
     }
-    function renderNext(){
-      const exercise=exercises[state.index];
-      if(!exercise)return;
-      const nextSection=exercise.sections?.[current().section+1];
-      let label='Next →';
-      if(nextSection?.label==='Returning')label='Return →';
-      else if(nextSection?.diagonal)label=`${t(`Diagonal ${nextSection.diagonal}`)} →`;
-      else if(nextSection)label=exercise.rootJourney?'Return →':'Next strings →';
-      else if((!exercise.strumming||current().index===exercise.patterns.length-1)&&
-        exercises.every((_,i)=>i===state.index||completed.has(i)))label='Done';
-      $('#routineNext').textContent=t(label);
-    }
     function render(){
       const done=state.index===5;
       const exercise=exercises[state.index];
@@ -214,7 +202,6 @@
       }
       $('#routineCelebration').hidden=!done;$('#routineExercise').classList.toggle('is-complete',done);
       $('#routineNext').hidden=done;$('#routineFinish').hidden=!done;
-      renderNext();
       $('#routineMic').disabled=done;
       $('#routineListening').hidden=!active||done;
       draw();

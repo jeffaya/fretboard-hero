@@ -134,7 +134,6 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
   assert.equal(r.nodes.get('#routineHeadingTitle').textContent,'A minor');
   assert.ok(r.nodes.get('#routineHint').textContent.endsWith(context.slice(10)+' · Frets '+(i<2?'0–12':'6–17')));
   assert.equal(r.c.lastExercise.columns.length,i%2?14:15);
-  assert.equal(r.nodes.get('#routineNext').textContent,['Return →','Diagonal 2 →','Return →','Next →'][i]);
   assert.equal(r.stage('penta').classes.has('is-complete'),false);
   r.nextGroup();
  }
@@ -146,19 +145,16 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
 test('Scale sections keep progress when storage is blocked',()=>{
  const r=sessionRuntime(true,false,{storage:{get(){throw Error('Storage blocked')},set(){throw Error('Storage blocked')}}});
  r.session.enter();r.stage('scale').children[0].click();assert.equal(r.nodes.get('#routineDescription').hidden,false);assert.equal(r.c.lastExercise.columns.length,8);
- assert.equal(r.nodes.get('#routineNext').textContent,'Return →');r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineHint').textContent.includes('Returning'));
+ r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineHint').textContent.includes('Returning'));
  assert.equal(r.stage('scale').classes.has('is-complete'),false);r.nextGroup();assert.equal(r.c.lastExercise.id,'penta');assert.equal(r.stage('scale').classes.has('is-complete'),true);
 });
-test('Demo permits all five stages and Done, but blocks other roots and major without resetting progress',()=>{
+test('Demo permits all five stages and completion, but blocks other roots and major without resetting progress',()=>{
  const r=sessionRuntime(true);r.session.enter();
  r.next();assert.equal(r.c.lastExercise.id,'scale');
  r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='C').click();r.nodes.get('#routineQualityControls').children[0].click();
  assert.equal(r.c.opens,2);assert.equal(r.c.lastExercise.id,'scale');assert.equal(r.c.lastExercise.root,'A');assert.equal(r.c.lastExercise.quality,'minor');
- for(const label of ['Return →','Return →','Next strings →']){
-  assert.equal(r.nodes.get('#routineNext').textContent,label);r.next();
- }
- for(const label of ['Next →','Next →','Done']){
-  assert.equal(r.nodes.get('#routineNext').textContent,label);r.nextGroup();
+ for(const stage of ['scale','penta','triads','chords']){
+  assert.equal(r.c.lastExercise.id,stage);r.next();
  }
  assert.equal(r.nodes.get('#routineTitle').textContent,'Routine complete!');assert.equal(r.nodes.get('#routineNext').hidden,true);assert.equal(r.nodes.get('#routineFinish').hidden,false);
  assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,5);assert.equal(r.nodes.get('#routineListening').hidden,true);
@@ -183,7 +179,7 @@ test('Progress navigation reuses exercises and marks the active step',()=>{
 
 test('Skipping ahead does not complete unplayed routine stages',()=>{
  const r=sessionRuntime();r.session.enter();r.stage('chords').children[0].click();
- assert.equal(r.nodes.get('#routineNext').textContent,'Next →');r.next();
+ r.next();
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.nodes.get('#routineFinish').hidden,true);
 });
 
@@ -646,9 +642,8 @@ test('Every root position through fret 12 is played in fret order for every inst
 
 test('Root memory stages support manual reveal and preserve it through resize, microphone and step changes',()=>{
  const r=sessionRuntime(true,false);r.session.enter();
- assert.equal(r.nodes.get('#routineNext').textContent,'Return →');assert.equal(r.nodes.get('#routineRootReveal').hidden,true);
+ assert.equal(r.nodes.get('#routineRootReveal').hidden,true);
  r.nextGroup();assert.equal(r.c.lastExercise.rootRecall,true);assert.equal(r.nodes.get('#routineRootReveal').hidden,false);
- assert.equal(r.nodes.get('#routineNext').textContent,'Next →');
  assert.equal(r.c.lastExercise.columns[0].notes[0].fret,12);
  r.session.resize();assert.equal(r.c.lastExercise.rootRecall,true);
  r.nodes.get('#routineMic').click();assert.equal(r.c.lastExercise.rootRecall,true);
