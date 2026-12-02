@@ -70,20 +70,30 @@ for(const rate of [44100,48000])for(const interrupted of [false,true])test(
   }
 );
 
-test('A truncated or superimposed pair of emitted clicks is recognized without suppressing a simultaneous guitar',()=>{
+test('A truncated guide packet must match an emitted stroke and leave simultaneous guitar eligible',()=>{
   const rate=44100,start=1000,now=1705,delay=665;
   const strokes=[0,2].map(variant=>{
     const data=echo.render({},rate,variant);return {start,end:start+data.length*1000/rate,rate,data};
   });
-  const sum=strokes[0].data.map((v,i)=>v+strokes[1].data[i]);
-  for(const pcm of [strokes[0].data,sum]){
-    for(const guitar of ['none','chord','muted']){
-      const samples=capture(pcm,rate,{now,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
-      samples.fill(0,samples.length-Math.round(rate*.014));
-      const result=echo.analyze(samples,rate,null,strokes);
-      assert.equal(result.guideOnly,guitar==='none',guitar);
-      assert.equal(result.delayMs,null);
-      if(pcm===sum&&guitar==='none')assert.equal(echo.analyze(samples,rate,null,strokes.slice(0,1)).guideOnly,false);
-    }
+  for(const guitar of ['none','chord','muted']){
+    const samples=capture(strokes[0].data,rate,{now,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+    samples.fill(0,samples.length-Math.round(rate*.014));
+    const result=echo.analyze(samples,rate,null,strokes);
+    assert.equal(result.guideOnly,guitar==='none',guitar);
+    assert.equal(result.delayMs,null);
+    assert.equal(echo.analyze(samples,rate,null,strokes.slice(1)).guideOnly,false);
   }
+});
+
+test('A stalled render clock cannot stack distinct beats at the same audio sample',async()=>{
+  const r=runtime();r.setRenderTime(1);await r.audio.open();
+  const pattern={division:2,slots:[{},null,{},null,{},null,{},null]};
+  for(let elapsed=0;elapsed<=3900;elapsed+=20){
+    r.setTime(1000+elapsed);r.setRenderTime(1+Math.max(0,elapsed-1200)/1000);
+    r.audio.schedule(pattern,{position:elapsed/750,beatMs:750},1000+elapsed);
+  }
+  const times=r.sources.map(source=>source.at);
+  assert.ok(times.length>=4,'playback resumes when the audio clock advances');
+  for(let i=1;i<times.length;i++)assert.ok(times[i]-times[i-1]>=.375,`bunched beats: ${times}`);
+  assert.ok(Math.abs(times.at(-1)-times.at(-2)-.75)<.001);
 });

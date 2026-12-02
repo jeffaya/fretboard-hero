@@ -3,7 +3,7 @@
   // The exact synthesized PCM is also the reference used to identify speaker
   // echo. Only our generated sound is retained; microphone audio is never saved.
   function create(){
-    let context=null,next=0;const sources=new Map(),buffers=new Map();let history=[];
+    let context=null,next=0,lastStroke=null;const sources=new Map(),buffers=new Map();let history=[];
     function outputTime(at){
       const stamp=context.getOutputTimestamp?.(),now=performance.now();
       // The timestamp describes an already rendered frame. Some WebKit audio
@@ -18,7 +18,7 @@
       for(const [node,event] of sources){
         event.end=Math.min(event.end,now);try{node.stop()}catch{}
       }
-      sources.clear();next=0;
+      sources.clear();next=0;lastStroke=null;
     }
     function close(){stop();const old=context;context=null;buffers.clear();if(old&&old.state!=='closed')old.close().catch(()=>{})}
     function overlaps(event,start,end){return event.end>start&&event.start<end&&event.end>event.start}
@@ -42,14 +42,19 @@
         while((next-p)*step<=150){
           const stroke=pattern.slots[next%pattern.slots.length];
           if(stroke&&next>=0){
+            const delay=Math.max(0,(next-p)*step),at=renderTime+delay/1000;
+            // On resume, the visual clock can advance before the audio device
+            // renders again. Drop an overdue beat instead of stacking sources.
+            const gap=lastStroke?Math.min(next-lastStroke.slot,pattern.division)*step:0;
+            if(lastStroke&&(at-lastStroke.at)*1000<gap/2){next++;continue}
+            lastStroke={slot:next,at};
             // Distinguish adjacent guide strokes when measuring the speaker-to-mic delay.
             const variant=next%4,key=`${stroke.mute}:${Boolean(stroke.accent)}:${variant}`;
             if(!buffers.has(key)){
               const pcm=RoutineEcho.render(stroke,context.sampleRate,variant),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
               buffer.getChannelData(0).set(pcm);buffers.set(key,{buffer,pcm});
             }
-            const delay=Math.max(0,(next-p)*step);
-            const at=renderTime+delay/1000,source=context.createBufferSource(),{buffer,pcm}=buffers.get(key),start=audibleTime+delay;
+            const source=context.createBufferSource(),{buffer,pcm}=buffers.get(key),start=audibleTime+delay;
             // AudioBufferSourceNode.start() may detach getChannelData() views.
             // Keep the synthesized PCM owned by the app for microphone comparison.
             const event={start,end:start+buffer.length/buffer.sampleRate*1000,rate:buffer.sampleRate,data:pcm};

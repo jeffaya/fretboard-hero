@@ -101,9 +101,10 @@
     const stride=Math.max(1,Math.floor(rate/RATE));
     let power=0;
     for(let i=0;i<input.length;i+=stride)power+=input[i]*input[i];
-    function similarity(data,sourceRate){
-      const ratio=sourceRate/rate,center=attackStart(data)-Math.round(onset*ratio);
-      const slack=Math.ceil(sourceRate*.002);let best=0;
+    for(const stroke of strokes){
+      const length=Math.min(stroke.data.length,Math.round((stroke.end-stroke.start)*stroke.rate/1000));
+      const data=stroke.data.subarray(0,length),ratio=stroke.rate/rate;
+      const center=attackStart(data)-Math.round(onset*ratio),slack=Math.ceil(stroke.rate*.002);
       // Compare gain-independent waveform shape across the entire attack.
       for(let offset=center-slack;offset<=center+slack;offset++){
         let dot=0,guidePower=0;
@@ -113,27 +114,7 @@
           const sample=data[offset+Math.round(i*ratio)];
           dot+=input[i]*sample;guidePower+=sample*sample;
         }
-        if(guidePower>1e-10)best=Math.max(best,dot*dot/(power*guidePower));
-        if(best>1-MAX_RESIDUAL_POWER)break;
-      }
-      return best;
-    }
-    const candidates=[];
-    for(const stroke of strokes){
-      const length=Math.min(stroke.data.length,Math.round((stroke.end-stroke.start)*stroke.rate/1000));
-      const data=stroke.data.subarray(0,length),score=similarity(data,stroke.rate);
-      if(score>1-MAX_RESIDUAL_POWER)return true;
-      if(score>.15)candidates.push({data,rate:stroke.rate,score});
-    }
-    // A resumed capture can deliver two buffered clicks superimposed. Both
-    // must resemble the input individually and their sum must explain it all.
-    if(candidates.length>=2){
-      candidates.sort((a,b)=>b.score-a.score);
-      const [a,b]=candidates;
-      if(a.rate===b.rate){
-        const mix=new Float32Array(Math.max(a.data.length,b.data.length));
-        mix.set(a.data);for(let i=0;i<b.data.length;i++)mix[i]+=b.data[i];
-        return similarity(mix,a.rate)>1-MAX_RESIDUAL_POWER;
+        if(guidePower>1e-10&&dot*dot>(1-MAX_RESIDUAL_POWER)*power*guidePower)return true;
       }
     }
     return false;

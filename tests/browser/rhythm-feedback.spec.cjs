@@ -80,6 +80,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     return times.slice(1).map((at,i)=>at-times[i]).sort((a,b)=>a-b);
   });
   // Fresh sessions start on Pulse at 80 BPM, one audible attack every 750 ms.
+  expect(intervals[0]).toBeGreaterThanOrEqual(.375);
   expect(intervals[Math.floor(intervals.length/2)]).toBeCloseTo(.75,1);
   const hits=page.locator('#routineRhythmScore .is-accepted .rhythm-halo'),grade=page.locator('#routineRhythmFeedback');
   await expect(hits).toHaveCount(0);await expect(grade).toBeHidden();

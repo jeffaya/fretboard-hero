@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),echo=require('../core/routine-echo.js');
 function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
- let now=1000;const sources=[];
+ let now=1000,renderTime=null;const sources=[];
  class Context{
   constructor(){this.sampleRate=rate;this.state='running';this.destination={};this.outputLatency=outputLatency;this.baseLatency=baseLatency;if(!timestamps)this.getOutputTimestamp=undefined}
-  get currentTime(){return now/1000}
+  get currentTime(){return renderTime??now/1000}
   getOutputTimestamp(){
     const performanceTime=timestamps==='future'?now+this.currentTime*1000:now;
     return {contextTime:this.currentTime-baseLatency-outputLatency,performanceTime};
@@ -14,7 +14,7 @@ function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
  }
  const c={window:{AudioContext:Context},performance:{now:()=>now},RoutineEcho:echo};
  vm.runInNewContext(fs.readFileSync(require.resolve('../core/routine-rhythm-audio.js'),'utf8'),c);
- return {audio:c.window.RoutineRhythmAudio.create(),sources,setTime:t=>now=t};
+ return {audio:c.window.RoutineRhythmAudio.create(),sources,setTime:t=>now=t,setRenderTime:t=>renderTime=t};
 }
 function capture(pcm,rate,{now=1120,start=1000,delay=60,gain=.6,guitar=0,noise=.00002,reflection=false,percussive=false}={}){
  let seed=303,filtered=0;const output=new Float32Array(16384),sampleAt=i=>i>=0&&i<pcm.length?pcm[i]:0;
