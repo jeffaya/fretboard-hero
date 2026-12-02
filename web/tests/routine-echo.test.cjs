@@ -49,3 +49,51 @@ test('Guide identification survives the playback device detaching the AudioBuffe
  const match=echo.analyze(samples,48000,r.audio.reference(now));
  assert.equal(match.guideOnly,true);assert.ok(Math.abs(match.delayMs-delay)<2);
 });
+
+for(const rate of [44100,48000])for(const interrupted of [false,true])test(
+  `Recognize the emitted guide with ${interrupted?'an inserted 10 ms packet of silence':'a delayed capture outside the calibration window'} at ${rate} Hz`,async()=>{
+    const r=runtime(rate);await r.audio.open();
+    r.audio.schedule({division:1,slots:[{}]},{beatMs:750,position:0});
+    const pcm=r.sources[0].buffer.getChannelData(0),start=1000,delay=interrupted?175:665;
+    const frameEnd=start+delay+40,reference=r.audio.reference(frameEnd);
+    const strokes=[{data:pcm,rate,start,end:start+pcm.length/rate*1000}];
+    for(const guitar of ['none','chord','muted']){
+      const samples=capture(pcm,rate,{now:frameEnd,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+      if(interrupted){
+        const gap=Math.round(rate*.010),from=samples.length-Math.round(rate*.025);
+        samples.copyWithin(from+gap,from);samples.fill(0,from,from+gap);
+      }
+      const result=echo.analyze(samples,rate,reference,strokes);
+      assert.equal(result.guideOnly,guitar==='none',guitar);
+      if(!interrupted)assert.equal(result.delayMs,null);
+    }
+  }
+);
+
+test('A truncated guide packet must match an emitted stroke and leave simultaneous guitar eligible',()=>{
+  const rate=44100,start=1000,now=1705,delay=665;
+  const strokes=[0,2].map(variant=>{
+    const data=echo.render({},rate,variant);return {start,end:start+data.length*1000/rate,rate,data};
+  });
+  for(const guitar of ['none','chord','muted']){
+    const samples=capture(strokes[0].data,rate,{now,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+    samples.fill(0,samples.length-Math.round(rate*.014));
+    const result=echo.analyze(samples,rate,null,strokes);
+    assert.equal(result.guideOnly,guitar==='none',guitar);
+    assert.equal(result.delayMs,null);
+    assert.equal(echo.analyze(samples,rate,null,strokes.slice(1)).guideOnly,false);
+  }
+});
+
+test('A stalled render clock cannot stack distinct beats at the same audio sample',async()=>{
+  const r=runtime();r.setRenderTime(1);await r.audio.open();
+  const pattern={division:2,slots:[{},null,{},null,{},null,{},null]};
+  for(let elapsed=0;elapsed<=3900;elapsed+=20){
+    r.setTime(1000+elapsed);r.setRenderTime(1+Math.max(0,elapsed-1200)/1000);
+    r.audio.schedule(pattern,{position:elapsed/750,beatMs:750},1000+elapsed);
+  }
+  const times=r.sources.map(source=>source.at);
+  assert.ok(times.length>=4,'playback resumes when the audio clock advances');
+  for(let i=1;i<times.length;i++)assert.ok(times[i]-times[i-1]>=.375,`bunched beats: ${times}`);
+  assert.ok(Math.abs(times.at(-1)-times.at(-2)-.75)<.001);
+});

@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   const RATE=4000,WINDOW_MS=90,DELAY_MS=450;
+  const MAX_RESIDUAL_POWER=.002;
   function render(stroke,rate,variant=0){
     const duration=stroke.mute==='percussive'?.035:stroke.mute==='palm'?.065:.13;
     const frequency=stroke.mute==='percussive'?1600:stroke.mute==='palm'?450:850;
@@ -75,7 +76,50 @@
     for(let i=n-1;i>=0;i--){coefficients[i]=matrix[i][n];for(let j=i+1;j<n;j++)coefficients[i]-=matrix[i][j]*coefficients[j]}
     return Float64Array.from(input,(value,k)=>value-columns.reduce((sum,column,i)=>sum+column[k]*coefficients[i],0));
   }
-  function analyze(samples,sampleRate,reference){
+  // Some capture devices insert whole packets of digital silence into a live
+  // attack. Remove only those gaps from the comparison copy, never from timing.
+  function joinPackets(samples,rate){
+    const window=samples.slice(-Math.ceil(rate*WINDOW_MS/1000)),minGap=Math.ceil(rate*.002);
+    let read=0,write=0;
+    while(read<window.length){
+      if(window[read]!==0){window[write++]=window[read++];continue}
+      const start=read;
+      while(read<window.length&&window[read]===0)read++;
+      if(read-start>=minGap)continue;
+      window.fill(0,write,write+read-start);write+=read-start;
+    }
+    return window.subarray(0,write);
+  }
+  function attackStart(samples){
+    let peak=0;for(const value of samples)peak=Math.max(peak,Math.abs(value));
+    return samples.findIndex(value=>Math.abs(value)>peak*.02);
+  }
+  function matchesRecentStroke(samples,rate,strokes){
+    if(!strokes.length)return false;
+    const input=joinPackets(samples,rate),onset=attackStart(input);
+    if(onset<0||input.length-onset<rate*.008)return false;
+    const stride=Math.max(1,Math.floor(rate/RATE));
+    let power=0;
+    for(let i=0;i<input.length;i+=stride)power+=input[i]*input[i];
+    for(const stroke of strokes){
+      const length=Math.min(stroke.data.length,Math.round((stroke.end-stroke.start)*stroke.rate/1000));
+      const data=stroke.data.subarray(0,length),ratio=stroke.rate/rate;
+      const center=attackStart(data)-Math.round(onset*ratio),slack=Math.ceil(stroke.rate*.002);
+      // Compare gain-independent waveform shape across the entire attack.
+      for(let offset=center-slack;offset<=center+slack;offset++){
+        let dot=0,guidePower=0;
+        const from=Math.max(0,Math.ceil((-offset-.5)/ratio/stride)*stride);
+        const end=Math.min(input.length,(data.length-offset-.5)/ratio);
+        for(let i=from;i<end;i+=stride){
+          const sample=data[offset+Math.round(i*ratio)];
+          dot+=input[i]*sample;guidePower+=sample*sample;
+        }
+        if(guidePower>1e-10&&dot*dot>(1-MAX_RESIDUAL_POWER)*power*guidePower)return true;
+      }
+    }
+    return false;
+  }
+  function analyzeReference(samples,sampleRate,reference){
     const result={guideOnly:false,delayMs:null};
     if(!reference)return result;
     const input=reduce(samples,sampleRate),power=energy(input),lead=reference.length-input.length;
@@ -89,7 +133,15 @@
       if(match.score<(path?.25:.12))break;
       for(let offset=-8;offset<=12;offset++){const lag=match.lag+offset;if(lag>=0&&lag<=lead&&!lags.includes(lag))lags.push(lag)}
       residual=project(input,reference,lead,lags);
-      if(energy(residual)/power<.002){result.guideOnly=true;break}
+      if(energy(residual)/power<MAX_RESIDUAL_POWER){result.guideOnly=true;break}
+    }
+    return result;
+  }
+  function analyze(samples,sampleRate,reference,strokes=[]){
+    const result=analyzeReference(samples,sampleRate,reference);
+    if(!result.guideOnly&&matchesRecentStroke(samples,sampleRate,strokes)){
+      // A waveform match without a reliable clock alignment cannot calibrate latency.
+      return {guideOnly:true,delayMs:null};
     }
     return result;
   }
