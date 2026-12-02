@@ -6,10 +6,11 @@
     let context=null,next=0;const sources=new Map(),buffers=new Map();let history=[];
     function outputTime(at){
       const stamp=context.getOutputTimestamp?.();
-      return stamp?.performanceTime>0?stamp.performanceTime+(at-stamp.contextTime)*1000:performance.now()+(at-context.currentTime+(context.outputLatency||0))*1000;
+      if(stamp?.performanceTime>0)return stamp.performanceTime+(at-stamp.contextTime)*1000;
+      return performance.now()+(at-context.currentTime+(context.baseLatency||0)+(context.outputLatency||0))*1000;
     }
     function stop(){
-      const now=performance.now();
+      const now=context?outputTime(context.currentTime):performance.now();
       for(const [node,event] of sources){
         event.end=Math.min(event.end,now);try{node.stop()}catch{}
       }
@@ -25,9 +26,13 @@
           pending=context;await pending.resume();return context===pending&&pending.state==='running';
         }catch{if(context===pending)close();return false}
       },
-      schedule(pattern,snapshot){
+      schedule(pattern,snapshot,snapshotTime=performance.now()){
         if(!context||context.state!=='running')return;
-        const step=snapshot.beatMs/pattern.division,p=snapshot.position*pattern.division;
+        const step=snapshot.beatMs/pattern.division,renderTime=context.currentTime;
+        // The next renderable sample reaches the speaker later than the frame.
+        // Schedule ahead from that audible position on the visual beat grid.
+        const audibleTime=outputTime(renderTime);
+        const p=snapshot.position*pattern.division+(audibleTime-snapshotTime)/step;
         next=Math.max(next,Math.ceil(p-1e-7));
         while((next-p)*step<=150){
           const stroke=pattern.slots[next%pattern.slots.length];
@@ -37,7 +42,8 @@
               const pcm=RoutineEcho.render(stroke,context.sampleRate),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
               buffer.getChannelData(0).set(pcm);buffers.set(key,buffer);
             }
-            const at=context.currentTime+Math.max(0,(next-p)*step/1000),source=context.createBufferSource(),buffer=buffers.get(key),start=outputTime(at);
+            const delay=Math.max(0,(next-p)*step);
+            const at=renderTime+delay/1000,source=context.createBufferSource(),buffer=buffers.get(key),start=audibleTime+delay;
             const event={start,end:start+buffer.length/buffer.sampleRate*1000,rate:buffer.sampleRate,data:buffer.getChannelData(0)};
             history.push(event);source.buffer=buffer;source.connect(context.destination);sources.set(source,event);
             source.onended=()=>{sources.delete(source);source.disconnect()};source.start(at);

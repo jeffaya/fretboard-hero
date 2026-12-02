@@ -1,10 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),echo=require('../core/routine-echo.js');
-function runtime(rate=48000){
+function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
  let now=1000;const sources=[];
  class Context{
-  constructor(){this.sampleRate=rate;this.state='running';this.destination={}}
+  constructor(){this.sampleRate=rate;this.state='running';this.destination={};this.outputLatency=outputLatency;this.baseLatency=baseLatency;if(!timestamps)this.getOutputTimestamp=undefined}
   get currentTime(){return now/1000}
-  getOutputTimestamp(){return {contextTime:now/1000,performanceTime:now}}
+  getOutputTimestamp(){return {contextTime:now/1000-baseLatency-outputLatency,performanceTime:now}}
   resume(){return Promise.resolve()}close(){this.state='closed';return Promise.resolve()}
   createBuffer(_,length,rate){const data=new Float32Array(length);return {length,sampleRate:rate,getChannelData:()=>data}}
   createBufferSource(){const source={connect(){},disconnect(){},start(at){this.at=at},stop(){this.stopped=now}};sources.push(source);return source}

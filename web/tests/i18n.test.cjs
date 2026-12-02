@@ -22,6 +22,16 @@ test('Microphone support diagnostics give translated recovery guidance in every 
   for(const key of keys){assert.ok(catalogs[locale][key]);assert.equal(i.text(key),catalogs[locale][key]);if(locale!=='en')assert.notEqual(i.text(key),key)}
  }
 });
+test('Every third rhythm has a localized title in the routine',async()=>{
+ const motifs=require('../core/routine-patterns.js').catalog.filter(p=>p.level===2);
+ for(const locale of locales){
+  const i18n=await create({languages:[locale]});
+  for(const {name} of motifs){
+   assert.equal(i18n.text(name),catalogs[locale][name]);
+   if(locale!=='en')assert.notEqual(i18n.text(name),name);
+  }
+ }
+});
 test('Billing error titles, guidance and support details are localized in every supported language',async()=>{
  const keys=['Error details','Could not complete the purchase','Purchases are unavailable','{store} is unavailable','Unable to connect to the payment service. Check your connection, then try again.','Lifetime access is unavailable','{store} could not load this purchase. Please try again later.','Could not restore your access','Could not verify your purchase','Could not open payment'];
  for(const locale of locales){const i=await create({languages:[locale]});for(const key of keys){const message=key.replace('{store}','Google Play');assert.equal(i.text(message),catalogs[locale][key].replace('{store}','Google Play'));if(locale!=='en')assert.notEqual(i.text(message),message)}}

@@ -155,7 +155,8 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   await expect(page.locator('#routineHint')).toHaveText('Main droite · Motif 2 / 3');
   expect(Math.abs((await page.locator('#routineNext').boundingBox()).y-footerTop)).toBeLessThan(2);
   await page.locator('#routineNext').click();
-  await expect(page.locator('#routineHeadingTitle')).toHaveText('Palm mute');
+  await expect(page.locator('#routineHeadingTitle')).toHaveText('Folk sur huit temps');
+  await expect(page.locator('#routineRhythmScore .rhythm-pick')).toHaveCount(11);
   const compact=await page.evaluate(()=>FretboardControls.compactLayout.matches);
   expect(await beatRows()).toEqual(compact?[[1,2,3,4],[5,6,7,8]]:[[1,2,3,4,5,6,7,8]]);
   await page.locator('#routineSteps button').first().click();

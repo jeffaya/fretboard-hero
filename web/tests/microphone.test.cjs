@@ -11,6 +11,7 @@ function environment(saved=new Map()){
   createMediaStreamSource(){return this.node()}
  }
  const c={localStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},window:{AudioContext:Context,addEventListener:(n,f)=>events[n]=f,Capacitor:{Plugins:{App:{addListener:(n,f)=>native[n]=f}}}},document:{hidden:false,addEventListener:(n,f)=>events[n]=f},navigator:{mediaDevices:{getUserMedia:constraints=>new Promise((resolve,reject)=>requests.push({resolve,reject,constraints}))}},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id),Float32Array};
+ c.performance={now:()=>1000};
  vm.runInNewContext(fs.readFileSync(require.resolve('../core/microphone.js'),'utf8'),c);
  function stream(){const track={readyState:'live',events:{},stop(){this.readyState='ended'},addEventListener(n,f){this.events[n]=f}};tracks.push(track);return {getTracks:()=>[track],getAudioTracks:()=>[track]}}
  return {c,api:c.window.FretboardMicrophone,events,native,contexts,tracks,requests,stream,frames};
@@ -18,6 +19,15 @@ function environment(saved=new Map()){
 test('Explicit start only; stopping releases tracks and closes the audio context',async()=>{
  const r=environment(),states=[],mic=r.api.create({onFrame(){},onState:s=>states.push(s)});assert.equal(r.requests.length,0);
  const started=mic.start();await new Promise(setImmediate);assert.equal(mic.state,'pending');r.requests[0].resolve(r.stream());await started;assert.equal(mic.state,'on');mic.stop();assert.equal(r.tracks[0].readyState,'ended');assert.equal(r.contexts[0].state,'closed');assert.deepEqual(states,['pending','on','off']);
+});
+for(const latency of [.105,undefined])test(`Microphone frames use the sample read time and reported input latency (${latency})`,async()=>{
+ const r=environment(),received=[],mic=r.api.create({onFrame:f=>received.push(f)});
+ const started=mic.start(),stream=r.stream();
+ if(latency!==undefined)stream.getAudioTracks()[0].getSettings=()=>({latency});
+ r.requests[0].resolve(stream);await started;
+ r.frames.values().next().value(970);
+ assert.equal(received[0].now,1000);assert.equal(received[0].capturedAt,latency===undefined?1000:895);
+ mic.stop();
 });
 test('Permission completing after stop is discarded without reviving capture',async()=>{
  const r=environment(),mic=r.api.create({onFrame(){}});const pending=mic.start();await new Promise(setImmediate);mic.stop();r.requests[0].resolve(r.stream());await pending;assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');assert.equal(r.contexts[0].state,'closed');
