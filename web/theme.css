@@ -23,6 +23,9 @@
   --ui-purple: #e927ff;
   --ui-orange: #ff9814;
   --ui-green: #00dca7;
+  --feedback-good: #70ffad;
+  --feedback-close: #ffd66b;
+  --feedback-miss: #ff739a;
   --ui-blue: #009fff;
   --ui-accent: var(--ui-purple);
   --ui-tint: #2b073e;
@@ -459,9 +462,9 @@ body #app .quiz-hud .hud-time.time-warning { background: linear-gradient(180deg,
 
 body #app .quiz-hud .hud-time.time-critical { background: linear-gradient(180deg,#ff3e6e33,#ff3e6e0a); }
 
-body #app .quiz-hud .hud-time.time-warning strong { color: #ffd66b; text-shadow: 0 0 12px #ff9814aa; }
+body #app .quiz-hud .hud-time.time-warning strong { color: var(--feedback-close); text-shadow: 0 0 12px #ff9814aa; }
 
-body #app .quiz-hud .hud-time.time-critical strong { color: #ff739a; text-shadow: 0 0 14px #ff3e6eaa; }
+body #app .quiz-hud .hud-time.time-critical strong { color: var(--feedback-miss); text-shadow: 0 0 14px #ff3e6eaa; }
 
 body #app .quiz-hud .hud-gain-pop { color: #9affca; text-shadow: 0 0 10px #5cffb2aa; }
 

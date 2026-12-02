@@ -33,6 +33,16 @@ test('A delayed analysis frame does not turn a held chord into a fresh attack',(
  const gate=createStrumGate(),samples=Float32Array.from({length:16384},(_,i)=>.02*Math.sin(2*Math.PI*110*i/48000));let count=0;
  for(const now of [80,160,240,320,400,800,880,960,1040,1120])gate.update({samples,sampleRate:48000,now,onAttack:()=>count++});assert.equal(count,0);
 });
+test('A 155 ms frame gap preserves a fresh strum still present in the analyser',()=>{
+ const rate=48000,pcm=signal(rate,[.248]),gate=createStrumGate(),hits=[];
+ for(const now of [60,90,120,150,180,335,368]){
+  const end=Math.round(now*rate/1000),samples=new Float32Array(16384);
+  const start=Math.max(0,end-samples.length);
+  samples.set(pcm.subarray(start,end),samples.length-(end-start));
+  gate.update({samples,sampleRate:rate,now,onAttack:at=>hits.push(at)});
+ }
+ assert.equal(hits.length,1);assert.ok(Math.abs(hits[0]-248)<=12);
+});
 test('A fresh attack reports the original onset after a short confirmation, without harmony analysis',()=>{
  const rate=48000,attacks=capture(signal(rate,[.5]),rate);
  assert.equal(attacks.length,1);assert.ok(Math.abs(attacks[0].at-500)<=10);

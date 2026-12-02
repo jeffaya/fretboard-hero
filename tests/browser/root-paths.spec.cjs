@@ -108,7 +108,8 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   const footerTop=(await page.locator('#routineNext').boundingBox()).y;
   await board(page).focus();await page.keyboard.press('Enter');
   await expect(board(page).locator('[data-state=played] text')).toHaveText(['La']);
-  await expect(page.locator('#routineNext')).toHaveText('Exercice suivant');
+  await expect(page.locator('#routineNext')).toHaveAccessibleName('Exercice suivant');
+  await expect(page.locator('#routineNext .back-icon[aria-hidden="true"]')).toHaveText('→');
   await next(page);
   await expect.poll(()=>positions(page)).toEqual(['12']);
   await expect(page.locator('#routineSummary')).toBeHidden();

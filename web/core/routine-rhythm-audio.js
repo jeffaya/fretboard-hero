@@ -17,6 +17,7 @@
       sources.clear();next=0;
     }
     function close(){stop();const old=context;context=null;buffers.clear();if(old&&old.state!=='closed')old.close().catch(()=>{})}
+    function overlaps(event,start,end){return event.end>start&&event.start<end&&event.end>event.start}
     return {
       async open(){
         const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return false;
@@ -37,14 +38,17 @@
         while((next-p)*step<=150){
           const stroke=pattern.slots[next%pattern.slots.length];
           if(stroke&&next>=0){
-            const key=`${stroke.mute}:${Boolean(stroke.accent)}`;
+            // Distinguish adjacent guide strokes when measuring the speaker-to-mic delay.
+            const variant=next%4,key=`${stroke.mute}:${Boolean(stroke.accent)}:${variant}`;
             if(!buffers.has(key)){
-              const pcm=RoutineEcho.render(stroke,context.sampleRate),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
-              buffer.getChannelData(0).set(pcm);buffers.set(key,buffer);
+              const pcm=RoutineEcho.render(stroke,context.sampleRate,variant),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
+              buffer.getChannelData(0).set(pcm);buffers.set(key,{buffer,pcm});
             }
             const delay=Math.max(0,(next-p)*step);
-            const at=renderTime+delay/1000,source=context.createBufferSource(),buffer=buffers.get(key),start=audibleTime+delay;
-            const event={start,end:start+buffer.length/buffer.sampleRate*1000,rate:buffer.sampleRate,data:buffer.getChannelData(0)};
+            const at=renderTime+delay/1000,source=context.createBufferSource(),{buffer,pcm}=buffers.get(key),start=audibleTime+delay;
+            // AudioBufferSourceNode.start() may detach getChannelData() views.
+            // Keep the synthesized PCM owned by the app for microphone comparison.
+            const event={start,end:start+buffer.length/buffer.sampleRate*1000,rate:buffer.sampleRate,data:pcm};
             history.push(event);source.buffer=buffer;source.connect(context.destination);sources.set(source,event);
             source.onended=()=>{sources.delete(source);source.disconnect()};source.start(at);
           }
@@ -52,9 +56,10 @@
         }
         history=history.filter(event=>event.end>performance.now()-2000);
       },
+      hasReference(now){return history.some(event=>overlaps(event,now-RoutineEcho.WINDOW_MS-RoutineEcho.DELAY_MS,now))},
       reference(now){
         const rate=RoutineEcho.RATE,length=Math.round((RoutineEcho.WINDOW_MS+RoutineEcho.DELAY_MS)*rate/1000),start=now-length/rate*1000;
-        const events=history.filter(event=>event.end>start&&event.start<now&&event.end>event.start);
+        const events=history.filter(event=>overlaps(event,start,now));
         if(!events.length)return null;
         const data=new Float64Array(length);
         for(const event of events){

@@ -785,7 +785,7 @@
 #quizFretboard .quiz-hit-zone.quiz-hit-correct,
 #quizFretboard .quiz-hit-zone.quiz-hit-correct:hover {
   fill: rgba(74,255,151,.38);
-  stroke: #70ffad;
+  stroke: var(--feedback-good);
   filter: url(#qglow);
   animation: quizCorrectZone .55s ease-out;
 }

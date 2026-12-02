@@ -123,7 +123,7 @@ for(const instrument of ['guide only','chord','muted strings'])test(`Grading aga
   }
   const capturedAt=now-inputLatencyMs,end=Math.max(0,Math.round(capturedAt*rate/1000));
   window.fill(0);const start=Math.max(0,end-window.length);window.set(track.subarray(start,end),Math.max(0,window.length-end));
-  gate.update({samples:window,sampleRate:rate,now:capturedAt,refractory:r.controller.refractory,onAttack:at=>{attacks++;r.controller.captureAttack(at,capturedAt)}});
+  gate.update({samples:window,sampleRate:rate,now,refractory:r.controller.refractory,onAttack:at=>{attacks++;r.controller.captureAttack(at,now)}});
   r.controller.processInput({samples:window,sampleRate:rate,now,capturedAt});
   if(!guitar){assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,true,`false grade at ${now}`);assert.equal(r.progress.clock.snapshot(now).successes,0)}
   else if(!r.nodes.get('#routineRhythmFeedback').hidden){
@@ -143,4 +143,40 @@ test('A delayed microphone callback grades the buffered attack at its original t
  r.controller.processInput({samples,sampleRate:48000,now});
  assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,false);
  assert.equal(r.nodes.get('#routineRhythmGrade').textContent,'Excellent');
+});
+
+test('Only accepted arrows get rings, through redraws, early downbeats and repeat boundaries',async()=>{
+ const r=runtime();await settle();
+ const ringSlots=()=>r.nodes.get('#routineRhythmScore').children.filter(n=>n.attrs.class==='rhythm-slot')
+  .flatMap((n,i)=>n.classes.has('is-accepted')?[i]:[]);
+ r.controller.attack(750,750);assert.deepEqual(ringSlots(),[2]);
+ const feedback=r.nodes.get('#routineRhythmFeedback');
+ assert.equal(feedback.attrs['data-rating'],'good');
+ r.controller.attack(1125,1125);assert.deepEqual(ringSlots(),[2]);assert.equal(feedback.attrs['data-rating'],'miss');
+ r.controller.attack(1600,1600);assert.deepEqual(ringSlots(),[2,4]);assert.equal(feedback.attrs['data-rating'],'close');
+ r.setTime(2000);r.controller.update(r.exercise,0,true,r.progress);assert.deepEqual(ringSlots(),[2,4]);
+ r.controller.attack(2980,2980);assert.deepEqual(ringSlots(),[0,2,4]);
+ r.frame(3010);assert.deepEqual(ringSlots(),[0]);
+ r.controller.update(r.exercise,0,false);assert.deepEqual(ringSlots(),[]);assert.ok(feedback.hidden);
+});
+
+for(const reportedMs of [0,280])test(`Speaker leakage measures 175 ms of real capture delay with ${reportedMs} ms reported`,async()=>{
+ const {runtime:playbackRuntime,capture}=require('./echo-fixtures.cjs');
+ const playback=playbackRuntime();playback.setTime(0);
+ const r=runtime(async()=>true,playback.audio);await settle();
+ const beat=750,delay=175,rate=48000;
+ for(let i=1;i<=5;i++){
+  const target=i*beat;
+  playback.setTime(target-100);r.setTime(target-100);
+  playback.audio.schedule(r.exercise.patterns[0],r.progress.clock.snapshot(target-100),target-100);
+  const source=playback.sources.at(-1),start=source.at*1000;
+  const offset=i===5?200:0,at=target+delay+offset,now=at+65;
+  const pcm=source.buffer.getChannelData(0);
+  const playing=i>=3||reportedMs===280;
+  const samples=capture(pcm,rate,{now,start,delay:delay+offset,gain:i===5?0:.6,guitar:playing?.025:0});
+  r.setTime(at+20);r.controller.captureAttack(at,at+20);
+  r.setTime(now);r.controller.processInput({samples,sampleRate:rate,now,capturedAt:now-reportedMs});
+  if(!playing)assert.ok(r.nodes.get('#routineRhythmFeedback').hidden);
+  else if(i>=2)assert.equal(r.nodes.get('#routineRhythmGrade').textContent,i===5?'Too late':'Excellent');
+ }
 });
