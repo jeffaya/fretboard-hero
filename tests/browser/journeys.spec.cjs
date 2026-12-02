@@ -63,7 +63,7 @@ for(const [instrument,strings] of instruments){
       await steps.nth(i).click();
       const rhythm=await page.locator('#routineStrumming').isVisible();
       await visibleDrawing(page,rhythm?'#routineRhythmTab':'#routineBoard',{notes:false,minHeight:40});
-      await expect(page.locator('#routineNext')).toBeEnabled();
+      await expect(page.getByRole('button',{name:'Next exercise',exact:true})).toBeEnabled();
       if(!rhythm){
         await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
         await expect(page.locator('#routineSummary')).toBeHidden();

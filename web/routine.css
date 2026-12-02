@@ -14,12 +14,18 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 #routineListening:is(:hover,:focus-within) #routineMicStatus.is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
 .routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
-.routine-steps.ui-steps { flex:none; margin:9px 12px 0; }
+.routine-steps.ui-steps { flex:none; margin:9px var(--content-gutter-right) 0 var(--content-gutter-left); }
 #routineSummary { flex:none; padding:12px; text-align:center; }
 #routineContext { margin:0; color:white; font-size:clamp(22px,3vw,34px); line-height:1.2; }
 #routineContext:focus { outline:none; }
 #routineSummaryDetail { margin:3px 0 0; color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
 #routineProgress { white-space:nowrap; font-variant-numeric:tabular-nums; }
+#routine .fretboard-stage,
+#routineBoard { overflow:visible; }
+@media (orientation:landscape), (min-width:1200px) {
+  /* Leave room at the left edge of the screen for the open-string halo. */
+  #routine .fretboard-stage { padding-left:2vw; }
+}
 #routineBoard[role=button] { cursor:pointer; }
 @media (prefers-reduced-motion:no-preference) {
   #routineBoard [data-state=target] .neck-note-halo {
@@ -47,7 +53,7 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 .routine-actions { display:flex; justify-content:center; flex:none; padding:8px 12px max(10px,var(--sa-bottom)); }
 #routineRootReveal { min-height:44px; }
 @media (orientation:landscape) and (min-width:1001px) {
-  .routine-steps.ui-steps { margin:20px 0 12px; }
+  .routine-steps.ui-steps { margin-block:20px 12px; }
   .routine-actions { padding-bottom:max(20px,var(--sa-bottom)); }
 }
 /* Five exercise steps with current and completed states. */

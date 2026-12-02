@@ -1,6 +1,11 @@
 /* Shared navigation, adaptive toolbars, selects and compact drawers.
    Compact: width <= 767px, or landscape <= 1000px wide and <= 599px high. */
 
+.screen {
+  --content-gutter-left: max(10px,var(--sa-left));
+  --content-gutter-right: max(10px,var(--sa-right));
+}
+
 .topbar { justify-content: space-between; }
 
 .icon-btn {
@@ -1003,6 +1008,13 @@
   }
 }
 
+@media (min-width:768px) {
+  :where(.routine-screen)>.responsive-drawer {
+    padding-left: var(--content-gutter-left);
+    padding-right: var(--content-gutter-right);
+  }
+}
+
 @media (max-width:767px), (orientation:landscape) and (max-width:1000px) and (max-height:599px) {
   .topbar>.icon-btn[data-go="home"] { grid-column: 1; }
 
@@ -1115,7 +1127,7 @@
   width: 100%;
   min-height: var(--screen-nav-h);
   height: var(--screen-nav-h);
-  padding: max(6px,var(--sa-top)) max(10px,var(--sa-right)) 6px max(10px,var(--sa-left));
+  padding: max(6px,var(--sa-top)) var(--content-gutter-right) 6px var(--content-gutter-left);
   gap: 8px;
   box-sizing: border-box;
 }
