@@ -110,6 +110,7 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=fals
  c.micPreference={get enabled(){return enabled},setEnabled(value){enabled=value}};
  c.FretboardMicrophone={preference:()=>c.micPreference,create({onFrame,onState,fftSize,interval}){let state='off';c.fftSize=fftSize;c.interval=interval;c.audio={onFrame,clearAnalysisHistory(){},setInterval(value){c.interval=value},setFftSize(value){c.fftSize=value},setEchoCancellation(value){c.echoCancellation=value},start(){state='on';onState(state)},stop(){state='off';onState(state)},get state(){return state}};return c.audio}};
  c.window.matchMedia=()=>({matches:true});
+ c.window.FretboardControls={compactLayout:{matches:true}};
  const flush=()=>{for(const [id,f] of timers){timers.delete(id);f()}};
  vm.runInContext(fs.readFileSync(path.join(base,'core/access.js'),'utf8'),c);
  c.window.FRETBOARD_ACCESS=c.window.FretboardAccess.create(!demo);c.window.FRETBOARD_PREMIUM={mark(){},open(){c.opens++}};
@@ -440,16 +441,16 @@ test('Rhythm replaces only guitar chords and remains independent of key',()=>{
  }
 });
 function activePattern(r){
- return r.nodes.get('#routinePatternSteps').children.findIndex(step=>step.classes.has('is-current'));
+ return r.c.lastExercise.patterns.findIndex(p=>p.name===r.nodes.get('#routineHeadingTitle').textContent);
 }
 test('Next skips each pattern, microphone and navigation preserve the selected pattern',()=>{
  const r=sessionRuntime(true,false);r.session.enter();r.stage('chords').children[0].click();
- assert.equal(r.nodes.get('#routineStrumming').hidden,false);assert.equal(r.nodes.get('#routineProgress').hidden,true);
+ assert.equal(r.nodes.get('#routineRhythm').hidden,false);assert.equal(r.nodes.get('#routineProgress').hidden,true);
  assert.equal(activePattern(r),0);
  r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.equal(activePattern(r),1);
  r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.stage('root').children[0].click();r.stage('chords').children[0].click();
  assert.equal(activePattern(r),1);r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
- assert.equal(r.nodes.get('#routineStrumming').hidden,true);
+ assert.equal(r.nodes.get('#routineRhythm').hidden,true);
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{

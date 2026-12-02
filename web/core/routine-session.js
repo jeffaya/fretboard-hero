@@ -165,23 +165,22 @@
       const onBoard=Boolean(exercise&&!exercise.strumming);
       const keyName=FretboardI18n.keyName(state.root,state.quality);
       $('#routineHeadingTitle').textContent=onBoard?keyName:t('DAILY ROUTINE');
-      $('#routineDescription').hidden=!onBoard;
+      $('#routineDescription').hidden=done;
       $('#routineProgress').hidden=!onBoard||exercise.id==='root';
       if(onBoard){
         if(exercise.id==='root')$('#routineHint').textContent=t('Find the root note');
         $('#routineCountUnit').textContent=t(exercise.columns.some(col=>col.notes.length>1)?'Positions':'Notes');
       }
-      $('#routineSummary').hidden=onBoard;
-      if(!onBoard){
-        $('#routineTitle').textContent=t(done?'Routine complete!':'Right-hand warm-up');
-        $('#routineKey').hidden=!done;
-        $('#routineKey').textContent=done?keyName:'';
-        $('#routineSummaryDetail').textContent=t(done?'Five exercises completed':'Use any chord, or mute the strings.');
+      $('#routineSummary').hidden=!done;
+      if(done){
+        $('#routineTitle').textContent=t('Routine complete!');
+        $('#routineKey').textContent=keyName;
+        $('#routineSummaryDetail').textContent=t('Five exercises completed');
       }
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
-        button.type='button';button.className='ui-step';button.textContent=t(item.step);button.dataset.step=String(i+1);button.dataset.exercise=item.id;
+        button.type='button';button.textContent=t(item.step);button.dataset.step=String(i+1);button.dataset.exercise=item.id;
         button.addEventListener('click',()=>{
           strumming.stop();cancelTransition();state.index=i;
           if(completed.has(i)||(!exercises[state.index].strumming&&current().index===exercises[state.index].columns.length)){current().index=0;current().section=0;current().rhythm=null;current().rootRevealed=false}

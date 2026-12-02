@@ -2,14 +2,14 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const rhythm=require('../core/routine-rhythm.js'),{defaults}=require('../core/routine-patterns.js');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 class Node{
- constructor(){this.children=[];this.events={};this.attrs={};this.dataset={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.parentElement={clientWidth:900}}
- append(...children){this.children.push(...children)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}getAttribute(k){return this.attrs[k]}addEventListener(k,f){this.events[k]=f}querySelector(){return null}
+ constructor(){this.children=[];this.events={};this.attrs={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.parentElement={clientWidth:900}}
+ append(...children){this.children.push(...children)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}addEventListener(k,f){this.events[k]=f}scrollIntoView(){}
 }
 function runtime(open=async()=>true,playback=null){
  const nodes=new Map(),root={querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)}},events={},frames=new Map();let id=0,now=0,progress,completed=0,tuner=false;
  const scheduled=[],audio=playback||{open,close(){},stop(){},schedule(_,s){scheduled.push(s)}};
  const document={hidden:false,createElement:()=>new Node(),createElementNS:()=>new Node(),querySelector:()=>tuner,addEventListener:(name,f)=>events[name]=f};
- const c={window:{},document,RoutineRhythm:rhythm,RoutineEcho:require('../core/routine-echo.js'),RoutineRhythmAudio:{create:()=>audio},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id)};
+ const c={window:{FretboardControls:{compactLayout:{matches:false}}},document,RoutineRhythm:rhythm,RoutineEcho:require('../core/routine-echo.js'),RoutineRhythmAudio:{create:()=>audio},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++id,f);return id},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(c);vm.runInContext(fs.readFileSync(require.resolve('../core/routine-strumming.js'),'utf8'),c);
  const exercise={strumming:true,patterns:defaults()},controller=c.window.RoutineStrumming.create({root,onProgress:(index,p)=>progress={index,...p},onComplete:()=>completed++,onRepeat(){},onAudioReset(){}});
  controller.update(exercise,0,true);
