@@ -31,27 +31,41 @@ def lettering(text, font, locale, max_width, height):
 
 
 def tile(instrument, title, font, locale, brush):
-    top = lettering(instrument, font, locale, 690, 157)
-    bottom = lettering(title, font, locale, 765, 155)
+    middle, last = title
+    lines = (
+        lettering(instrument, font, locale, 690, 125),
+        lettering(middle, font, locale, 760, 129),
+        lettering(last, font, locale, 675, 141),
+    )
     ink = Image.new("L", SIZE)
-    y = (SIZE[1] - top.height - bottom.height - 65) // 2
-    ink.paste(top, ((SIZE[0] - top.width) // 2 + 9, y))
-    y += top.height + 21
-    ink.paste(bottom, ((SIZE[0] - bottom.width) // 2 - 5, y))
-    stroke = brush.resize((round(bottom.width * .88), 27), Image.Resampling.LANCZOS)
-    ink.paste(stroke, ((SIZE[0] - stroke.width) // 2 + 20, y + bottom.height + 12))
+    gap = 11
+    underline_height = 30
+    height = sum(line.height for line in lines) + 2 * gap + underline_height
+    y = (SIZE[1] - height) // 2
+    for line, offset in zip(lines, (4, -12, 6)):
+        ink.paste(line, ((SIZE[0] - line.width) // 2 + offset, y))
+        y += line.height + gap
+    stroke = brush.resize((round(lines[-1].width * 1.08), underline_height), Image.Resampling.LANCZOS)
+    ink.paste(stroke, ((SIZE[0] - stroke.width) // 2 + 19, y - 5))
 
-    # Lean and rotate the complete shaped lines together, including Arabic joining marks.
-    ink = ink.transform(SIZE, Image.Transform.AFFINE, (1, .10, -27.5, 0, 1, 0), Image.Resampling.BICUBIC)
-    ink = ink.rotate(4, Image.Resampling.BICUBIC)
+    # Tilt the entire lockup together so cursive joins, dots and vowel marks stay intact.
+    ink = ink.transform(SIZE, Image.Transform.AFFINE, (1, .26, -.26 * SIZE[1] / 2, 0, 1, 0), Image.Resampling.BICUBIC)
+    ink = ink.rotate(5, Image.Resampling.BICUBIC)
+    # Match the original ink height and leave clear space around the neon on every side.
+    lettering_block = ink.crop(ink.getbbox())
+    width = min(765, round(lettering_block.width * 1.10))
+    lettering_block = lettering_block.resize((width, 423), Image.Resampling.LANCZOS)
+    ink = Image.new("L", SIZE)
+    ink.paste(lettering_block, ((SIZE[0] - width) // 2, (SIZE[1] - lettering_block.height) // 2))
     gradient = Image.new("RGBA", (1, SIZE[1]))
     for row in range(SIZE[1]):
         t = row / (SIZE[1] - 1)
-        gradient.putpixel((0, row), (round(108 + 147*t), round(20 - 15*t), round(255 - 96*t), 255))
+        gradient.putpixel((0, row), (round(68 + 187*t), round(14 - 9*t), round(255 - 92*t), 255))
     neon = gradient.resize(SIZE)
     result = Image.new("RGBA", SIZE)
-    for radius, strength in [(14, 2.8), (6, 2.2), (2, 1.4)]:
-        halo = ink.filter(ImageFilter.GaussianBlur(radius)).point(lambda a: min(255, round(a * strength)))
+    outline = ink.filter(ImageFilter.MaxFilter(7))
+    for radius, strength in [(14, 3.2), (6, 2.6), (2, 1.6)]:
+        halo = outline.filter(ImageFilter.GaussianBlur(radius)).point(lambda a: min(255, round(a * strength)))
         layer = neon.copy()
         layer.putalpha(halo)
         result = Image.alpha_composite(result, layer)
