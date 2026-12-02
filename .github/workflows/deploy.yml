@@ -189,11 +189,33 @@ jobs:
           cache-dependency-path: tests/browser/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
-      - name: Start an audio output for Firefox Web Audio
-        if: matrix.engine == 'firefox'
+      - name: Prepare Web Audio output for ${{ matrix.project }}
+        shell: bash
         run: |
-          sudo apt-get install -y pulseaudio
-          pulseaudio --start --exit-idle-time=-1
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get install -y pulseaudio pulseaudio-utils
+              if ! pactl info >/dev/null 2>&1; then
+                pulseaudio --start --exit-idle-time=-1
+              fi
+              pactl load-module module-null-sink sink_name=browser_audio
+              pactl set-default-sink browser_audio
+              ;;
+            macOS)
+              sound=/System/Library/Sounds/Pop.aiff
+              if ! afplay "$sound"; then
+                # Some macOS VMs start without a default Core Audio output.
+                brew install switchaudio-osx
+                brew install --cask blackhole-2ch
+                for attempt in {1..10}; do
+                  if SwitchAudioSource -t output -s 'BlackHole 2ch'; then break; fi
+                  sleep 1
+                done
+                afplay "$sound"
+              fi
+              ;;
+            *) echo "Unsupported audio runner: $RUNNER_OS" >&2; exit 1 ;;
+          esac
       - run: npm test -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: always()
