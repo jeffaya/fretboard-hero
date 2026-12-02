@@ -180,7 +180,7 @@
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
-        button.type='button';button.className='ui-step';button.textContent=t(item.step);button.dataset.step=String(i+1);button.dataset.exercise=item.id;
+        button.type='button';button.textContent=t(item.step);button.dataset.step=String(i+1);button.dataset.exercise=item.id;
         button.addEventListener('click',()=>{
           strumming.stop();cancelTransition();state.index=i;
           if(completed.has(i)||(!exercises[state.index].strumming&&current().index===exercises[state.index].columns.length)){current().index=0;current().section=0;current().rhythm=null;current().rootRevealed=false}

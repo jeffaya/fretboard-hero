@@ -2,8 +2,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const rhythm=require('../core/routine-rhythm.js'),{defaults}=require('../core/routine-patterns.js');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 class Node{
- constructor(){this.children=[];this.events={};this.attrs={};this.dataset={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.parentElement={clientWidth:900}}
- append(...children){this.children.push(...children)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}getAttribute(k){return this.attrs[k]}addEventListener(k,f){this.events[k]=f}querySelector(){return null}
+ constructor(){this.children=[];this.events={};this.attrs={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.parentElement={clientWidth:900}}
+ append(...children){this.children.push(...children)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}addEventListener(k,f){this.events[k]=f}scrollIntoView(){}
 }
 function runtime(open=async()=>true,playback=null){
  const nodes=new Map(),root={querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)}},events={},frames=new Map();let id=0,now=0,progress,completed=0,tuner=false;

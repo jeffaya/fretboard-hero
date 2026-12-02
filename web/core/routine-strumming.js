@@ -26,7 +26,8 @@
       const topSpace=shortScreen?17:compact?29:40;
       const labelSpace=shortScreen?15:compact?23:33;
       const rowHeight=topSpace+radius*2+labelSpace+(shortScreen?20:26),rows=Math.ceil(p.beats/beatsPerRow);
-      svg.setAttribute('viewBox',`0 0 ${width} ${rows*rowHeight}`);
+      const height=rows*rowHeight;
+      svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
       svg.setAttribute('aria-label',t(p.name));
       score.replaceChildren();cells=[];
       for(let beat=0;beat<p.beats;beat++){
@@ -40,7 +41,7 @@
         if(p.division===4)score.append(el('line',{x1:first,x2:last,y1:beamY+8,y2:beamY+8,class:'rhythm-beam'}));
         for(let sub=0;sub<p.division;sub++){
           const slot=beat*p.division+sub,stroke=p.slots[slot],x=first+sub*spacing;
-          const group=el('g',{'data-slot':slot,class:'rhythm-slot'});
+          const group=el('g',{class:'rhythm-slot'});
           if(stroke){
             group.append(el('title',{},t(stroke.mute==='percussive'?'Muted hit':stroke.mute==='palm'?'Palm mute':stroke.direction==='up'?'Up':'Down')));
             group.append(el('circle',{cx:x,cy:y,r:radius+Math.min(radius*.17,8),class:'rhythm-halo'}));
@@ -55,7 +56,11 @@
           }
           const label=sub===0?String(beat+1):p.division===2?'&':['','e','&','a'][sub];
           group.append(el('text',{x,y:countY,class:sub===0?'rhythm-beat':'rhythm-subdivision'},label));
-          score.append(group);cells.push({group,x,row,feedbackY:y-radius-30});
+          score.append(group);
+          cells.push({group,row,
+            feedbackLeft:`${Math.max(15,Math.min(85,x/width*100))}%`,
+            feedbackTop:`${Math.max(0,(y-radius-30)/height*100)}%`
+          });
         }
       }
     }
@@ -73,7 +78,6 @@
       ].join('\n'));
       const dots=$('#routineRepeatDots');dots.replaceChildren();
       for(let i=0;i<RoutineRhythm.REQUIRED_REPEATS;i++)dots.append(document.createElement('span'));
-      $('#routineTempo').setAttribute('aria-label',t('Tempo'));
       paint(performance.now());
     }
     function paint(now){
@@ -85,16 +89,21 @@
       });
       const show=feedback&&now<feedback.until&&!s.paused;
       $('#routineRhythmFeedback').hidden=!show;
-      if(show){const cell=cells[feedback.slot];if(cell){const box=svg.viewBox?.baseVal,width=box?.width||Number(svg.getAttribute('viewBox').split(' ')[2]),height=box?.height||Number(svg.getAttribute('viewBox').split(' ')[3]);$('#routineRhythmFeedback').style.left=`${Math.max(15,Math.min(85,cell.x/width*100))}%`;$('#routineRhythmFeedback').style.top=`${Math.max(0,cell.feedbackY/height*100)}%`}}
-      const successes=clock.snapshot(now).successes;
-      text('#routineRepeatCount',`${successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
-      Array.from($('#routineRepeatDots').children).forEach((dot,i)=>dot.classList.toggle('is-complete',i<successes));
+      if(show){
+        const cell=cells[feedback.slot];
+        if(cell){
+          const style=$('#routineRhythmFeedback').style;
+          style.left=cell.feedbackLeft;style.top=cell.feedbackTop;
+        }
+      }
+      text('#routineRepeatCount',`${s.successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
+      Array.from($('#routineRepeatDots').children).forEach((dot,i)=>dot.classList.toggle('is-complete',i<s.successes));
       text('#routineRepeatStatus',t(!guided?'Turn on the mic to advance automatically.':playing?'Play along with the example. Headphones recommended.':''));
       $('#routineRepeatStatus').hidden=guided&&!playing;
       text('#routineRhythmPreview',t(playing?'Pause':'Listen'));$('#routineRhythmPreview').setAttribute('aria-pressed',String(playing));
       if(slot!==lastSlot&&slot>=0&&!s.paused){
         const cell=cells[slot],previous=cells[lastSlot];
-        if(cell&&cell.row!==previous?.row)svg.querySelector(`[data-slot="${slot}"]`)?.scrollIntoView({block:'nearest',behavior:'auto'});
+        if(cell&&cell.row!==previous?.row)cell.group.scrollIntoView({block:'nearest',behavior:'auto'});
       }
       lastSlot=slot;
     }
@@ -150,7 +159,6 @@
       stop(){if(clock){clock.pause(performance.now());save()}stopPlayback();cancel();clearFeedback();exercise=null;clock=null;cells=[];lastSlot=-1},
       update(nextExercise,nextIndex=0,listening=false,progress=null){
         const next=nextExercise?.strumming?nextExercise:null;
-        $('#routineStrumming').hidden=!next;
         if(!next){this.stop();return}
         let firstVisit=false;
         if(next!==exercise){

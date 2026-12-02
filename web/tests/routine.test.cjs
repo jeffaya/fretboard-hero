@@ -445,12 +445,12 @@ function activePattern(r){
 }
 test('Next skips each pattern, microphone and navigation preserve the selected pattern',()=>{
  const r=sessionRuntime(true,false);r.session.enter();r.stage('chords').children[0].click();
- assert.equal(r.nodes.get('#routineStrumming').hidden,false);assert.equal(r.nodes.get('#routineProgress').hidden,true);
+ assert.equal(r.nodes.get('#routineRhythm').hidden,false);assert.equal(r.nodes.get('#routineProgress').hidden,true);
  assert.equal(activePattern(r),0);
  r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.equal(activePattern(r),1);
  r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.stage('root').children[0].click();r.stage('chords').children[0].click();
  assert.equal(activePattern(r),1);r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
- assert.equal(r.nodes.get('#routineStrumming').hidden,true);
+ assert.equal(r.nodes.get('#routineRhythm').hidden,true);
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{

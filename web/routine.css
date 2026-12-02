@@ -14,7 +14,6 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 #routineListening:is(:hover,:focus-within) #routineMicStatus.is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
 .routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
-.routine-steps.ui-steps { flex:none; margin:9px var(--content-gutter-right) 0 var(--content-gutter-left); }
 #routineSummary { flex:none; padding:12px; text-align:center; }
 #routineContext { margin:0; color:white; font-size:clamp(22px,3vw,34px); line-height:1.2; }
 #routineContext:focus { outline:none; }
@@ -42,23 +41,24 @@ body #app #routineMic[aria-checked=true] { color:#70f7df; border-color:#4a8880; 
 .routine-path { fill:none; stroke:#79d4ba; stroke-width:3.3; opacity:.7; stroke-linejoin:round; stroke-linecap:round; }
 .routine-actions { display:flex; justify-content:center; flex:none; padding:8px 12px max(10px,var(--sa-bottom)); }
 #routineRootReveal { min-height:44px; }
-@media (orientation:landscape) and (min-width:1001px) {
-  .routine-steps.ui-steps { margin-block:20px 12px; }
-  .routine-actions { padding-bottom:max(20px,var(--sa-bottom)); }
-}
 /* Five exercise steps with current and completed states. */
-.ui-steps {
+.routine-steps {
+  flex:none;
   --step-accent: var(--ui-purple);
   --step-done: #70f7df;
   display: grid;
-  grid-template-columns: repeat(var(--step-count,5),minmax(0,1fr));
+  grid-template-columns: repeat(5,minmax(0,1fr));
   list-style: none;
   gap: 8px;
   padding: 0;
-  margin: 0;
+  margin:9px var(--content-gutter-right) 0 var(--content-gutter-left);
 }
-.ui-steps > li { min-width: 0; display: flex; }
-body #app .ui-steps .ui-step {
+@media (orientation:landscape) and (min-width:1001px) {
+  .routine-steps { margin-block:20px 12px; }
+  .routine-actions { padding-bottom:max(20px,var(--sa-bottom)); }
+}
+.routine-steps > li { min-width: 0; display: flex; }
+body #app .routine-steps button {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -76,7 +76,7 @@ body #app .ui-steps .ui-step {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
-.ui-steps .ui-step::before {
+.routine-steps button::before {
   content: attr(data-step);
   display: grid;
   place-items: center;
@@ -88,22 +88,21 @@ body #app .ui-steps .ui-step {
   color: #c6d3e6;
   font-size: 17px;
 }
-body #app .ui-steps button { cursor: pointer; }
-body #app .ui-steps button:hover { border-color: #70f7ff; color: #fff; }
-body #app .ui-steps button:focus-visible { outline: 2px solid #70f7ff; outline-offset: 3px; }
-body #app .ui-steps .is-complete .ui-step { color: var(--step-done); border-color: #70f7df55; }
-.ui-steps .is-complete .ui-step::before { content: '✓'; background: #00dca726; color: var(--step-done); }
-body #app .ui-steps .is-current .ui-step {
+body #app .routine-steps button:hover { border-color: #70f7ff; color: #fff; }
+body #app .routine-steps button:focus-visible { outline: 2px solid #70f7ff; outline-offset: 3px; }
+body #app .routine-steps .is-complete button { color: var(--step-done); border-color: #70f7df55; }
+.routine-steps .is-complete button::before { content: '✓'; background: #00dca726; color: var(--step-done); }
+body #app .routine-steps .is-current button {
   border-color: var(--step-accent);
   background: linear-gradient(135deg,#7b1e8755,#15182eef);
   box-shadow: inset 0 -3px var(--step-accent),0 0 16px #e927ff18;
   color: #fff;
 }
-.ui-steps .is-current .ui-step::before { background: var(--step-accent); color: #fff; }
+.routine-steps .is-current button::before { background: var(--step-accent); color: #fff; }
 @media (max-width:767px),(max-height:599px) {
   .routine-steps { gap:4px; }
-  body #app .routine-steps .ui-step { flex-direction:column; justify-content:center; text-align:center; min-height:44px; padding:2px; gap:2px; border-radius:7px; font-size:clamp(10px,3vw,12px); }
-  .routine-steps .ui-step::before { flex-basis:16px; width:18px; height:16px; font-size:12px; border-radius:4px; }
+  body #app .routine-steps button { flex-direction:column; justify-content:center; text-align:center; min-height:44px; padding:2px; gap:2px; border-radius:7px; font-size:clamp(10px,3vw,12px); }
+  .routine-steps button::before { flex-basis:16px; width:18px; height:16px; font-size:12px; border-radius:4px; }
 }
 #routine:has(#routineRhythm:not([hidden])) > #routineDrawer { display:none; }
 #routine:has(#routineRhythm:not([hidden])) #routineHeadingTitle { text-transform:uppercase; }
@@ -112,7 +111,6 @@ body #app .ui-steps .is-current .ui-step {
   margin:0 var(--content-gutter-right) 0 var(--content-gutter-left);
   padding-block:clamp(8px,2vh,18px) clamp(6px,2vh,18px);
 }
-#routineStrumming { flex:1; display:flex; flex-direction:column; }
 .routine-rhythm-tab { position:relative; flex:none; margin-block:auto; min-width:0; }
 #routineRhythmTab { display:block; width:100%; height:auto; text-anchor:middle; }
 .rhythm-track { stroke:#748bb345; }
@@ -169,17 +167,12 @@ body #app .routine-rhythm-controls button,.rhythm-tempo {
   #routineRhythm { padding-block:4px; }
   .routine-rhythm-controls { padding-bottom:2px; }
   .routine-repeat-progress { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 12px; }
-  .routine-repeat-progress p { margin:0; }
   .rhythm-beat { font-size:16px; }
   .rhythm-subdivision { font-size:12px; }
 }
 
 #routineRhythmPreview {
   --rhythm-playback-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 4 13 8-13 8z'/%3E%3C/svg%3E");
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   min-width: 96px;
 }
 #routineRhythmPreview::before {
