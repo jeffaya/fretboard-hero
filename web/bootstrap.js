@@ -36,9 +36,9 @@
       await Promise.all([...CORE,...MODES,entry.instrument,entry.product].map(src=>load(src)));
       const instrument=window.FRETBOARD_INSTRUMENTS?.[entry.instrumentKey],product=window.FRETBOARD_PRODUCTS?.[entry.productKey];
       if(!instrument)throw new Error(`Instrument profile did not register: ${entry.instrumentKey}`);if(!product)throw new Error(`Product profile did not register: ${entry.productKey}`);
-      window.FRETBOARD_ACTIVE_PRODUCT={...product,instrument:entry.instrumentKey};window.FRETBOARD_ACTIVE_INSTRUMENT=instrument;
-      document.documentElement.dataset.instrument=config.instrument;
       const wordmark=FretboardWordmarks.get(FretboardI18n.locale,product.branding.instrumentName);
+      window.FRETBOARD_ACTIVE_PRODUCT={...product,name:wordmark.name,instrument:entry.instrumentKey};window.FRETBOARD_ACTIVE_INSTRUMENT=instrument;
+      document.documentElement.dataset.instrument=config.instrument;
       const artworkReady=loadArtwork(wordmark.asset);
       window.ProductShell.apply(product,instrument,wordmark.name);
       await load('./core/navigation.js?v=10.58.1','module');

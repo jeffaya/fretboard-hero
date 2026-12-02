@@ -26,7 +26,8 @@ export default {
     const canonical = appCanonical(screen, instrumentId, language);
     const alternates = appAlternates(screen, instrumentId);
     const localized = language && language !== 'en' ? routeLocales[language] : null;
-    const {title, description} = appSummary(screen, instrumentId, instrument.name + ' Fretboard Hero', localized);
+    const brand = wordmarks.get(language, instrument.name).name;
+    const {title, description} = appSummary(screen, instrumentId, brand, localized);
     const image = `https://fretboard-hero.com/assets/instruments/${instrument.key}/og.jpg?v=20261020.1`;
     const imageAlt = localized ? title : `${instrument.name} Fretboard Hero neon concert artwork with a ${instrument.neck} neck, Tuner, Daily Routine with live mic feedback, Learn, Fretboard Map, Circle of Fifths and Quiz`;
     const attr = (name, value) => ({ element(el) { el.setAttribute(name, value); } });
@@ -41,6 +42,7 @@ export default {
           `<link rel="alternate" hreflang="${lang}" href="${href.replace(/&/g, '&amp;')}">`
         ).join(''), {html:true});
       } })
+      .on('meta[name="application-name"], meta[property="og:site_name"]', attr('content', brand))
       .on('title', { element(el) { el.setInnerContent(title); } })
       .on('link[rel="canonical"]', attr('href', canonical))
       .on('meta[property="og:url"]', attr('content', canonical))
@@ -52,11 +54,11 @@ export default {
       .on('meta[property="og:image:width"]', attr('content', '1024'))
       .on('meta[property="og:image:height"]', attr('content', '500'))
       .on('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', attr('content', imageAlt))
-      .on('#home .hero-name', { element(el) { el.setInnerContent(wordmarks.get(language,instrument.name).name); } })
+      .on('#home .hero-name', { element(el) { el.setInnerContent(brand); } })
       .on('#productStructuredData', { element(el) {
         el.setInnerContent(JSON.stringify({
           '@context':'https://schema.org', '@type':'WebApplication',
-          name:`${instrument.name} Fretboard Hero`, url:canonical, description,
+          name:brand, url:canonical, description,
           applicationCategory:'EducationalApplication', operatingSystem:'Web browser',
           isAccessibleForFree:true, inLanguage:language || 'en', image,
           author:{'@type':'Person',name:'Jean-François Seignemorte'},

@@ -42,28 +42,30 @@ function render(locale,instrument,topic,aboutPage){
  const description=isAbout?intro:`${name} (${tuning}) · ${summary}`;
  const pageLanguages=(isAbout?Object.keys(legacy):routes.languages).map(lang=>({locale:lang,label:copy[lang].label,href:isAbout?legacy[lang].about:routes.route(lang,instrument,topic)}));
  const product=products[family(instrument)],brand={...wordmarks.get(locale,product.branding.instrumentName),viewport:product.assets.heroLogoViewport};
+ const pageTitle=title+' | '+brand.name;
  const appURL=exercise(locale,instrument,topic),home={href:exercise(locale,instrument,'home'),label:text.ui.back};
  const image=origin+`/assets/instruments/${family(instrument)}/og.jpg`;
  const graph={'@context':'https://schema.org','@graph':[
   {'@type':isAbout?'AboutPage':topic==='home'?'WebPage':'LearningResource','@id':url+'#page',url,name:title,headline:heading,description,inLanguage:locale,dateModified:publicPagesModified,image,...(!isAbout&&topic!=='home'?{learningResourceType:'lesson'}:{}),isAccessibleForFree:true},
-  {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Fretboard Hero',item:origin+'/'},{'@type':'ListItem',position:2,name:isAbout?aboutPage.label:text.nav[0]+' · '+name,item:isAbout?url:origin+routes.route(locale,instrument)},...(!isAbout&&topic!=='home'?[{'@type':'ListItem',position:3,name:title,item:url}]:[])]}
+  {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:brand.name,item:origin+home.href},{'@type':'ListItem',position:2,name:isAbout?aboutPage.label:text.nav[0]+' · '+name,item:isAbout?url:origin+routes.route(locale,instrument)},...(!isAbout&&topic!=='home'?[{'@type':'ListItem',position:3,name:title,item:url}]:[])]}
  ]};
- const head=`<title>${escape(title)} | Fretboard Hero</title>
+ const head=`<title>${escape(pageTitle)}</title>
 <meta name="description" content="${escape(description)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="${url}">
 ${pageLanguages.map(lang=>`<link rel="alternate" hreflang="${lang.locale}" href="${origin+lang.href}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${origin+pageLanguages.find(l=>l.locale==='en').href}">
 <meta property="og:type" content="${topic==='home'?'website':'article'}">
-<meta property="og:site_name" content="${escape(product.branding.name)}">
-<meta property="og:title" content="${escape(title)}">
+<meta property="og:site_name" content="${escape(brand.name)}">
+<meta property="og:title" content="${escape(pageTitle)}">
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:locale" content="${ogLocales[locale]}">
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1024"><meta property="og:image:height" content="500">
-<meta property="og:image:alt" content="${escape(product.branding.name)}">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}">
+<meta property="og:image:alt" content="${escape(brand.name)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(pageTitle)}">
+<meta name="twitter:image:alt" content="${escape(brand.name)}">
 <meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${image}">
 <link rel="icon" href="/assets/instruments/${family(instrument)}/favicon.ico">
 <script type="application/ld+json">${json(graph)}</script>`;

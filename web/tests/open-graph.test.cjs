@@ -111,6 +111,11 @@ test('Every published interactive variant agrees with the sitemap before JavaScr
    assert.equal(attributes.get('html').lang,lang==='x-default'?'en':lang);
    assert.equal(attributes.get('html').dir,lang==='ar'?'rtl':'ltr');
    const data = JSON.parse(attributes.get('#productStructuredData').textContent);
+   const instrumentName = {guitar:'Guitar','bass-4':'Bass',ukulele:'Ukulele'}[instrument];
+   const brand = require('../core/product-wordmarks.js').get(lang, instrumentName).name;
+   assert.equal(data.name, brand);
+   assert.equal(attributes.get('meta[property="og:site_name"]').content, brand);
+   assert.ok(attributes.get('title').textContent.includes(brand));
    assert.equal(data.url, url);
    assert.equal(data.inLanguage, attributes.get('html').lang);
    assert.equal(data.description, attributes.get('meta[name="description"]').content);

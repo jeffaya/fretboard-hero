@@ -50,7 +50,7 @@ test('Every footer language navigates with the instrument and translated labels'
   assert.equal(s.logo.attrs.viewBox,s.product.assets.heroLogoViewport);
   const wordmark=require('../core/product-wordmarks.js').get(locale,s.product.branding.instrumentName);
   assert.equal(s.home[0].attrs['aria-label'],wordmark.name);assert.equal(s.image.attrs.href,'./'+wordmark.asset);
-  assert.ok(s.document.title.endsWith(s.product.branding.name));assert.equal(s.description.content,s.articles.find(a=>a.lang===locale).querySelector('.policy-intro').textContent);
+  assert.ok(s.document.title.endsWith(wordmark.name));assert.equal(s.description.content,s.articles.find(a=>a.lang===locale).querySelector('.policy-intro').textContent);
   assert.equal(s.home[0].href,'./?lang='+locale+'&instrument='+instrument);
   s.calls.navigate('hi');const target=new URL(s.location.href);assert.equal(target.searchParams.get('lang'),'hi');assert.equal(target.searchParams.get('instrument'),instrument);assert.equal(target.hash,'');
  }

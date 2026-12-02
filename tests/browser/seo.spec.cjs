@@ -118,6 +118,9 @@ test('Localized logo follows the selected instrument, guide and language picker'
  await expect(logo.locator('image')).toHaveAttribute('href','/assets/home/product-wordmarks-ja.webp');
  await page.locator('[data-home-instrument="bass-4"]').click();await ready(page);
  await expect(logo).toHaveAccessibleName('ベース 指板の英雄');
+ await expect(page).toHaveTitle(/ベース 指板の英雄/);
+ await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content','ベース 指板の英雄');
+ expect(JSON.parse(await page.locator('#productStructuredData').textContent()).name).toBe('ベース 指板の英雄');
  await expect(logo.locator('svg')).toHaveAttribute('viewBox','900 0 900 550');
  await page.locator('.guide-card').click();
  await expect(page.locator('.brand')).toHaveAccessibleName('ベース 指板の英雄');
