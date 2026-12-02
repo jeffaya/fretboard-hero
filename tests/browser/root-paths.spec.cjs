@@ -22,10 +22,22 @@ test('Routine uses the Map toolbar and full-width neck across desktop, tablet an
     const toggle=page.locator('#routineMenuBtn'),panel=page.locator('#routineDrawer'),mic=page.locator('#routineMic');
     await expect(toggle).toBeVisible({visible:compact});await expect(panel).toHaveAttribute('aria-hidden',String(compact));
     await expect(mic).toBeInViewport();
+    const headerEdges=await page.locator('#routine>.topbar').evaluate(el=>{
+      const {left,right}=el.getBoundingClientRect(),style=getComputedStyle(el);
+      return [left+parseFloat(style.paddingLeft),right-parseFloat(style.paddingRight)];
+    });
+    const steps=page.locator('#routineSteps');
+    for(const row of compact?[steps]:[steps,panel.locator('.control-panel')]){
+      const {x,width}=await row.boundingBox();
+      expect(x).toBeCloseTo(headerEdges[0],0);
+      expect(x+width).toBeCloseTo(headerEdges[1],0);
+    }
     if(compact)await toggle.click();
     await expect(panel).toHaveJSProperty('inert',false);await expect(page.locator('#routineTuner')).toBeInViewport();
     if(compact)await page.locator('#routineMenuClose').click();
     const neck=page.locator('#routineBoard');
+    await expect(neck).toHaveCSS('overflow','visible');
+    await expect(neck.locator('..')).toHaveCSS('overflow','visible');
     expect((await neck.locator('..').boundingBox()).width).toBeCloseTo(width,0);
     if(width>=1024&&width>height){
       const wood=await neck.locator('[data-neck-texture]').boundingBox();
