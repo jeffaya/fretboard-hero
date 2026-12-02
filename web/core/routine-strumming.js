@@ -187,7 +187,7 @@
           if(length<RoutineEcho.WINDOW_MS*sampleRate/1000)continue;
           const result=RoutineEcho.analyze(samples.subarray(0,length),sampleRate,audio.reference(end),strokes);
           observeSpeakerDelay(result.delayMs);
-          if(!result.guideOnly)this.attack(at-gradingDelay(),now);
+          if(!result.silent&&!result.guideOnly)this.attack(at-gradingDelay(),now);
         }
       },
       attack(at,now){

@@ -97,3 +97,18 @@ test('A stalled render clock cannot stack distinct beats at the same audio sampl
   for(let i=1;i<times.length;i++)assert.ok(times[i]-times[i-1]>=.375,`bunched beats: ${times}`);
   assert.ok(Math.abs(times.at(-1)-times.at(-2)-.75)<.001);
 });
+
+test('Mic packet resampling and a replayed render quantum do not create a guitar attack',()=>{
+  const rate=44100,data=echo.render({},rate,2),stroke={start:0,end:data.length/rate*1000,rate,data};
+  for(const guitar of ['none','chord','muted']){
+    const source=capture(data,rate,{now:1700,delay:660,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+    const frame=source.slice(-Math.ceil(rate*.09)),at=frame.length-1000,block=128;
+    const repeated=frame.slice();
+    repeated.copyWithin(at+block,at);
+    repeated.set(frame.subarray(at-block,at),at);
+    const resampled=repeated.map((v,i)=>.5*v+.5*(repeated[i-1]||0));
+    const result=echo.analyze(resampled,rate,null,[stroke]);
+    assert.equal(result.guideOnly,guitar==='none',guitar);
+    assert.equal(result.delayMs,null);
+  }
+});
