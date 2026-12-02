@@ -29,15 +29,16 @@
     for(let i=Math.max(0,Math.floor(a));i<Math.min(data.length,Math.ceil(b));i++)sum+=data[i]*(Math.min(b,i+1)-Math.max(a,i));
     return sum/Math.max(1e-9,b-a);
   }
-  function reduce(samples,rate){
-    const length=Math.round(WINDOW_MS*RATE/1000),out=new Float64Array(length),start=samples.length-WINDOW_MS*rate/1000;
+  function reduce(samples,rate,length=Math.round(WINDOW_MS*RATE/1000),start=samples.length-WINDOW_MS*rate/1000){
+    const out=new Float64Array(length);
     let mean=0;
     for(let i=0;i<length;i++){
       out[i]=average(samples,start+i*rate/RATE,start+(i+1)*rate/RATE);mean+=out[i];
     }
-    mean/=length;for(let i=0;i<length;i++)out[i]-=mean;return out;
+    mean/=length||1;for(let i=0;i<length;i++)out[i]-=mean;return out;
   }
   const energy=data=>data.reduce((sum,x)=>sum+x*x,0);
+  const difference=data=>data.map((value,i)=>i?value-data[i-1]:0);
   function strongest(input,reference,lead,checkDelay){
     let best={score:0,lag:0};const power=energy(input);
     if(power<1e-12)return best;
@@ -76,19 +77,44 @@
     for(let i=n-1;i>=0;i--){coefficients[i]=matrix[i][n];for(let j=i+1;j<n;j++)coefficients[i]-=matrix[i][j]*coefficients[j]}
     return Float64Array.from(input,(value,k)=>value-columns.reduce((sum,column,i)=>sum+column[k]*coefficients[i],0));
   }
-  // Some capture devices insert whole packets of digital silence into a live
-  // attack. Remove only those gaps from the comparison copy, never from timing.
-  function joinPackets(samples,rate){
-    const window=samples.slice(-Math.ceil(rate*WINDOW_MS/1000)),minGap=Math.ceil(rate*.002);
-    let read=0,write=0;
-    while(read<window.length){
-      if(window[read]!==0){window[write++]=window[read++];continue}
-      const start=read;
-      while(read<window.length&&window[read]===0)read++;
-      if(read-start>=minGap)continue;
-      window.fill(0,write,write+read-start);write+=read-start;
+  function dropRepeatedQuanta(packet){
+    // A stalled device can replay the last 128-sample Web Audio render block.
+    const quantum=128;
+    let copy=null,last=0,write=0,i=quantum;
+    while(i<packet.length){
+      if(packet[i]!==packet[i-quantum]){i++;continue}
+      const start=i;
+      while(i<packet.length&&packet[i]===packet[i-quantum])i++;
+      const run=i-start,whole=Math.round(run/quantum)*quantum;
+      // The window can end inside a duplicate. At an interior boundary a
+      // resampler can alter the few samples on either side of the block.
+      let count=whole;
+      if(i===packet.length&&run>=32)count=run;
+      else if(whole<quantum||Math.abs(whole-run)>8)continue;
+      if(!copy)copy=packet.slice();
+      const until=i-count;
+      copy.set(packet.subarray(last,until),write);write+=until-last;last=i;
     }
-    return window.subarray(0,write);
+    if(!copy)return packet;
+    copy.set(packet.subarray(last),write);
+    return copy.subarray(0,write+packet.length-last);
+  }
+  // Keep the non-silent packets in order. A device may pause the stream for
+  // a packet, then resume at the next sample of the same physical attack.
+  function capturePackets(samples,rate){
+    const window=samples.subarray(-Math.ceil(rate*WINDOW_MS/1000)),packets=[];
+    let start=0,i=0;
+    while(i<window.length){
+      if(window[i]!==0){i++;continue}
+      const gap=i;
+      while(i<window.length&&window[i]===0)i++;
+      if(i-gap>=Math.ceil(rate*.00025)){
+        if(gap>start)packets.push(window.subarray(start,gap));
+        start=i;
+      }
+    }
+    if(start<window.length)packets.push(window.subarray(start));
+    return packets.map(dropRepeatedQuanta);
   }
   function attackStart(samples){
     let peak=0;for(const value of samples)peak=Math.max(peak,Math.abs(value));
@@ -96,54 +122,72 @@
   }
   function matchesRecentStroke(samples,rate,strokes){
     if(!strokes.length)return false;
-    const input=joinPackets(samples,rate),onset=attackStart(input);
-    if(onset<0||input.length-onset<rate*.008)return false;
-    const stride=Math.max(1,Math.floor(rate/RATE));
-    let power=0;
-    for(let i=0;i<input.length;i+=stride)power+=input[i]*input[i];
+    const packets=capturePackets(samples,rate);
+    if(!packets.length)return false;
+    const pieces=packets.map(packet=>{
+      const size=Math.floor(packet.length*RATE/rate);
+      const input=reduce(packet,rate,size,0);
+      return {input,power:energy(input),samples:packet.length};
+    });
+    const totalPower=pieces.reduce((sum,piece)=>sum+piece.power,0);
+    // Short, isolated fragments cannot establish the identity of a click.
+    if(!pieces.some(p=>p.input.length>=RATE*.010&&p.power>totalPower*.1))return false;
     for(const stroke of strokes){
-      const length=Math.min(stroke.data.length,Math.round((stroke.end-stroke.start)*stroke.rate/1000));
-      const data=stroke.data.subarray(0,length),ratio=stroke.rate/rate;
-      const center=attackStart(data)-Math.round(onset*ratio),slack=Math.ceil(stroke.rate*.002);
-      // Compare gain-independent waveform shape across the entire attack.
-      for(let offset=center-slack;offset<=center+slack;offset++){
-        let dot=0,guidePower=0;
-        const from=Math.max(0,Math.ceil((-offset-.5)/ratio/stride)*stride);
-        const end=Math.min(input.length,(data.length-offset-.5)/ratio);
-        for(let i=from;i<end;i+=stride){
-          const sample=data[offset+Math.round(i*ratio)];
-          dot+=input[i]*sample;guidePower+=sample*sample;
-        }
-        if(guidePower>1e-10&&dot*dot>(1-MAX_RESIDUAL_POWER)*power*guidePower)return true;
+      const size=Math.min(stroke.data.length,Math.round((stroke.end-stroke.start)*stroke.rate/1000));
+      const data=stroke.data.subarray(0,size),ratio=stroke.rate/rate;
+      let position=attackStart(data)-attackStart(packets[0])*ratio;
+      let unexplained=0;
+      for(const piece of pieces){
+        if(piece.input.length>=4&&piece.power>1e-10){
+          // Reuse the room-echo fit with a narrow search around the observed
+          // onset. Each packet can have a different fractional sample delay.
+          const margin=32;
+          const ref=Float64Array.from({length:piece.input.length+2*margin},(_,i)=>
+            average(data,position+(i-margin)*stroke.rate/RATE,position+(i-margin+1)*stroke.rate/RATE));
+          unexplained+=analyzeReference(piece.input,piece.power,ref,true).residualPower;
+        }else unexplained+=piece.power;
+        if(unexplained>=totalPower*MAX_RESIDUAL_POWER)break;
+        position+=piece.samples*ratio;
       }
+      if(unexplained<totalPower*MAX_RESIDUAL_POWER)return true;
     }
     return false;
   }
-  function analyzeReference(samples,sampleRate,reference){
-    const result={guideOnly:false,delayMs:null};
+  function analyzeReference(input,power,reference,packet=false){
+    const result={guideOnly:false,delayMs:null,residualPower:power};
     if(!reference)return result;
-    const input=reduce(samples,sampleRate),power=energy(input),lead=reference.length-input.length;
-    if(power<1e-10||lead<0)return result;
+    const lead=reference.length-input.length;
+    if(lead<0)return result;
     let residual=input;const lags=[];
     // Fit the direct sound plus up to two distinct room reflections. A real
     // guitar is not correlated with the seeded guide noise, even on the beat.
     for(let path=0;path<3;path++){
-      const match=strongest(residual,reference,lead,path===0);
+      const match=strongest(residual,reference,lead,!packet&&path===0);
       if(path===0&&match.delayMs!==undefined)result.delayMs=match.delayMs;
       if(match.score<(path?.25:.12))break;
-      for(let offset=-8;offset<=12;offset++){const lag=match.lag+offset;if(lag>=0&&lag<=lead&&!lags.includes(lag))lags.push(lag)}
+      if(!packet&&path===0&&result.delayMs===null){
+        // A loud chord can mask the guide in the low frequencies. Verify the
+        // same lag independently using the higher frequencies of the click.
+        const click=strongest(difference(input),difference(reference),lead,true);
+        if(click.delayMs!==undefined&&Math.abs(click.lag-match.lag)<=RATE*.002)result.delayMs=click.delayMs;
+      }
+      const width=packet?Math.min(8,Math.floor(input.length/12)):8;
+      for(let offset=-width;offset<=width+(packet?0:4);offset++){const lag=match.lag+offset;if(lag>=0&&lag<=lead&&!lags.includes(lag))lags.push(lag)}
       residual=project(input,reference,lead,lags);
-      if(energy(residual)/power<MAX_RESIDUAL_POWER){result.guideOnly=true;break}
+      result.residualPower=energy(residual);
+      if(result.residualPower/power<MAX_RESIDUAL_POWER){result.guideOnly=true;break}
     }
     return result;
   }
   function analyze(samples,sampleRate,reference,strokes=[]){
-    const result=analyzeReference(samples,sampleRate,reference);
+    const input=reduce(samples,sampleRate),power=energy(input);
+    if(power<1e-10)return {silent:true,guideOnly:false,delayMs:null};
+    const result=analyzeReference(input,power,reference);
     if(!result.guideOnly&&matchesRecentStroke(samples,sampleRate,strokes)){
-      // A waveform match without a reliable clock alignment cannot calibrate latency.
-      return {guideOnly:true,delayMs:null};
+      // Preserve only a delay measured from the actual playback timestamps.
+      result.guideOnly=true;
     }
-    return result;
+    return {guideOnly:result.guideOnly,delayMs:result.delayMs};
   }
   const api={RATE,WINDOW_MS,DELAY_MS,render,average,analyze};
   if(typeof module==='object')module.exports=api;else root.RoutineEcho=Object.freeze(api);

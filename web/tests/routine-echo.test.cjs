@@ -97,3 +97,35 @@ test('A stalled render clock cannot stack distinct beats at the same audio sampl
   for(let i=1;i<times.length;i++)assert.ok(times[i]-times[i-1]>=.375,`bunched beats: ${times}`);
   assert.ok(Math.abs(times.at(-1)-times.at(-2)-.75)<.001);
 });
+
+test('Mic packet resampling and a replayed render quantum do not create a guitar attack',()=>{
+  const rate=44100,data=echo.render({},rate,2),stroke={start:0,end:data.length/rate*1000,rate,data};
+  for(const guitar of ['none','chord','muted']){
+    const source=capture(data,rate,{now:1700,delay:660,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+    const frame=source.slice(-Math.ceil(rate*.09)),at=frame.length-1000,block=128;
+    const repeated=frame.slice();
+    repeated.copyWithin(at+block,at);
+    repeated.set(frame.subarray(at-block,at),at);
+    const resampled=repeated.map((v,i)=>.5*v+.5*(repeated[i-1]||0));
+    const result=echo.analyze(resampled,rate,null,[stroke]);
+    assert.equal(result.guideOnly,guitar==='none',guitar);
+    assert.equal(result.delayMs,null);
+  }
+});
+
+test('Measure the speaker delay through a simultaneous loud chord without calibrating from guitar alone',async()=>{
+  const rate=48000,r=runtime(rate);await r.audio.open();
+  r.audio.schedule({division:1,slots:[{}]},{beatMs:750,position:0});
+  const pcm=r.sources[0].buffer.getChannelData(0),now=1225,delay=185,reference=r.audio.reference(now);
+  for(const gain of [0,.6]){
+    const samples=capture(pcm,rate,{now,delay,gain,guitar:0,noise:0});
+    for(let i=0;i<samples.length;i++){
+      const age=(now-1000-delay)/1000-(samples.length-i)/rate;
+      if(age>=0)samples[i]+=.04*(Math.sin(2*Math.PI*110*age)+Math.sin(2*Math.PI*164.81*age)+Math.sin(2*Math.PI*261.63*age))*Math.exp(-11*age);
+    }
+    const result=echo.analyze(samples,rate,reference);
+    assert.equal(result.guideOnly,false);
+    if(gain)assert.ok(result.delayMs!==null&&Math.abs(result.delayMs-delay)<2,`measured ${result.delayMs} ms`);
+    else assert.equal(result.delayMs,null);
+  }
+});
