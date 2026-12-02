@@ -6,7 +6,7 @@
   const setText=(sel,value)=>{const el=q(sel);if(el&&value!=null)el.textContent=String(value)};
   const setAria=(sel,value)=>setAttr(sel,'aria-label',value);
 
-  function apply(product,instrument){
+  function apply(product,instrument,wordmarkName){
     if(!product) throw new Error('ProductShell requires an active product');
     const branding=product.branding||{};
     const seo=product.seo||{};
@@ -60,8 +60,9 @@
     }
 
     setAttr('#home .hero-logo svg','viewBox',assets.heroLogoViewport);
-    setText('#home .hero-name',name);
-    setAria('#home',`${name} home`);
+    const logoName=wordmarkName||name;
+    setText('#home .hero-name',logoName);
+    setAria('#home',`${logoName} ${window.FretboardI18n?.text('Home')||'home'}`);
     setText('.tagline',`MASTER THE ${(branding.instrumentName||instrument?.label||'INSTRUMENT').toUpperCase()} NECK`);
 
     const instrumentLabel=(instrument?.label||branding.instrumentName||'instrument').toLowerCase();

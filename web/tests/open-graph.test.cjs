@@ -30,7 +30,7 @@ async function worker(source){
  const routes=await import('../core/routes.js');
  const seo=await import('../core/route-seo.js');
  const {routeLocales}=await import('../core/route-locales.js');
- const c=vm.createContext({URL,Request,...routes,...seo,routeLocales,HTMLRewriter:Rewriter});vm.runInContext(source,c);return c.worker;
+ const c=vm.createContext({URL,Request,...routes,...seo,routeLocales,wordmarks:require('../core/product-wordmarks.js'),HTMLRewriter:Rewriter});vm.runInContext(source,c);return c.worker;
 }
 for(const [format,newline] of [['LF','\n'],['CRLF','\r\n']])test(`Worker supplies instrument JPEG metadata before client JavaScript, including shared query URLs (${format})`,async()=>{
  const source=fs.readFileSync('worker.js','utf8').replace(/\r?\n/g,newline);

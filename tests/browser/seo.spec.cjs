@@ -110,6 +110,34 @@ test('Privacy and guides use the same responsive shell, logo and theme',async({p
  await expect(page.locator('#en-title')).toBeVisible();await expect(page.locator('article[lang]:visible')).toHaveCount(1);
 });
 
+test('Localized logo follows the selected instrument, guide and language picker',async({page})=>{
+ await page.goto('/?instrument=guitar&lang=ja');await ready(page);
+ const logo=page.locator('.hero-logo');
+ await expect(logo).toHaveAccessibleName('ギター 指板の英雄');
+ await expect(logo.locator('image')).toHaveAttribute('href','/assets/home/product-wordmarks-ja.webp');
+ await page.locator('[data-home-instrument="bass-4"]').click();await ready(page);
+ await expect(logo).toHaveAccessibleName('ベース 指板の英雄');
+ await expect(logo.locator('svg')).toHaveAttribute('viewBox','900 0 900 550');
+ await page.locator('.guide-card').click();
+ await expect(page.locator('.brand')).toHaveAccessibleName('ベース 指板の英雄');
+ await expect(page.locator('.brand image')).toHaveAttribute('href','/assets/home/product-wordmarks-ja.webp');
+ await page.locator('.language-trigger').click();
+ await page.getByRole('menuitemradio',{name:'Français',exact:true}).click();
+ await expect(page.locator('.brand')).toHaveAccessibleName('Bass Fretboard Hero');
+ await page.locator('.brand').click();await ready(page);
+ await expect(logo).toHaveAccessibleName('Bass Fretboard Hero');
+ await expect(logo.locator('image')).toHaveAttribute('href','/assets/home/product-wordmarks.webp');
+});
+
+test('Missing Arabic artwork shows the localized title and finishes startup',async({page})=>{
+ await page.route('**/product-wordmarks-ar.webp',route=>route.abort());
+ await page.goto('/?instrument=ukulele&lang=ar');await ready(page);
+ const fallback=page.locator('.hero-logo-fallback');
+ await expect(fallback).toBeVisible();
+ await expect(fallback).toHaveText('يوكوليلي بطل لوحة الأصابع');
+ await expect(page.locator('.hero-logo')).toHaveAccessibleName('يوكوليلي بطل لوحة الأصابع');
+});
+
 for(const [route,screen,mode] of [
  ['/fr/guitare/pentatonique/','learn','penta'],
  ['/en/guitar/triads/','learn','triad'],

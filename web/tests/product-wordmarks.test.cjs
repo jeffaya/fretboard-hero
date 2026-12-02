@@ -1,0 +1,31 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {get} = require('../core/product-wordmarks.js');
+const routes = require('../core/guide-routes.js');
+
+const titles = {
+  ar: 'بطل لوحة الأصابع', bn: 'ফ্রেটবোর্ডের নায়ক', 'zh-CN': '指板英雄', ko: '지판의 영웅',
+  hi: 'फ्रेटबोर्ड का नायक', ja: '指板の英雄', ru: 'Герой грифа'
+};
+
+test('Every language and instrument ships the correct wordmark in the static guide', () => {
+  for (const locale of routes.languages) {
+    const dictionary = require('../locales/' + locale + '.json');
+    for (const [index, instrument] of ['Guitar', 'Bass', 'Ukulele'].entries()) {
+      const expectedName = titles[locale] ? dictionary[instrument] + ' ' + titles[locale] : instrument + ' Fretboard Hero';
+      const wordmark = get(locale, instrument);
+      assert.equal(wordmark.name, expectedName);
+      assert.equal(wordmark.asset, 'assets/home/product-wordmarks' + (titles[locale] ? '-' + locale : '') + '.webp');
+      const sprite = fs.readFileSync('web/' + wordmark.asset);
+      assert.equal(sprite.toString('ascii', 8, 16), 'WEBPVP8X');
+      assert.equal(sprite.readUIntLE(24, 3) + 1, 2700);
+      assert.equal(sprite.readUIntLE(27, 3) + 1, 550);
+      const html = fs.readFileSync('web' + routes.route(locale, ['guitar','bass-4','ukulele'][index]) + 'index.html', 'utf8');
+      const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
+      assert.ok(header.includes('aria-label="' + expectedName + '"'));
+      assert.ok(header.includes('viewBox="' + index * 900 + ' 0 900 550"'));
+      assert.ok(header.includes('href="/' + wordmark.asset + '"'));
+    }
+  }
+});
