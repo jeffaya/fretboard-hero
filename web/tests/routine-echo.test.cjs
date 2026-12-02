@@ -49,3 +49,41 @@ test('Guide identification survives the playback device detaching the AudioBuffe
  const match=echo.analyze(samples,48000,r.audio.reference(now));
  assert.equal(match.guideOnly,true);assert.ok(Math.abs(match.delayMs-delay)<2);
 });
+
+for(const rate of [44100,48000])for(const interrupted of [false,true])test(
+  `Recognize the emitted guide with ${interrupted?'an inserted 10 ms packet of silence':'a delayed capture outside the calibration window'} at ${rate} Hz`,async()=>{
+    const r=runtime(rate);await r.audio.open();
+    r.audio.schedule({division:1,slots:[{}]},{beatMs:750,position:0});
+    const pcm=r.sources[0].buffer.getChannelData(0),start=1000,delay=interrupted?175:665;
+    const frameEnd=start+delay+40,reference=r.audio.reference(frameEnd);
+    const strokes=[{data:pcm,rate,start,end:start+pcm.length/rate*1000}];
+    for(const guitar of ['none','chord','muted']){
+      const samples=capture(pcm,rate,{now:frameEnd,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+      if(interrupted){
+        const gap=Math.round(rate*.010),from=samples.length-Math.round(rate*.025);
+        samples.copyWithin(from+gap,from);samples.fill(0,from,from+gap);
+      }
+      const result=echo.analyze(samples,rate,reference,strokes);
+      assert.equal(result.guideOnly,guitar==='none',guitar);
+      if(!interrupted)assert.equal(result.delayMs,null);
+    }
+  }
+);
+
+test('A truncated or superimposed pair of emitted clicks is recognized without suppressing a simultaneous guitar',()=>{
+  const rate=44100,start=1000,now=1705,delay=665;
+  const strokes=[0,2].map(variant=>{
+    const data=echo.render({},rate,variant);return {start,end:start+data.length*1000/rate,rate,data};
+  });
+  const sum=strokes[0].data.map((v,i)=>v+strokes[1].data[i]);
+  for(const pcm of [strokes[0].data,sum]){
+    for(const guitar of ['none','chord','muted']){
+      const samples=capture(pcm,rate,{now,delay,noise:0,guitar:guitar==='none'?0:.025,percussive:guitar==='muted'});
+      samples.fill(0,samples.length-Math.round(rate*.014));
+      const result=echo.analyze(samples,rate,null,strokes);
+      assert.equal(result.guideOnly,guitar==='none',guitar);
+      assert.equal(result.delayMs,null);
+      if(pcm===sum&&guitar==='none')assert.equal(echo.analyze(samples,rate,null,strokes.slice(0,1)).guideOnly,false);
+    }
+  }
+});

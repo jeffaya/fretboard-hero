@@ -52,7 +52,13 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     AudioBufferSourceNode.prototype.start=function(at=0,...rest){
       const result=nativeStart.call(this,at,...rest);
       if(this.context!==speaker||!this.buffer||!stream)return result;
-      this.connect(delay);
+      if(state.mode==='guide'&&state.scheduled.length===2){
+        // Reproduce a 10 ms gap between two captured packets of the same click.
+        for(const [offset,wait,duration] of [[0,0,.015],[.015,.025,this.buffer.duration-.015]]){
+          const packet=speaker.createBufferSource();packet.buffer=this.buffer;packet.connect(delay);
+          nativeStart.call(packet,at+wait,offset,duration);
+        }
+      }else this.connect(delay);
       if(state.mode!=='guide'){
         const kind=state.mode==='late'?'chord':state.mode,player=speaker.createBufferSource();
         player.buffer=clips[kind];player.connect(delay);

@@ -173,18 +173,19 @@
       },
       captureAttack(at,now){
         if(!clock||!guided||clock.snapshot(now).paused)return;
-        if(audio.hasReference?.(now))pendingAttacks.push(at);
+        const strokes=audio.recentStrokes?.(now);
+        if(strokes?.length)pendingAttacks.push({at,strokes});
         else this.attack(at-gradingDelay(),now);
       },
       processInput({samples,sampleRate,now,capturedAt=now}){
         inputLatencyMs=now-capturedAt;
         if(!clock||!guided||clock.snapshot(now).paused){pendingAttacks=[];return}
-        while(pendingAttacks.length&&now-pendingAttacks[0]>=ECHO_CONFIRM_MS){
-          const at=pendingAttacks.shift(),end=at+ECHO_CONFIRM_MS;
+        while(pendingAttacks.length&&now-pendingAttacks[0].at>=ECHO_CONFIRM_MS){
+          const {at,strokes}=pendingAttacks.shift(),end=at+ECHO_CONFIRM_MS;
           // Use the samples surrounding this attack even when a frame arrives late.
           const length=samples.length-Math.round((now-end)*sampleRate/1000);
           if(length<RoutineEcho.WINDOW_MS*sampleRate/1000)continue;
-          const result=RoutineEcho.analyze(samples.subarray(0,length),sampleRate,audio.reference(end));
+          const result=RoutineEcho.analyze(samples.subarray(0,length),sampleRate,audio.reference(end),strokes);
           observeSpeakerDelay(result.delayMs);
           if(!result.guideOnly)this.attack(at-gradingDelay(),now);
         }

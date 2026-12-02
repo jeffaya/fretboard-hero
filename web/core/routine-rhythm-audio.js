@@ -60,7 +60,17 @@
         }
         history=history.filter(event=>event.end>performance.now()-2000);
       },
-      hasReference(now){return history.some(event=>overlaps(event,now-RoutineEcho.WINDOW_MS-RoutineEcho.DELAY_MS,now))},
+      recentStrokes(now){
+        // Keep the emitted waveforms available across capture stalls. Multiple
+        // occurrences of one cached waveform need only the longest audible one.
+        const recent=new Map();
+        for(const event of history){
+          if(!overlaps(event,now-2000,now))continue;
+          const previous=recent.get(event.data);
+          if(!previous||event.end-event.start>previous.end-previous.start)recent.set(event.data,event);
+        }
+        return [...recent.values()];
+      },
       reference(now){
         const rate=RoutineEcho.RATE,length=Math.round((RoutineEcho.WINDOW_MS+RoutineEcho.DELAY_MS)*rate/1000),start=now-length/rate*1000;
         const events=history.filter(event=>overlaps(event,start,now));
