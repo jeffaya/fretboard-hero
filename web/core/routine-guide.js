@@ -44,7 +44,7 @@
       reset(){last=-Infinity;lastAttack=-Infinity;envelope=0;noise=0;pending=null;levels.length=0},
       update({samples,sampleRate,now,refractory=100,onAttack=()=>{}}){
         const gap=now-last,size=Math.max(1,Math.round(sampleRate*.01));
-        if(!Number.isFinite(gap)||gap>100){
+        if(!Number.isFinite(gap)||gap<0||gap>Math.min(350,samples.length*1000/sampleRate)){
           // Seed from the buffered audio without emitting retrospective hits.
           // This also absorbs ringing preview audio after a reset or stall.
           levels.length=0;envelope=0;pending=null;
@@ -54,7 +54,8 @@
           noise=Math.max(background(),levels.at(-1)||0);last=now;return;
         }
         const start=Math.max(0,samples.length-Math.round(sampleRate*gap/1000));
-        for(let i=start;i+size<=samples.length;i+=size){
+        let i=start;
+        for(;i+size<=samples.length;i+=size){
           const level=rms(samples,i,size),time=now-(samples.length-i)*1000/sampleRate;
           const threshold=Math.max(.0005,noise*3);
           if(pending){
@@ -73,7 +74,8 @@
           if(!pending&&time-lastAttack>800){const target=background();noise+=(target-noise)*(target>noise?.05:.1)}
           envelope=Math.max(level,envelope*Math.exp(-.01/.12));
         }
-        last=now;
+        // The tail shorter than 10 ms belongs to the next overlapping frame.
+        last=now-(samples.length-i)*1000/sampleRate;
       }
     };
   }

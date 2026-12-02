@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const RATE=4000,WINDOW_MS=90,DELAY_MS=450;
-  function render(stroke,rate){
+  function render(stroke,rate,variant=0){
     const duration=stroke.mute==='percussive'?.035:stroke.mute==='palm'?.065:.13;
     const frequency=stroke.mute==='percussive'?1600:stroke.mute==='palm'?450:850;
     const omega=2*Math.PI*frequency/rate,alpha=Math.sin(omega)/(2*.7),a0=1+alpha;
@@ -10,7 +10,7 @@
     const data=new Float32Array(Math.ceil(rate*(duration+.01))),volume=stroke.accent?.65:.4;
     // Band-limit the reference before speaker playback so downsampling does
     // not turn fractional device latency into an unrelated aliased waveform.
-    let power=0;let seed=17,x1=0,x2=0,y1=0,y2=0;const low=new Float64Array(4),cut=1-Math.exp(-2*Math.PI*900/rate);
+    let power=0;let seed=17+variant*997,x1=0,x2=0,y1=0,y2=0;const low=new Float64Array(4),cut=1-Math.exp(-2*Math.PI*900/rate);
     for(let i=0;i<data.length;i++){
       seed=seed*16807%2147483647;const x=seed/2147483647*2-1,t=i/rate;
       const y=b0*x+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;
@@ -37,15 +37,20 @@
     mean/=length;for(let i=0;i<length;i++)out[i]-=mean;return out;
   }
   const energy=data=>data.reduce((sum,x)=>sum+x*x,0);
-  function strongest(input,reference,lead){
+  function strongest(input,reference,lead,checkDelay){
     let best={score:0,lag:0};const power=energy(input);
     if(power<1e-12)return best;
+    const scores=checkDelay?new Float32Array(lead+1):null;
     for(let lag=0;lag<=lead;lag++){
       let dot=0,refPower=0,mean=0;
       for(let i=0;i<input.length;i++){const x=reference[lead+i-lag]||0;dot+=input[i]*x;refPower+=x*x;mean+=x}
       refPower-=mean*mean/input.length;const score=refPower>1e-10?dot*dot/(power*refPower):0;
+      if(scores)scores[lag]=score;
       if(score>best.score)best={score,lag};
     }
+    // Similar matches at another stroke make the acoustic delay ambiguous.
+    if(scores&&best.score>=.5&&!scores.some((score,lag)=>Math.abs(lag-best.lag)>RATE*.012&&score>=best.score*.9))
+      best.delayMs=best.lag*1000/RATE;
     return best;
   }
   function project(input,reference,lead,lags){
@@ -70,22 +75,24 @@
     for(let i=n-1;i>=0;i--){coefficients[i]=matrix[i][n];for(let j=i+1;j<n;j++)coefficients[i]-=matrix[i][j]*coefficients[j]}
     return Float64Array.from(input,(value,k)=>value-columns.reduce((sum,column,i)=>sum+column[k]*coefficients[i],0));
   }
-  function isGuideOnly(samples,sampleRate,reference){
-    if(!reference)return false;
+  function analyze(samples,sampleRate,reference){
+    const result={guideOnly:false,delayMs:null};
+    if(!reference)return result;
     const input=reduce(samples,sampleRate),power=energy(input),lead=reference.length-input.length;
-    if(power<1e-10||lead<0)return false;
+    if(power<1e-10||lead<0)return result;
     let residual=input;const lags=[];
     // Fit the direct sound plus up to two distinct room reflections. A real
     // guitar is not correlated with the seeded guide noise, even on the beat.
     for(let path=0;path<3;path++){
-      const match=strongest(residual,reference,lead);
+      const match=strongest(residual,reference,lead,path===0);
+      if(path===0&&match.delayMs!==undefined)result.delayMs=match.delayMs;
       if(match.score<(path?.25:.12))break;
       for(let offset=-8;offset<=12;offset++){const lag=match.lag+offset;if(lag>=0&&lag<=lead&&!lags.includes(lag))lags.push(lag)}
       residual=project(input,reference,lead,lags);
-      if(energy(residual)/power<.002)return true;
+      if(energy(residual)/power<.002){result.guideOnly=true;break}
     }
-    return false;
+    return result;
   }
-  const api={RATE,WINDOW_MS,DELAY_MS,render,average,isGuideOnly};
+  const api={RATE,WINDOW_MS,DELAY_MS,render,average,analyze};
   if(typeof module==='object')module.exports=api;else root.RoutineEcho=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

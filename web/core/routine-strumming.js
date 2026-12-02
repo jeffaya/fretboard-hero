@@ -1,11 +1,20 @@
 (() => {
   'use strict';
   const NS='http://www.w3.org/2000/svg';
+  const ECHO_CONFIRM_MS=40;
   const el=(tag,attrs={},text='')=>{const node=document.createElementNS(NS,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);if(text)node.textContent=text;return node};
   function create({root,onProgress,onComplete,onAudioReset,onRepeat}){
     const $=selector=>root.querySelector(selector),t=value=>window.FretboardI18n?.text(value)||value,svg=$('#routineRhythmTab'),audio=RoutineRhythmAudio.create();
     let exercise=null,index=0,clock=null,playing=false,guided=false,frame=0,lastFrame=0,tempo=RoutineRhythm.DEFAULT_TEMPO,feedback=null,cells=[],request=0,lastSlot=-1,pendingAttacks=[];
-    let inputLatencyMs=0;
+    let inputLatencyMs=0,speakerDelayMs=null,previousDelayMs=null;
+    const gradingDelay=()=>speakerDelayMs??inputLatencyMs;
+    function resetInputTiming(){inputLatencyMs=0;speakerDelayMs=null;previousDelayMs=null}
+    function observeSpeakerDelay(delay){
+      if(delay===null)return;
+      // Confirm on distinct attacks. Only the known guide waveform supplies measurements.
+      if(previousDelayMs!==null&&Math.abs(delay-previousDelayMs)<=12)speakerDelayMs=(delay+previousDelayMs)/2;
+      previousDelayMs=delay;
+    }
     const pattern=()=>exercise.patterns[index];
     function text(selector,value){const node=$(selector);if(node.textContent!==value)node.textContent=value}
     function cancel(){cancelAnimationFrame(frame);frame=0;lastFrame=0}
@@ -58,10 +67,7 @@
           const label=sub===0?String(beat+1):p.division===2?'&':['','e','&','a'][sub];
           group.append(el('text',{x,y:countY,class:sub===0?'rhythm-beat':'rhythm-subdivision'},label));
           score.append(group);
-          cells.push({group,row,
-            feedbackLeft:`${Math.max(15,Math.min(85,x/width*100))}%`,
-            feedbackTop:`${Math.max(0,(y-radius-30)/height*100)}%`
-          });
+          cells.push({group,row});
         }
       }
     }
@@ -75,7 +81,8 @@
       text('#routineLegend',[
         t('↓ Downstroke · ↑ Upstroke · × Muted hit · PM Palm-muted stroke · > Accent (play louder)'),
         timing+(p.division===4?' · '+t('e / a = second / fourth sixteenth of the beat'):''),
-        t('No arrow = keep moving without striking · Pink = current stroke')
+        t('No arrow = keep moving without striking · Pink = current stroke'),
+        t('Green ring = accepted stroke')
       ].join('\n'));
       const dots=$('#routineRepeatDots');dots.replaceChildren();
       for(let i=0;i<RoutineRhythm.REQUIRED_REPEATS;i++)dots.append(document.createElement('span'));
@@ -87,16 +94,9 @@
       cells.forEach(({group},i)=>{
         group.classList.toggle('is-current',i===slot&&!s.paused);
         group.classList.toggle('is-played',i<slot);
+        group.classList.toggle('is-accepted',clock.hasHit(s.repeat,i)||clock.hasHit(s.repeat+1,i));
       });
-      const show=feedback&&now<feedback.until&&!s.paused;
-      $('#routineRhythmFeedback').hidden=!show;
-      if(show){
-        const cell=cells[feedback.slot];
-        if(cell){
-          const style=$('#routineRhythmFeedback').style;
-          style.left=cell.feedbackLeft;style.top=cell.feedbackTop;
-        }
-      }
+      $('#routineRhythmFeedback').hidden=!feedback||s.paused;
       text('#routineRepeatCount',`${s.successes} / ${RoutineRhythm.REQUIRED_REPEATS}`);
       Array.from($('#routineRepeatDots').children).forEach((dot,i)=>dot.classList.toggle('is-complete',i<s.successes));
       text('#routineRepeatStatus',t(!guided?'Turn on the mic to advance automatically.':playing?'Play along with the example. Headphones recommended.':''));
@@ -112,7 +112,7 @@
       frame=0;if(!clock||clock.snapshot(now).paused)return;
       if(lastFrame&&now-lastFrame>350){clock.shift(now-lastFrame);audio.stop();onAudioReset();clearFeedback()}
       lastFrame=now;
-      if(clock.tick(now-inputLatencyMs)){next();return}
+      if(clock.tick(now-gradingDelay())){next();return}
       if(playing)audio.schedule(pattern(),clock.snapshot(now),now);
       paint(now);frame=requestAnimationFrame(tick);
     }
@@ -157,7 +157,7 @@
     document.addEventListener('close',event=>{if(event.target.classList?.contains('tuner-dialog'))resumePractice()},true);
     return {
       next,
-      stop(){if(clock){clock.pause(performance.now());save()}stopPlayback();cancel();clearFeedback();exercise=null;clock=null;cells=[];lastSlot=-1},
+      stop(){if(clock){clock.pause(performance.now());save()}stopPlayback();cancel();clearFeedback();resetInputTiming();exercise=null;clock=null;cells=[];lastSlot=-1},
       update(nextExercise,nextIndex=0,listening=false,progress=null){
         const next=nextExercise?.strumming?nextExercise:null;
         if(!next){this.stop();return}
@@ -168,30 +168,33 @@
           clock=progress?.clock||makeClock(guided);if(clock.snapshot(performance.now()).guided!==guided)clock.setGuided(guided,performance.now());
           if(progress?.clock)clock.resume(performance.now());
           firstVisit=!progress?.clock;save();onAudioReset();start();
-        }else if(guided!==listening){pendingAttacks=[];guided=listening;clock.setGuided(guided,performance.now());onAudioReset()}
+        }else if(guided!==listening){clearFeedback();resetInputTiming();guided=listening;clock.setGuided(guided,performance.now());onAudioReset()}
         build();if(firstVisit)startPlayback();
       },
-      captureAttack(at,capturedAt){
-        if(!clock||!guided||clock.snapshot(capturedAt).paused)return;
-        if(audio.reference?.(capturedAt))pendingAttacks.push(at);
-        else this.attack(at,performance.now());
+      captureAttack(at,now){
+        if(!clock||!guided||clock.snapshot(now).paused)return;
+        if(audio.hasReference?.(now))pendingAttacks.push(at);
+        else this.attack(at-gradingDelay(),now);
       },
       processInput({samples,sampleRate,now,capturedAt=now}){
         inputLatencyMs=now-capturedAt;
         if(!clock||!guided||clock.snapshot(now).paused){pendingAttacks=[];return}
-        while(pendingAttacks.length&&capturedAt-pendingAttacks[0]>=60){
-          const at=pendingAttacks.shift(),end=at+60;
+        while(pendingAttacks.length&&now-pendingAttacks[0]>=ECHO_CONFIRM_MS){
+          const at=pendingAttacks.shift(),end=at+ECHO_CONFIRM_MS;
           // Use the samples surrounding this attack even when a frame arrives late.
-          const length=samples.length-Math.round((capturedAt-end)*sampleRate/1000);
+          const length=samples.length-Math.round((now-end)*sampleRate/1000);
           if(length<RoutineEcho.WINDOW_MS*sampleRate/1000)continue;
-          const reference=audio.reference(end);
-          if(!reference||!RoutineEcho.isGuideOnly(samples.subarray(0,length),sampleRate,reference))this.attack(at,now);
+          const result=RoutineEcho.analyze(samples.subarray(0,length),sampleRate,audio.reference(end));
+          observeSpeakerDelay(result.delayMs);
+          if(!result.guideOnly)this.attack(at-gradingDelay(),now);
         }
       },
       attack(at,now){
         if(!clock)return;const value=clock.attack(at);if(!value||!value.accepted&&value.inTime)return;
-        feedback={...value,until:now+Math.min(900,clock.snapshot(now).beatMs)};
-        text('#routineRhythmGrade',t(value.grade));const host=$('#routineRhythmFeedback');host.classList.toggle('rhythm-feedback-pop',false);void host.offsetWidth;host.classList.toggle('rhythm-feedback-pop',true);paint(now);
+        feedback=value;
+        const host=$('#routineRhythmFeedback');
+        host.setAttribute('data-rating',!value.inTime?'miss':value.grade==='Early'||value.grade==='Late'?'close':'good');
+        text('#routineRhythmGrade',t(value.grade));paint(now);
       },
       get refractory(){return clock?.refractory||100}
     };

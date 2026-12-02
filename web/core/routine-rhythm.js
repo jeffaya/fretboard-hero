@@ -43,8 +43,9 @@
       },
       snapshot(now){
         const p=position(now),local=((p%pattern.beats)+pattern.beats)%pattern.beats;
-        return {position:p,slot:p<0||finished?-1:Math.floor(local*pattern.division+1e-7)%pattern.slots.length,successes,finished,guided,paused:pausedAt!==null,beatMs};
+        return {position:p,repeat:Math.floor(p/pattern.beats),slot:p<0||finished?-1:Math.floor(local*pattern.division+1e-7)%pattern.slots.length,successes,finished,guided,paused:pausedAt!==null,beatMs};
       },
+      hasHit(repeat,slot){return hits.has(repeat*pattern.slots.length+slot)},
       pause(now){if(pausedAt===null)pausedAt=now},
       resume(now){if(pausedAt!==null){origin+=now-pausedAt;pausedAt=null;validFrom=now}},
       shift(duration){origin+=duration;validFrom+=duration},

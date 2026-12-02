@@ -46,12 +46,12 @@
   <link rel="stylesheet" href="/styles.css?v=10.49.13">
   <link rel="stylesheet" href="/controls.css?v=10.59.12">
   <link rel="stylesheet" href="/fretboard.css?v=10.59.2">
-  <link rel="stylesheet" href="/quiz.css?v=10.59.2">
+  <link rel="stylesheet" href="/quiz.css?v=10.60.3">
   <link rel="stylesheet" href="/circle.css?v=10.31.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.57.0">
-  <link rel="stylesheet" href="/theme.css?v=10.59.3">
-  <link rel="stylesheet" href="/routine.css?v=10.59.15">
+  <link rel="stylesheet" href="/theme.css?v=10.60.3">
+  <link rel="stylesheet" href="/routine.css?v=10.60.3">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.59.1">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -182,9 +182,9 @@
               <defs><radialGradient id="rhythmNoteGlass" cx="38%" cy="14%" r="85%"><stop stop-color="#30445b"/><stop offset=".6" stop-color="#101b2c"/><stop offset="1" stop-color="#0a111d"/></radialGradient></defs>
               <g id="routineRhythmScore"></g>
             </svg>
-            <div id="routineRhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden data-no-i18n><strong id="routineRhythmGrade"></strong></div>
           </div>
           <div class="routine-repeat-progress">
+            <div class="rhythm-verdict-line"><div id="routineRhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden data-no-i18n><strong id="routineRhythmGrade"></strong></div></div>
             <div class="routine-repeat-heading" role="status" aria-live="polite" aria-atomic="true">
               <span id="routineRepeatDots" class="routine-repeat-dots" aria-hidden="true"></span>
               <span>Successful repeats</span><strong id="routineRepeatCount" data-no-i18n></strong>
@@ -193,7 +193,7 @@
             <p id="routinePatternHelp" role="status" data-no-i18n></p>
           </div>
         </div>
-        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button">Next exercise</button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button class="learn-card" type="button" data-go="learn"><img src="/assets/home/learn.svg" alt="" width="28" height="28">Learn</button><button class="quiz-card" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
+        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button class="learn-card" type="button" data-go="learn"><img src="/assets/home/learn.svg" alt="" width="28" height="28">Learn</button><button class="quiz-card" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
       </article>
     </section>
 
@@ -324,7 +324,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.60.2" defer></script>
+  <script src="/bootstrap.js?v=10.60.3" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>
