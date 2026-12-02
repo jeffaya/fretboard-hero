@@ -3,12 +3,31 @@ const {create,DEFAULT_TEMPO}=require('../core/routine-rhythm.js');
 const {catalog,practice}=require('../core/routine-patterns.js');
 const {createStrumGate}=require('../core/routine-guide.js');
 const pulse=catalog[0];
-test('Catalogue has ten fixed motifs, both user sixteenth patterns, muted strokes and eight-beat phrases',()=>{
+test('Catalogue has ten distinct motifs with a playable stroke in every bar',()=>{
  assert.equal(catalog.length,10);assert.equal(new Set(catalog.map(p=>p.id)).size,10);
  for(const p of catalog){assert.ok([4,8].includes(p.beats));assert.equal(p.slots.length,p.beats*p.division);for(let b=0;b<p.beats/4;b++)assert.ok(p.slots.slice(b*4*p.division,(b+1)*4*p.division).some(Boolean))}
- const notation=p=>p.slots.map(s=>!s?'-':s.direction==='up'?'U':'D').join('');
- assert.equal(notation(catalog[8]),'D-DUD-DUD-DUD-DU');assert.equal(notation(catalog[9]).slice(0,16),'D-DUDUD-D-D-D-DU');
- assert.ok(catalog.some(p=>p.slots.some(s=>s?.mute==='palm')));assert.ok(catalog.some(p=>p.slots.some(s=>s?.mute==='percussive')));
+});
+test('Each third rhythm is two bars of eighths with a single challenge',()=>{
+ const scores={
+  'eight-beat-folk':'D- DU D- D- D- DU D- DU',
+  'syncopated-pop':'D- DU -U DU D- DU D- D-',
+  'one-muted-strum':'D- x- D- DU D- D- D- DU'
+ };
+ const third=catalog.filter(p=>p.level===2);
+ assert.deepEqual(third.map(p=>p.id),Object.keys(scores));
+ for(const p of third){
+  assert.equal(p.beats,8);assert.equal(p.division,2);
+  const notation=p.slots.map(s=>!s?'-':s.mute==='percussive'?'x':s.direction==='up'?'U':'D').join('');
+  assert.equal(notation,scores[p.id].replaceAll(' ',''));
+  assert.ok(p.slots.every(s=>!s||(!s.accent&&s.mute!=='palm')));
+ }
+});
+test('Returning players keep their rotation and can only review current motifs',()=>{
+ let saved=JSON.stringify({round:3,stats:{pop:{attempts:6,successes:0,last:0},syncopated:{attempts:6,successes:0,last:0}}});
+ const storage={getItem:()=>saved,setItem:(_,value)=>{saved=value}};
+ const chosen=practice(storage).choose();
+ assert.deepEqual(chosen.map(p=>p.id),['rock-eighths','pop','syncopated-pop']);
+ assert.equal(JSON.parse(saved).round,4);assert.equal(JSON.parse(saved).stats.pop.attempts,6);
 });
 test('80 BPM starts immediately; all six timing labels use beat percentages',()=>{
  assert.equal(DEFAULT_TEMPO,80);const clock=create({pattern:pulse});assert.equal(clock.snapshot(0).position,0);assert.equal(clock.snapshot(0).slot,0);assert.equal(clock.attack(0).accepted,true);
@@ -67,7 +86,9 @@ test('Practice repeats motifs, covers all ten, reviews difficulties and persists
  const blocked=practice({getItem(){throw Error()},setItem(){throw Error()}});assert.equal(blocked.choose().length,3);assert.doesNotThrow(()=>blocked.record('pulse',true));
 });
 for(const rate of [44100,48000])test(`Onset detector recognizes fast pitchless muted strums without double-counting sustain (${rate} Hz)`,()=>{
- const hits=[],gate=createStrumGate(),tempo=120,pattern=catalog[9],clock=create({pattern,tempo}),beat=60000/tempo,duration=12,buffer=new Float32Array(Math.ceil(rate*duration));
+ // Keep the demanding sixteenth-note detector fixture independent of the teaching catalogue.
+ const pattern={beats:8,division:4,slots:[...'D-DU DUD- D-D- D-DU xxDx DUxU DxDU DxDU'.replaceAll(' ','')].map(s=>s!=='-')};
+ const hits=[],gate=createStrumGate(),tempo=120,clock=create({pattern,tempo}),beat=60000/tempo,duration=12,buffer=new Float32Array(Math.ceil(rate*duration));
  let seed=123;const noise=()=>{seed=(seed*16807)%2147483647;return seed/2147483647*2-1};
  const times=[];
  for(let slot=0;slot<64;slot++){if(!pattern.slots[slot%pattern.slots.length])continue;const at=(3+slot/4)*beat;times.push(at);const start=Math.round(at*rate/1000);for(let j=0;j<rate*.08;j++)buffer[start+j]+=noise()*.025*Math.exp(-j/(rate*.018))}

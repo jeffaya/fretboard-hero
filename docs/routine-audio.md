@@ -55,20 +55,17 @@ The guitar's fifth stage is **Rhythm**. Any chord, open strings, or muted string
 | pop | Intermediate | 2 | D- DU -U DU |
 | offbeat | Intermediate | 2 | -U -U -U -U |
 | percussive | Intermediate | 2 | DU xU DU xU |
-| palm | Advanced | 2 | du >DU du >DU du >DU -U >DU |
-| gallop | Advanced | 4 | D-DU D-DU D-DU D-DU |
-| syncopated | Advanced | 4 | D-DU DUD- D-D- D-DU xx>Dx D>UxU >DxDU Dx>DU |
+| eight-beat-folk | Intermediate, third motif | 2 | D- DU D- D- D- DU D- DU |
+| syncopated-pop | Intermediate, third motif | 2 | D- DU -U DU D- DU D- D- |
+| one-muted-strum | Intermediate, third motif | 2 | D- x- D- DU D- D- D- DU |
 
-The first half of `syncopated` and the `gallop` reproduce the D/U rhythms in the user's supplied references. The eight-beat funk and palm-mute combinations are practice arrangements. The catalogue is a pedagogical selection, not a measured popularity ranking. Teaching references consulted:
+The third motif is a two-bar phrase for players with roughly one to three years of experience. In the folk phrase, an extra upstroke at the end of bar two leads back to beat one. The pop phrase skips the downstroke on beat three of bar one, then returns to the downbeat in bar two. The muted phrase uses one percussive downstroke on beat two of bar one. All three use a steady eighth-note hand motion.
 
-- [Andy Guitar strumming course](https://www.andyguitar.co.uk/courses/strumming-course): quarter/eighth notes, offbeats, omitted strokes and sixteenths.
-- [Good Guitarist's common pop/folk pattern](https://goodguitarist.com/most-common-guitar-strumming-pattern/).
-- [Guitareo's five essential patterns](https://www.guitarlessons.com/guitar-lessons/guitar-lessons-for-beginners/5-essential-strumming-patterns): alternate strumming and percussive hits on 2 and 4.
-- [Palm muting](https://www.guitarlessons.com/guitar-lessons/guitar-technique/how-to-palm-mute-guitar/) and [Sound Guitar Lessons](https://www.soundguitarlessons.com/blog/top-guitar-strumming-patterns): palm mute, gallop and funk sixteenths.
+The pop variation uses the missed third-beat downstroke taught in [BBC Radio 2’s guitar lesson with JustinGuitar](https://downloads.bbc.co.uk/radio2/guitarpickup/lesson-3.pdf). Other strumming references include [Andy Guitar](https://www.andyguitar.co.uk/courses/strumming-course), [Good Guitarist](https://goodguitarist.com/most-common-guitar-strumming-pattern/) and [Guitareo](https://www.guitarlessons.com/guitar-lessons-for-beginners/5-essential-strumming-patterns).
 
 One motif per level forms each routine. Each stays selected for two routine entries/replays before rotating; every fourth routine may review a difficult, not recently selected motif. All ten remain reachable. Only guitar entries advance this rotation. Completed and attempted repeats are stored locally under `fretboard-rhythm-practice-v1`; invalid/blocked storage falls back to memory. Key changes preserve the current selection.
 
-Tempo defaults to **80 BPM** with selectable values from 20 to 120. Practice and Listen start immediately, without a count-in. The heading shows the active motif and its position in the routine. The current stroke has a magenta ring. A four-beat motif occupies one row. An eight-beat motif uses one row on desktop and two rows of four beats on compact screens, including for sixteenth notes. “Read the pattern” explains the notation and microphone guidance. The repeat count sits above the shared “Next exercise” button.
+Tempo defaults to **80 BPM** with selectable values from 20 to 120. Practice and Listen start immediately, without a count-in. The heading shows the active motif and its position in the routine. The current stroke has a magenta ring. A four-beat motif occupies one row. An eight-beat motif uses one row on desktop and two rows of four beats on compact screens. “Read the pattern” explains the notation and microphone guidance. The repeat count sits above the shared “Next exercise” button.
 
 `RoutineRhythm` supplies both display position and onset grading using one monotonic clock. Excellent is within ±5% of a quarter-note beat, Good within ±10%, Early/Late within ±20%; the accepted window is capped to 45% of the shortest attack gap to prevent ambiguous adjacent sixteenths. More distant attacks receive Too early/Too late. Both edges of the Excellent band count. At 80 BPM this is ±37.5 ms and at 120 BPM it is ±25 ms. Grades appear next to the relevant arrow, with reduced-motion support. Duplicate detections cannot increase the score. Extra attacks outside the timing window count against the repeat, so strumming indiscriminately through the gaps cannot clear a sparse pattern.
 

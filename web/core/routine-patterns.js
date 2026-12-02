@@ -22,11 +22,9 @@
     pattern('pop','Pop / folk',1,2,'D- DU -U DU'),
     pattern('offbeat','Offbeats',1,2,'-U -U -U -U'),
     pattern('percussive','Percussive',1,2,'DU xU DU xU'),
-    pattern('palm','Palm mute',2,2,'du >DU du >DU du >DU -U >DU'),
-    pattern('gallop','Sixteenth-note gallop',2,4,'D-DU D-DU D-DU D-DU'),
-    // First measure is the user's D/U reference. The second rehearses muted
-    // funk attacks and accents, with the same steady sixteenth-note hand.
-    pattern('syncopated','Syncopated sixteenths',2,4,'D-DU DUD- D-D- D-DU xx>Dx D>UxU >DxDU Dx>DU')
+    pattern('eight-beat-folk','Eight-beat folk',2,2,'D- DU D- D- D- DU D- DU'),
+    pattern('syncopated-pop','Syncopated pop',2,2,'D- DU -U DU D- DU D- D-'),
+    pattern('one-muted-strum','One muted strum',2,2,'D- x- D- DU D- D- D- DU')
   ];
   const defaults=()=>[catalog[0],catalog[3],catalog[7]];
   function practice(storage,key='fretboard-rhythm-practice-v1'){
