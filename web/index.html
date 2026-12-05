@@ -49,8 +49,8 @@
   <link rel="stylesheet" href="/quiz.css?v=10.60.3">
   <link rel="stylesheet" href="/circle.css?v=10.31.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
-  <link rel="stylesheet" href="/home.css?v=10.57.0">
-  <link rel="stylesheet" href="/theme.css?v=10.60.3">
+  <link rel="stylesheet" href="/home.css?v=10.61.0">
+  <link rel="stylesheet" href="/theme.css?v=10.61.0">
   <link rel="stylesheet" href="/routine.css?v=10.60.3">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.61.0">
@@ -84,22 +84,70 @@
           </div>
         </div>
         <div class="home-menu">
-          <a id="homeTuner" class="hero-btn tuner-card" href="/tuner" data-open-tuner><span class="hero-icon"><span class="tuner-launch-icon" data-control-group="tuner" aria-hidden="true"></span></span><span class="home-card-copy"><strong>Tuner</strong><small>Tune your instrument</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
           <nav class="home-actions" aria-label="Choose your session">
-            <section class="home-action-group" aria-labelledby="homePracticeLabel">
-              <h2 id="homePracticeLabel" class="home-section-label">Practice</h2>
+            <section class="home-action-group" data-family="fretboard" aria-labelledby="homeFretboardLabel">
+              <h2 id="homeFretboardLabel" class="home-section-label">Fretboard</h2>
               <div class="home-action-grid">
-                <a class="hero-btn routine-card" data-go="routine" href="/practice/daily-routine"><span class="hero-icon"><img src="/assets/home/play.svg" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>DAILY ROUTINE</strong><small>One key · Five guided exercises</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
-                <a class="hero-btn learn-card" data-go="learn" href="/practice/learn"><span class="hero-icon"><img src="/assets/home/learn.svg" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>LEARN</strong><small>Practice on the interactive fretboard</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
-                <a class="hero-btn quiz-card" data-go="quiz" href="/practice/quiz"><span class="hero-icon"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>QUIZ</strong><small>Test your knowledge</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
+                <a class="hero-btn" data-feature-slot="pentatonic" data-go="pentatonic" href="/guitar/pentatonic">
+                  <span class="hero-icon"><img src="/assets/home/penta.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Penta</strong><small>Explore pentatonic positions</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="triads" data-go="triads" href="/guitar/triads">
+                  <span class="hero-icon"><img src="/assets/home/triads.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Triads</strong><small>Explore triad inversions</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="caged" data-go="caged" href="/guitar/caged">
+                  <span class="hero-icon"><img src="/assets/home/caged.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>CAGED</strong><small>Connect the five chord shapes</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="fretmap" data-go="fretmap" href="/guitar/fretboard-map">
+                  <span class="hero-icon"><img src="/assets/home/map.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Map</strong><small>Find the root notes</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
               </div>
             </section>
-            <section class="home-action-group" aria-labelledby="homeExploreLabel">
-              <h2 id="homeExploreLabel" class="home-section-label">Explore</h2>
+            <section class="home-action-group" data-family="training" aria-labelledby="homeTrainingLabel">
+              <h2 id="homeTrainingLabel" class="home-section-label">Training</h2>
               <div class="home-action-grid">
-                <a class="hero-btn map-card" data-go="fretmap" href="/explore/fretboard-map"><span class="hero-icon"><img src="/assets/home/map.svg" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>FRETBOARD MAP</strong><small>Explore the neck</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
-                <a class="hero-btn circle-card" data-go="circle" href="/explore/circle-of-fifths"><span class="hero-icon"><img src="/assets/home/circle.svg" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>CIRCLE OF FIFTHS</strong><small>Visualize & practice</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
-                <a class="hero-btn guide-card" href="/en/guitar/"><span class="hero-icon"><img src="/assets/home/guide.svg" alt="" width="64" height="64"></span><span class="home-card-copy"><strong>Music theory</strong><small>Explanations, diagrams and tips</small></span><span class="home-chevron" aria-hidden="true">›</span></a>
+                <a class="hero-btn" data-feature-slot="quiz" data-go="quiz" href="/guitar/quiz">
+                  <span class="hero-icon"><img src="/assets/home/quiz.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Quiz</strong><small>Test your knowledge</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="routine" data-go="routine" href="/guitar/routine">
+                  <span class="hero-icon"><img src="/assets/home/play.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Daily Routine</strong><small>Guided exercises in one key</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="rhythm" data-go="rhythm" href="/guitar/rhythm">
+                  <span class="hero-icon"><img src="/assets/home/rhythm.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Rhythm</strong><small>Practice strumming patterns</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn" data-feature-slot="tuner" id="homeTuner" data-open-tuner href="/guitar/tuner">
+                  <span class="hero-icon"><img src="/assets/home/tuner.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Tuner</strong><small>Tune your instrument</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+              </div>
+            </section>
+            <section class="home-action-group" data-family="theory" aria-labelledby="homeTheoryLabel">
+              <h2 id="homeTheoryLabel" class="home-section-label">Music theory</h2>
+              <div class="home-action-grid">
+                <a class="hero-btn" data-feature-slot="circle" data-go="circle" href="/guitar/circle-of-fifths">
+                  <span class="hero-icon"><img src="/assets/home/circle.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Circle of Fifths</strong><small>Visualize &amp; practice</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
+                <a class="hero-btn guide-card" data-feature-slot="fundamentals" href="/en/guitar/">
+                  <span class="hero-icon"><img src="/assets/home/guide.svg" alt="" width="64" height="64"></span>
+                  <span class="home-card-copy"><strong>Fundamentals</strong><small>Explanations, diagrams and tips</small></span>
+                  <span class="home-chevron" aria-hidden="true">›</span>
+                </a>
               </div>
             </section>
           </nav>

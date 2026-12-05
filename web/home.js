@@ -29,6 +29,7 @@
         localStorage.setItem('fretboard-instrument', instrument);
       } catch { /* URL navigation still works when persistent storage is disabled. */ }
       const destination=new URL(location.href);
+      destination.pathname='/';
       destination.searchParams.set('instrument',instrument);
       location.assign(destination.href);
     });

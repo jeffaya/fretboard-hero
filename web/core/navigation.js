@@ -1,17 +1,18 @@
-import {routeLocales} from './route-locales.js?v=10.58.1';
+import {routeLocales} from './route-locales.js?v=10.61.0';
 import {appAlternates, appCanonical, appSummary, ogLocales, requestedLocale} from './route-seo.js';
-import {entryScreen, routeURL} from './routes.js';
+import {entryScreen, routeURL, screensForInstrument} from './routes.js';
+import {homeFeature} from './feature-menu.js';
 
 export function createNavigation() {
   const native = ['android','ios'].includes(window.Capacitor?.getPlatform?.());
   const listeners = new Set();
-  let screen = entryScreen(new URL(location.href));
+  const instrument = window.FRETBOARD_SITE_CONFIG.instrument;
+  let screen = entryScreen(new URL(location.href), instrument);
 
   function metadata() {
     const explicit = requestedLocale(new URL(location.href));
     const locale = window.FretboardI18n.locale;
-    const instrument = window.FRETBOARD_SITE_CONFIG.instrument;
-    const {title, description} = appSummary(screen, instrument, window.FRETBOARD_ACTIVE_PRODUCT.name, locale === 'en' ? null : routeLocales[locale]);
+    const {title, description} = appSummary(screen, instrument, window.FRETBOARD_ACTIVE_PRODUCT.name, routeLocales[locale]);
     const canonical = appCanonical(screen, instrument, explicit);
     for (const {lang, href} of appAlternates(screen, instrument)) {
       let link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
@@ -35,15 +36,12 @@ export function createNavigation() {
     const structured = document.querySelector('#productStructuredData');
     if (structured) {
       const data = JSON.parse(structured.textContent); data.inLanguage = locale; data.url = canonical; data.description = description;
-      if (locale !== 'en') data.featureList = Object.entries(routeLocales[locale]).filter(([name]) => name !== 'home').map(([,pair]) => pair[0]);
+      data.featureList = screensForInstrument(instrument).map(id => routeLocales[locale][id][0]);
       structured.textContent = JSON.stringify(data);
     }
   }
   function destination(next) {
-    const url = routeURL(next, location.href);
-    // A remembered instrument must also survive sharing or opening a fresh tab.
-    if (window.FRETBOARD_SITE_CONFIG.instrument !== 'guitar' || url.searchParams.has('instrument')) url.searchParams.set('instrument', window.FRETBOARD_SITE_CONFIG.instrument);
-    return url;
+    return routeURL(next, location.href, instrument);
   }
   function write(next, {replace = false} = {}) {
     screen = next;
@@ -56,12 +54,19 @@ export function createNavigation() {
   function canHandle(event) {
     return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!event.currentTarget.target || event.currentTarget.target === '_self');
   }
-  for (const link of document.querySelectorAll('#home a[data-go],#home a[data-open-tuner]')) {
-    const url = destination(link.dataset.go || 'tuner');
+  for (const link of document.querySelectorAll('#home [data-feature-slot]')) {
+    const {screen: target, label, icon} = homeFeature(link.dataset.featureSlot, instrument);
+    const i18n = window.FretboardI18n;
+    link.querySelector('strong').textContent = i18n.text(label);
+    link.querySelector('img').setAttribute('src', icon);
+    if (target === 'fundamentals') continue;
+    if (target !== 'tuner') link.dataset.go = target;
+    link.querySelector('small').textContent = routeLocales[i18n.locale][target][1];
+    const url = destination(target);
     link.href = url.pathname + url.search;
   }
   window.addEventListener('popstate', () => {
-    screen = entryScreen(new URL(location.href));
+    screen = entryScreen(new URL(location.href), instrument);
     metadata();
     listeners.forEach(listener => listener(screen));
   });

@@ -22,7 +22,7 @@ test('Microphone support diagnostics give translated recovery guidance in every 
   for(const key of keys){assert.ok(catalogs[locale][key]);assert.equal(i.text(key),catalogs[locale][key]);if(locale!=='en')assert.notEqual(i.text(key),key)}
  }
 });
-test('Every third rhythm has a localized title in the routine',async()=>{
+test('The standalone rhythm trainer localizes every advanced pattern',async()=>{
  const motifs=require('../core/routine-patterns.js').catalog.filter(p=>p.level===2);
  for(const locale of locales){
   const i18n=await create({languages:[locale]});
@@ -50,7 +50,7 @@ test('All ten routine inspirations, the encouragement and its credit localize in
  }
 });
 test('Dynamic exercises, store messages and repeated note placeholders localize notes without changing canonical identifiers',async()=>{
- const fr=await create({languages:['fr']});assert.equal(fr.text('A#'),'A#');assert.equal(fr.text('CAGED'),'CAGED');assert.equal(fr.text('Guitar Fretboard Hero'),'Guitar Fretboard Hero');assert.equal(fr.text('MAJOR'),'MAJEUR');assert.equal(fr.text('Play the C# minor scale'),'Jouez la gamme de Do# Mineur');assert.equal(fr.text('EXERCISE 3 OF 5'),'EXERCICE 3 SUR 5');assert.equal(fr.text('Opening Google Play…'),'Ouverture de Google Play…');assert.equal(fr.text('Learn · Quiz • Daily Routine'),'Apprendre · Quiz • Routine quotidienne');assert.match(fr.text('Play every A shown, one string at a time. Say “A” aloud as you play to connect the sound, name and position.'),/^Jouez chaque La/);
+ const fr=await create({languages:['fr']});assert.equal(fr.text('A#'),'A#');assert.equal(fr.text('CAGED'),'CAGED');assert.equal(fr.text('Guitar Fretboard Hero'),'Guitar Fretboard Hero');assert.equal(fr.text('MAJOR'),'MAJEUR');assert.equal(fr.text('Play the C# minor scale'),'Jouez la gamme de Do# Mineur');assert.equal(fr.text('4 exercises completed'),'Exercices terminés : 4');assert.equal(fr.text('Opening Google Play…'),'Ouverture de Google Play…');assert.equal(fr.text('Map · Quiz • Daily Routine'),'Carte · Quiz • Routine quotidienne');assert.match(fr.text('Play every A shown, one string at a time. Say “A” aloud as you play to connect the sound, name and position.'),/^Jouez chaque La/);
 });
 test('Translations are stable under repeated DOM passes in every language',async()=>{
  for(const locale of locales){const t=(await create({languages:[locale]})).text;for(const key of Object.keys(catalogs.en)){if(key.includes('{'))continue;const translated=t(key);assert.equal(t(translated),translated,`${locale}: ${key}`)}}

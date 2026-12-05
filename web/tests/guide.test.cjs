@@ -8,7 +8,7 @@ test('Guide footer preserves its shared download dialog and article language rou
   const overlay={},host={querySelector:s=>s==='.home-footer'?footer:overlay},button=node();button.disabled=true;
   const data={ui:{privacy:'Privacy policy',contact:'Contact us'},locale,instrument:'guitar',stores:{guitar:{android:'https://play.google.com/store/apps/details?id=com.guitar.fretboardhero'}},languages:[{locale:'en',label:'English',href:'/en/guitar/triads/'},{locale:'fr',label:'Français',href:'/fr/guitare/triades/'}]};
   const context={URL,console,location:{search:'',assign:href=>calls.destination=href},document:{
-   querySelector:s=>({'#chord-positions':null,'#guideConfig':{textContent:JSON.stringify(data)},'.public-shell':host,'#documentAppMenu':{content:{querySelectorAll:()=>menus}}}[s]),
+   querySelector:s=>({'#chord-positions':null,'#guideConfig':{textContent:JSON.stringify(data)},'.public-shell':host,'#documentAppMenu-guitar':{content:{querySelectorAll:()=>menus}}}[s]),
    querySelectorAll:()=>[],createElement:node
   },window:{FretboardDocumentBranding:{apply:async()=>{}},FretboardI18n:{initialize:async value=>{calls.locale=value},text:v=>v,mount:options=>{calls.picker=options}},
    FretboardAccess:{create:unlocked=>({unlocked}),mount(config,access,options){calls.modal={config,access,options};return {open:trigger=>opened.push(trigger)}}}}};
@@ -18,7 +18,7 @@ test('Guide footer preserves its shared download dialog and article language rou
   assert.equal(calls.modal.config.instrument,'guitar');assert.equal(calls.modal.access.unlocked,false);
   const download=footer.children[0].children[1];download.events.click();assert.deepEqual(opened,[download]);
   assert.equal(calls.destination,undefined,'opening a dialog must not navigate away');
-  assert.equal(calls.picker.updateMetadata,false);assert.deepEqual(Array.from(calls.picker.roots),[footer,overlay]);
+  assert.deepEqual(Array.from(calls.picker.roots),[footer,overlay]);
   assert.equal(calls.picker.selected,locale);
   calls.picker.navigate(locale==='fr'?'en':'fr');assert.equal(calls.destination,locale==='fr'?'/en/guitar/triads/':'/fr/guitare/triades/');
   assert.equal(new URL(privacy.href).searchParams.get('instrument'),'guitar');

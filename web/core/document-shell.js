@@ -13,10 +13,10 @@
   url.searchParams.set('instrument',data.instrument);
   privacy.href=url.href;
   const modal=window.FretboardAccess.mount(config,access,{host,
-   menus:document.querySelector('#documentAppMenu').content.querySelectorAll('.hero-btn[data-go]')});
+   menus:document.querySelector('#documentAppMenu-' + data.instrument).content.querySelectorAll('.hero-btn')});
   window.FretboardFooter.mountDownload({config,access,host:footer,open:button=>modal.open(button)});
   window.FretboardI18n.mount({selected:data.locale,choices:data.languages.map(l=>[l.locale,l.label]),
-   roots:[footer,host.querySelector('.premium-overlay')],updateMetadata:false,
+   roots:[footer,host.querySelector('.premium-overlay')],
    navigate:navigate||((locale)=>location.assign(data.languages.find(l=>l.locale===locale).href+location.search))});
  }
  window.FretboardDocumentShell={mount};
