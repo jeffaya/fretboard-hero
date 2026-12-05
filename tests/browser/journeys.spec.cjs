@@ -2,35 +2,39 @@ const {test,expect,configure,ready,openMenu,home,drawer,choose,visibleDrawing}=r
 const instruments=[['guitar',6],['bass-4',4],['ukulele',4]];
 
 for(const [instrument,strings] of instruments){
-  for(const unlocked of [false,true])test(`${instrument}: ${unlocked?'premium':'free'} fretboard features, Map and Circle remain usable`,async({page})=>{
-    test.setTimeout(120000);
-    await configure(page,{unlocked});await page.goto(`/?instrument=${instrument}&lang=en`);await ready(page);
-    const features={guitar:['pentatonic','triads','caged'],'bass-4':['pentatonic','arpeggios','chords'],ukulele:['pentatonic','triads','chords']}[instrument];
-    for(const feature of features){
+  const features={guitar:['pentatonic','triads','caged'],'bass-4':['pentatonic','arpeggios','chords'],ukulele:['pentatonic','triads','chords']}[instrument];
+  for(const unlocked of [false,true]){
+    const tier=unlocked?'premium':'free';
+    for(const feature of features)test(`${instrument}: ${tier} ${feature} draws complete shapes and respects root access`,async({page})=>{
+      await configure(page,{unlocked});await page.goto(`/?instrument=${instrument}&lang=en`);await ready(page);
       await openMenu(page,feature);
       await expect(page.locator('#featureBoard')).toBeVisible();
       await expect(page.locator('#modeControls')).toHaveCount(0);
+      await drawer(page,'feature',true);await choose(page,'rootControls','data-root','C');
+      if(unlocked)await expect(page.locator('#featureTitle')).toHaveText('C MINOR');
+      else{await expect(page.locator('.premium-dialog')).toBeVisible();await page.locator('.premium-close').click();await expect(page.locator('#featureTitle')).toHaveText('A MINOR')}
       for(const quality of ['major','minor']){
         await drawer(page,'feature',true);await choose(page,'qualityControls','data-quality',quality);
         const last=await page.locator('#featurePositionButtons [data-value]').last().getAttribute('data-value');
         await choose(page,'featurePositionButtons','data-value',last);await drawer(page,'feature',false);
         await visibleDrawing(page,'#featureFretboard',{strings});await expect(page.locator('.premium-overlay')).toBeHidden();
       }
-      await drawer(page,'feature',true);await choose(page,'rootControls','data-root','C');
-      if(unlocked)await expect(page.locator('#featureTitle')).toHaveText('C MINOR');
-      else{await expect(page.locator('.premium-dialog')).toBeVisible();await page.locator('.premium-close').click();await expect(page.locator('#featureTitle')).toHaveText('A MINOR')}
-      await drawer(page,'feature',false);await home(page,'featureBoard');
-    }
-    await openMenu(page,'fretmap');await visibleDrawing(page,'#mapFretboard',{strings});
-    if(!unlocked)await expect(page.locator('#mapFretboard .neck-note text')).toHaveText(Array(await page.locator('#mapFretboard .neck-note').count()).fill('A'));
-    await home(page,'fretmap');await openMenu(page,'circle');
-    await visibleDrawing(page,'#circleWheel',{notes:false});
-    for(let i=0;i<12;i++)await page.locator('#circleNext').click();
-    await expect(page.locator('#circleKeyTitle')).toHaveText('C MAJOR');
-    await page.locator('#circlePrevious').click();await expect(page.locator('#circleKeyTitle')).not.toHaveText('C MAJOR');
-    await expect(page.locator('.premium-overlay')).toBeHidden();await home(page,'circle');
-    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  });
+      await home(page,'featureBoard');
+    });
+
+    test(`${instrument}: ${tier} Map and Circle remain usable`,async({page})=>{
+      await configure(page,{unlocked});await page.goto(`/?instrument=${instrument}&lang=en`);await ready(page);
+      await openMenu(page,'fretmap');await visibleDrawing(page,'#mapFretboard',{strings});
+      if(!unlocked)await expect(page.locator('#mapFretboard .neck-note text')).toHaveText(Array(await page.locator('#mapFretboard .neck-note').count()).fill('A'));
+      await home(page,'fretmap');await openMenu(page,'circle');
+      await visibleDrawing(page,'#circleWheel',{notes:false});
+      for(let i=0;i<12;i++)await page.locator('#circleNext').click();
+      await expect(page.locator('#circleKeyTitle')).toHaveText('C MAJOR');
+      await page.locator('#circlePrevious').click();await expect(page.locator('#circleKeyTitle')).not.toHaveText('C MAJOR');
+      await expect(page.locator('.premium-overlay')).toBeHidden();await home(page,'circle');
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    });
+  }
 
   test(`${instrument}: Quiz draws, scores, rotates, exits cleanly and replays`,async({page})=>{
     await page.goto(`/?instrument=${instrument}&lang=en`);await ready(page);await page.clock.install();
