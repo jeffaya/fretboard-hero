@@ -1,13 +1,17 @@
-name: Deploy
+name: Verify and deploy
 
 on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
   push:
     branches:
       - main
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ env:
 jobs:
   regression:
     name: Regression
+    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -40,6 +45,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Regression tests failed" }
   android:
     name: Android / insets and optimized release
+    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -165,6 +171,7 @@ jobs:
             node tests/browser/android-device-microphone.cjs
   browser:
     name: Browser / ${{ matrix.project }}
+    if: github.event_name == 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -228,7 +235,7 @@ jobs:
 
   required:
     name: Required regressions
-    if: always()
+    if: always() && github.event_name == 'pull_request'
     needs: [regression, android, android-microphone, browser]
     runs-on: ubuntu-latest
     steps:
@@ -243,7 +250,7 @@ jobs:
           [[ "$UNIT" == success && "$ANDROID" == success && "$WEBVIEW" == success && "$BROWSER" == success ]]
 
   deploy:
-    needs: required
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -255,9 +262,15 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
+      - name: Check generated public pages and sitemap
+        run: node scripts/build-seo.mjs --check
+
       - name: Deploy with Wrangler
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
+
+      - name: Check production pages, legacy redirect and sitemap
+        run: node scripts/smoke-production.mjs
