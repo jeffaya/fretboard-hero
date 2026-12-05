@@ -17,9 +17,13 @@ async function closeButton(page,panel){
 }
 
 test('Home keeps the three feature groups in order at phone, tablet and desktop widths', async ({page}) => {
-  for (const lang of ['en', 'fr']) {
-    await page.goto('/?lang=' + lang);
+  for (const [instrument,lang] of [['guitar','en'],['guitar','fr'],['bass-4','ar'],['ukulele','de']]) {
+    await page.goto('/?lang=' + lang + '&instrument=' + instrument);
     await ready(page);
+    const messages = require('../../web/locales/' + lang + '.json');
+    const harmony = instrument === 'bass-4' ? ['Arpeggios','Chords'] : ['Triads',instrument === 'guitar' ? 'CAGED' : 'Chords'];
+    await expect(page.locator('#home [data-family="fretboard"] strong')).toHaveText(['Penta',...harmony,'Map'].map(key => messages[key]));
+    await expect(page.locator('[data-feature-slot="fundamentals"] strong')).toHaveText(messages.Fundamentals);
     for (const [width, height] of [[320,740], [390,844], [844,390], [768,1024], [1440,900]]) {
       await page.setViewportSize({width, height});
       const layout = await page.locator('#home').evaluate(home => {
@@ -33,7 +37,7 @@ test('Home keeps the three feature groups in order at phone, tablet and desktop 
             cards: [...group.querySelectorAll('a')].map(card => {
               const {x, y, width, bottom} = card.getBoundingClientRect();
               const image = card.querySelector('img');
-              return {id: card.dataset.featureSlot, x, y, width, bottom, image: image.complete && image.naturalWidth > 0};
+              return {id: card.dataset.featureSlot, x, y, width, bottom, overflow: card.scrollWidth > card.clientWidth + 1, image: image.complete && image.naturalWidth > 0};
             })
           }))
         };
@@ -48,6 +52,7 @@ test('Home keeps the three feature groups in order at phone, tablet and desktop 
         const columns = layout.phone ? 1 : width < 1000 ? 2 : 4;
         for (let i=0; i<cards.length; i++) {
           expect(cards[i].image).toBe(true);
+          expect(cards[i].overflow).toBe(false);
           expect(cards[i].width).toBeCloseTo(cards[0].width, 0);
           if (i >= columns) {
             expect(cards[i].y).toBeGreaterThanOrEqual(cards[i-columns].bottom);
