@@ -55,7 +55,7 @@ for(const [format,newline] of [['LF','\n'],['CRLF','\r\n']])test(`Worker supplie
 test('All client product profiles preserve the server JPEG URL, MIME type and dimensions',()=>{
  for(const key of ['guitar','bass','ukulele']){
   const nodes=new Map(),get=selector=>{if(!nodes.has(selector))nodes.set(selector,{setAttribute(name,value){this[name]=String(value)}});return nodes.get(selector)};
-  const c=vm.createContext({URL,location:{href:'https://fretboard-hero.com/'},document:{querySelector:get},ModeRegistry:{list:()=>[]}});c.window=c;
+  const c=vm.createContext({URL,location:{href:'https://fretboard-hero.com/'},document:{querySelector:get}});c.window=c;
   for(const path of [`web/products/${key}-fretboard-hero.js`,'web/core/product-shell.js'])vm.runInContext(fs.readFileSync(path,'utf8'),c);
   c.ProductShell.apply(c.FRETBOARD_PRODUCTS[key],{});
   assert.equal(get('meta[property="og:image"]').content,imageUrl(key));assert.equal(get('meta[name="twitter:image"]').content,imageUrl(key));
@@ -127,5 +127,37 @@ test('Every published interactive variant agrees with the sitemap before JavaScr
   const response=await app.fetch(new Request('https://fretboard-hero.com'+old),assets);
   assert.equal(response.status,301);
   assert.equal(response.headers.get('location'),'https://fretboard-hero.com'+path);
+ }
+});
+
+test('Server-rendered home menus link each translated card to its instrument before JavaScript', async () => {
+ const app = await worker(fs.readFileSync('worker.js','utf8'));
+ const {languages,instruments,route:lessonURL} = require('../core/guide-routes.js');
+ const {routeURL} = await import('../core/routes.js');
+ const {routeLocales} = await import('../core/route-locales.js');
+ const {homeFeature} = await import('../core/feature-menu.js');
+ const slots = Array.from(html.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g), m => m[1]);
+ assert.equal(slots.length,10);
+ const assets = {ASSETS:{fetch: async () => new Response(html,{headers:{'content-type':'text/html'}})}};
+ for (const instrument of instruments) for (const lang of languages) {
+  const url = routeURL('home','https://fretboard-hero.com',instrument);
+  url.searchParams.set('lang',lang);
+  const {attributes} = await app.fetch(new Request(url),assets);
+  const catalog = require('../locales/'+lang+'.json');
+  for (const [id,label] of [['homeFretboardLabel','Fretboard'],['homeTrainingLabel','Training'],['homeTheoryLabel','Music theory']]) {
+   assert.equal(attributes.get('#'+id).textContent,catalog[label]);
+  }
+  for (const slot of slots) {
+   const {screen,label,icon} = homeFeature(slot,instrument);
+   const selector = `#home a[data-feature-slot="${slot}"]`;
+   const link = attributes.get(selector);
+   const page = slot === 'fundamentals';
+   const target = page ? new URL(lessonURL(lang,instrument),url) : routeURL(screen,url,instrument);
+   assert.equal(new URL(link.href,url).href,target.href);
+   if (!page && slot !== 'tuner') assert.equal(link['data-go'],screen);
+   assert.equal(attributes.get(selector+' img').src,icon);
+   assert.equal(attributes.get(selector+' strong').textContent,catalog[label]);
+   assert.equal(attributes.get(selector+' small').textContent,page ? catalog['Explanations, diagrams and tips'] : routeLocales[lang][screen][1]);
+  }
  }
 });
