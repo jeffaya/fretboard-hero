@@ -1,7 +1,7 @@
 import wordmarks from './web/core/product-wordmarks.js';
 import {routeLocales} from './web/core/route-locales.js';
 import {appAlternates, appCanonical, appSummary, ogLocales, requestedLocale} from './web/core/route-seo.js';
-import {entryScreen, matchRoute} from './web/core/routes.js';
+import {legacyDestination, matchRoute, routeInstrument, screensForInstrument} from './web/core/routes.js';
 import { handlePlayBilling } from './server/play-billing.mjs';
 // Social crawlers need instrument metadata in the initial HTML, before JavaScript.
 const products = {
@@ -13,23 +13,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/billing/google/verify') return handlePlayBilling(request, env);
-    const route = matchRoute(url.pathname);
-    const screen = route && entryScreen(url);
+    const redirect = legacyDestination(url);
+    if (redirect) return Response.redirect(redirect.href, 301);
+    const screen = matchRoute(url.pathname);
     const assetUrl = new URL(url);
     if (screen && screen !== 'home') assetUrl.pathname = '/';
     const response = await env.ASSETS.fetch(screen && screen !== 'home' ? new Request(assetUrl, request) : request);
     if (!screen || !response.headers.get('content-type')?.includes('text/html')) return response;
-    const requested = url.searchParams.get('instrument');
-    const instrumentId = Object.hasOwn(products, requested) ? requested : 'guitar';
+    const instrumentId = routeInstrument(url);
     const instrument = products[instrumentId];
     const language = requestedLocale(url);
     const canonical = appCanonical(screen, instrumentId, language);
     const alternates = appAlternates(screen, instrumentId);
-    const localized = language && language !== 'en' ? routeLocales[language] : null;
+    const localized = routeLocales[language || 'en'];
     const brand = wordmarks.get(language, instrument.name).name;
     const {title, description} = appSummary(screen, instrumentId, brand, localized);
     const image = `https://fretboard-hero.com/assets/instruments/${instrument.key}/og.jpg?v=20261020.1`;
-    const imageAlt = localized ? title : `${instrument.name} Fretboard Hero neon concert artwork with a ${instrument.neck} neck, Tuner, Daily Routine with live mic feedback, Learn, Fretboard Map, Circle of Fifths and Quiz`;
+    const imageAlt = title;
     const attr = (name, value) => ({ element(el) { el.setAttribute(name, value); } });
     const rewriter = new HTMLRewriter()
       .on('html', { element(el) {
@@ -62,12 +62,12 @@ export default {
           applicationCategory:'EducationalApplication', operatingSystem:'Web browser',
           isAccessibleForFree:true, inLanguage:language || 'en', image,
           author:{'@type':'Person',name:'Jean-François Seignemorte'},
-          featureList:localized ? Object.entries(localized).filter(([name])=>name!=='home').map(([,pair])=>pair[0]) : ['Pentatonic positions','Fretboard note map','Triads','Daily Routine','Tuner','Circle of Fifths','Quiz']
+          featureList:screensForInstrument(instrumentId).map(screen => localized[screen][0])
         }).replace(/</g, '\\u003c'), {html:true});
       } });
     // These are also the initial crawlable links before the app mounts.
-    for (const [target, labels] of Object.entries(routeLocales[language || 'en'])) {
-      if (target === 'home') continue;
+    for (const target of screensForInstrument(instrumentId)) {
+      const labels = localized[target];
       const selector = target === 'tuner' ? '#homeTuner' : `#home a[data-go="${target}"]`;
       rewriter.on(selector, attr('href', appCanonical(target, instrumentId, language)));
       if (localized) {
