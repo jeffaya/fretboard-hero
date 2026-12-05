@@ -2,7 +2,7 @@
 
 ## What a green run means
 
-On pull requests to `main`, `Verify and deploy` runs Node tests on Windows, Chromium/Firefox journeys on Linux and
+On pull requests to `main`, `Deploy` runs Node tests on Windows, Chromium/Firefox journeys on Linux and
 WebKit journeys on macOS (the closest Playwright platform to Safari). The browser
 suite loads the actual HTML, CSS, scripts, fonts and artwork from `web/`.
 It fails on uncaught JavaScript errors, failed HTTP resource loads, unusable
