@@ -61,5 +61,5 @@
     };
   }
   const api={create,DEFAULT_TEMPO,REQUIRED_REPEATS};
-  if(typeof module==='object')module.exports=api;else root.RoutineRhythm=Object.freeze(api);
+  if(typeof module==='object')module.exports=api;else root.RhythmClock=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

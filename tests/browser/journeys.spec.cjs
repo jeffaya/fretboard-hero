@@ -59,17 +59,15 @@ for(const [instrument,strings] of instruments){
     await page.addInitScript(()=>{localStorage.setItem('fretboard-routine-microphone','off')});
     await page.goto(`/?instrument=${instrument}&lang=en`);await ready(page);await page.clock.install();await openMenu(page,'routine');
     const steps=page.locator('#routineSteps button');
-    const lastStep={guitar:'Rhythm','bass-4':'Arpeggios',ukulele:'Chords'}[instrument];
-    await expect(steps).toHaveText(['Root','Scale','Penta','Triads',lastStep]);
-    for(let i=0;i<5;i++){
+    const finalSteps={guitar:[],'bass-4':['Arpeggios'],ukulele:['Chords']}[instrument];
+    const names=['Root','Scale','Penta','Triads',...finalSteps];
+    await expect(steps).toHaveText(names);
+    for(let i=0;i<names.length;i++){
       await steps.nth(i).click();
-      const rhythm=await page.locator('#routineRhythm').isVisible();
-      await visibleDrawing(page,rhythm?'#routineRhythmTab':'#routineBoard',{notes:false,minHeight:40});
-      await expect(page.getByRole('button',{name:'Next exercise',exact:true})).toBeEnabled();
-      if(!rhythm){
-        await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
-        await expect(page.locator('#routineSummary')).toBeHidden();
-      }
+      await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});
+      await expect(page.locator('#routineNext')).toBeEnabled();
+      await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
+      await expect(page.locator('#routineSummary')).toBeHidden();
       if(instrument==='guitar'&&i===2){
         for(const [context,count] of [['A minor · Diagonal 1 · Ascending',15],['A minor · Diagonal 1 · Returning',14],
           ['A minor · Diagonal 2 · Ascending',15],['A minor · Diagonal 2 · Returning',14]]){

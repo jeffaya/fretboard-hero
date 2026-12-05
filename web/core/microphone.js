@@ -3,10 +3,13 @@
   'use strict';
   let owner=null;
   function release(){owner?.stop()}
-  function preference(name){
+  function preference(name,previousName){
     const key=`fretboard-${name}-microphone`;
     let enabled=true;
-    try{enabled=localStorage.getItem(key)!=='off'}catch{}
+    try{
+      const saved=localStorage.getItem(key)??(previousName?localStorage.getItem(`fretboard-${previousName}-microphone`):null);
+      enabled=saved!=='off';
+    }catch{}
     return {
       get enabled(){return enabled},
       setEnabled(value){enabled=Boolean(value);try{localStorage.setItem(key,enabled?'on':'off')}catch{}}

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),vm=require('node:vm'),echo=require('../core/routine-echo.js');
+const fs=require('node:fs'),vm=require('node:vm'),echo=require('../core/rhythm-echo.js');
 function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
  let now=1000,renderTime=null;const sources=[];
  class Context{
@@ -12,9 +12,9 @@ function runtime(rate=48000,{outputLatency=0,baseLatency=0,timestamps=true}={}){
   createBuffer(_,length,rate){const data=new Float32Array(length);return {length,sampleRate:rate,getChannelData:()=>data}}
   createBufferSource(){const source={connect(){},disconnect(){},start(at){this.at=at},stop(){this.stopped=now}};sources.push(source);return source}
  }
- const c={window:{AudioContext:Context},performance:{now:()=>now},RoutineEcho:echo};
- vm.runInNewContext(fs.readFileSync(require.resolve('../core/routine-rhythm-audio.js'),'utf8'),c);
- return {audio:c.window.RoutineRhythmAudio.create(),sources,setTime:t=>now=t,setRenderTime:t=>renderTime=t};
+ const c={window:{AudioContext:Context},performance:{now:()=>now},RhythmEcho:echo};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../core/rhythm-audio.js'),'utf8'),c);
+ return {audio:c.window.RhythmAudio.create(),sources,setTime:t=>now=t,setRenderTime:t=>renderTime=t};
 }
 function capture(pcm,rate,{now=1120,start=1000,delay=60,gain=.6,guitar=0,noise=.00002,reflection=false,percussive=false}={}){
  let seed=303,filtered=0;const output=new Float32Array(16384),sampleAt=i=>i>=0&&i<pcm.length?pcm[i]:0;

@@ -71,10 +71,9 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     };
   },recordings);
   await page.goto('/?instrument=guitar&lang=en');
-  await page.locator('#home [data-go="routine"]').click();
-  await page.locator('#routineSteps button').last().click();
-  await expect(page.locator('#routineMic')).toHaveAttribute('aria-busy','false');
-  await expect(page.locator('#routineRhythmPreview')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#home [data-go="rhythm"]').click();
+  await expect(page.locator('#rhythmMic')).toHaveAttribute('aria-busy','false');
+  await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
   await expect.poll(()=>page.evaluate(()=>window.rhythmInput.scheduled.length)).toBeGreaterThanOrEqual(5);
   const intervals=await page.evaluate(()=>{
     const times=window.rhythmInput.scheduled;
@@ -83,9 +82,9 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   // Fresh sessions start on Pulse at 80 BPM, one audible attack every 750 ms.
   expect(intervals[0]).toBeGreaterThanOrEqual(.375);
   expect(intervals[Math.floor(intervals.length/2)]).toBeCloseTo(.75,1);
-  const hits=page.locator('#routineRhythmScore .is-accepted .rhythm-halo'),grade=page.locator('#routineRhythmFeedback');
+  const hits=page.locator('#rhythmScore .is-accepted .rhythm-halo'),grade=page.locator('#rhythmFeedback');
   await expect(hits).toHaveCount(0);await expect(grade).toBeHidden();
-  const bar=page.locator('.routine-repeat-heading'),baseline=(await bar.boundingBox()).y;
+  const bar=page.locator('.rhythm-repeat-heading'),baseline=(await bar.boundingBox()).y;
   await page.evaluate(()=>window.rhythmInput.mode='chord');
   await expect(grade).toHaveText(/Excellent|Good/);await expect(hits.first()).toHaveCSS('stroke','rgb(112, 255, 173)');
   const verdict=await grade.boundingBox();expect(verdict.y+verdict.height).toBeLessThanOrEqual(baseline+1);
@@ -94,5 +93,5 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.evaluate(()=>window.rhythmInput.mode='muted');
   await expect(grade).toHaveAttribute('data-rating','good');await expect(grade).toHaveCSS('color','rgb(112, 255, 173)');
   expect(Math.abs((await bar.boundingBox()).y-baseline)).toBeLessThan(1);
-  await expect(page.locator('#routineNext')).toHaveAccessibleName('Next exercise');
+  await expect(page.locator('#rhythmNext')).toHaveAccessibleName('Next exercise');
 });

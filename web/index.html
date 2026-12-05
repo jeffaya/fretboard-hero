@@ -51,7 +51,8 @@
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.61.0">
   <link rel="stylesheet" href="/theme.css?v=10.61.0">
-  <link rel="stylesheet" href="/routine.css?v=10.60.3">
+  <link rel="stylesheet" href="/routine.css?v=10.61.0">
+  <link rel="stylesheet" href="/rhythm.css?v=10.61.0">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.61.0">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -199,7 +200,6 @@
           <h2 id="routineContext" tabindex="-1"><span id="routineTitle"></span> <span id="routineKey" class="practice-key"></span></h2>
           <p id="routineSummaryDetail"></p>
         </div>
-        <p id="routineInstruction" hidden></p>
         <div id="routineTransition" class="routine-transition ui-modal" role="status" aria-live="polite" aria-atomic="true" data-no-i18n hidden>
           <div class="routine-transition-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="routine-transition-badge" aria-hidden="true"><span>✓</span></div>
@@ -210,39 +210,52 @@
           </div>
         </div>
         <div class="fretboard-wrap fretboard-stage full-width-board"><svg id="routineBoard" role="img"></svg></div>
-        <div id="routineRhythm" hidden>
-          <div class="routine-rhythm-controls">
-            <button id="routineRhythmPreview" class="ui-secondary" type="button" aria-pressed="false" data-no-i18n></button>
-            <label class="rhythm-tempo"><select id="routineTempo" aria-label="Tempo"><option>20</option><option>24</option><option>30</option><option>36</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option selected>80</option><option>100</option><option>120</option></select> BPM</label>
-            <button id="routineRhythmTuner" class="tuner-launch ui-secondary" type="button" data-open-tuner><span class="tuner-launch-icon" data-control-group="tuner" aria-hidden="true"></span><span>Tuner</span></button>
-            <details class="rhythm-guide">
-              <summary>Read the pattern</summary>
-              <div class="rhythm-guide-content">
-                <p id="routineLegend" data-no-i18n></p>
-                <p>Keep your hand moving through the gaps.</p>
-                <p>3 successful repeats → continue automatically.</p>
-                <p id="routineRepeatStatus" data-no-i18n></p>
-              </div>
-            </details>
-          </div>
-          <div class="routine-rhythm-tab">
-            <svg id="routineRhythmTab" role="img" aria-describedby="routineLegend" data-no-i18n>
-              <defs><radialGradient id="rhythmNoteGlass" cx="38%" cy="14%" r="85%"><stop stop-color="#30445b"/><stop offset=".6" stop-color="#101b2c"/><stop offset="1" stop-color="#0a111d"/></radialGradient></defs>
-              <g id="routineRhythmScore"></g>
-            </svg>
-          </div>
-          <div class="routine-repeat-progress">
-            <div class="rhythm-verdict-line"><div id="routineRhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden data-no-i18n><strong id="routineRhythmGrade"></strong></div></div>
-            <div class="routine-repeat-heading" role="status" aria-live="polite" aria-atomic="true">
-              <span id="routineRepeatDots" class="routine-repeat-dots" aria-hidden="true"></span>
-              <span>Successful repeats</span><strong id="routineRepeatCount" data-no-i18n></strong>
-            </div>
-            <p>Use any chord, or mute the strings.</p>
-            <p id="routinePatternHelp" role="status" data-no-i18n></p>
-          </div>
-        </div>
-        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button class="learn-card" type="button" data-go="learn"><img src="/assets/home/learn.svg" alt="" width="28" height="28">Learn</button><button class="quiz-card" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
+        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button class="penta-card" data-family="fretboard" type="button" data-go="pentatonic"><img src="/assets/home/penta.svg" alt="" width="28" height="28">Penta</button><button class="quiz-card" data-family="training" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
       </article>
+    </section>
+
+    <section id="rhythm" class="screen routine-screen" aria-label="Rhythm">
+      <header class="topbar">
+        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
+        <h2 class="section-heading" tabindex="-1" id="rhythmHeading"><strong id="rhythmHeadingTitle" data-no-i18n>Rhythm</strong><small id="rhythmHint" class="screen-context" data-no-i18n></small></h2>
+        <div id="rhythmListening" hidden><button id="rhythmMic" class="icon-btn ui-secondary" type="button" role="switch" aria-label="Microphone" aria-checked="false" aria-describedby="rhythmMicStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
+            <p id="rhythmMicStatus" role="status" aria-live="polite" data-no-i18n></p></div>
+      </header>
+      <div id="rhythmPractice">
+        <div class="rhythm-controls">
+          <button id="rhythmPreview" class="ui-secondary" type="button" aria-pressed="false" data-no-i18n></button>
+          <label class="rhythm-tempo"><select id="rhythmTempo" aria-label="Tempo"><option>20</option><option>24</option><option>30</option><option>36</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option selected>80</option><option>100</option><option>120</option></select> BPM</label>
+          <button id="rhythmTuner" class="tuner-launch ui-secondary" type="button" data-open-tuner><span class="tuner-launch-icon" data-control-group="tuner" aria-hidden="true"></span><span>Tuner</span></button>
+          <details class="rhythm-guide">
+            <summary>Read the pattern</summary>
+            <div class="rhythm-guide-content">
+              <p id="rhythmLegend" data-no-i18n></p>
+              <p>Keep your hand moving through the gaps.</p>
+              <p>3 successful repeats → continue automatically.</p>
+              <p id="rhythmRepeatStatus" data-no-i18n></p>
+            </div>
+          </details>
+        </div>
+        <div class="rhythm-tab">
+          <svg id="rhythmTab" role="img" aria-describedby="rhythmLegend" data-no-i18n>
+            <defs><radialGradient id="rhythmNoteGlass" cx="38%" cy="14%" r="85%"><stop stop-color="#30445b"/><stop offset=".6" stop-color="#101b2c"/><stop offset="1" stop-color="#0a111d"/></radialGradient></defs>
+            <g id="rhythmScore"></g>
+          </svg>
+        </div>
+        <div class="rhythm-repeat-progress">
+          <div class="rhythm-verdict-line"><div id="rhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite" aria-atomic="true" hidden data-no-i18n><strong id="rhythmGrade"></strong></div></div>
+          <div class="rhythm-repeat-heading" role="status" aria-live="polite" aria-atomic="true">
+            <span id="rhythmRepeatDots" class="rhythm-repeat-dots" aria-hidden="true"></span>
+            <span>Successful repeats</span><strong id="rhythmRepeatCount" data-no-i18n></strong>
+          </div>
+          <p>Use any chord, or mute the strings.</p>
+          <p id="rhythmPatternHelp" role="status" data-no-i18n></p>
+        </div>
+      </div>
+      <div class="routine-actions">
+        <button id="rhythmNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button>
+        <button id="rhythmReplay" class="ui-primary" type="button" hidden>Play again</button>
+      </div>
     </section>
 
     <section id="featureBoard" class="screen feature-screen" aria-labelledby="featureFormula">

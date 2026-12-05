@@ -190,5 +190,5 @@
     return {guideOnly:result.guideOnly,delayMs:result.delayMs};
   }
   const api={RATE,WINDOW_MS,DELAY_MS,render,average,analyze};
-  if(typeof module==='object')module.exports=api;else root.RoutineEcho=Object.freeze(api);
+  if(typeof module==='object')module.exports=api;else root.RhythmEcho=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

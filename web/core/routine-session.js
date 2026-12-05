@@ -4,24 +4,14 @@
     const $=s=>root.querySelector(s),access=window.FRETBOARD_ACCESS||{unlocked:true},premium=window.FRETBOARD_PREMIUM;
     const t=value=>window.FretboardI18n?.text(value)||value;
     const board=$('#routineBoard'),stage=board.parentElement;
-    const state={root:'A',quality:'minor',index:0},completed=new Set(),gate=RoutineGuide.createGate(),strumGate=RoutineGuide.createStrumGate();
-    let storage;try{storage=localStorage}catch{}
-    const rhythmPractice=RoutinePatterns.practice(storage);let patterns=RoutinePatterns.defaults();
-    function chooseRhythmPatterns(){
-      if(engine.profile.family==='guitar')patterns=rhythmPractice.choose();
-    }
+    const state={root:'A',quality:'minor',index:0},completed=new Set(),gate=RoutineGuide.createGate();
     const detector=FretboardChordDetector.create({minMidi:Math.min(...engine.courses.map(c=>c.midi)),maxMidi:Math.max(...engine.courses.map(c=>c.midi))+15});
     const encouragements=RoutineEncouragement.createDeck(encouragementRandom);
-    let exercises=[],guides=[],active=false,transition=0,settleUntil=0,lastPitches=[];
+    let exercises=[],guides=[],active=false,transition=0,lastPitches=[];
     const micPreference=FretboardMicrophone.preference('routine');
     const microphone=FretboardMicrophone.create({fftSize:16384,interval:80,onFrame:listen,onState:audioState});
-    const strumming=RoutineStrumming.create({root,
-      onProgress(index,progress){if(current()){current().index=index;current().rhythm=progress}},onComplete:advance,onRepeat:(id,success)=>rhythmPractice.record(id,success),onAudioReset:()=>{strumGate.reset();settleUntil=performance.now()+120}
-    });
     function resetGates(repeat=false){
-      gate.reset(repeat);strumGate.reset();
-      if(exercises[state.index]?.strumming){settleUntil=performance.now()+400;return}
-      settleUntil=0;
+      gate.reset(repeat);
       if(microphone.state==='on')microphone.clearAnalysisHistory();
     }
     // A short CSS celebration, created once and replayed only on completion.
@@ -45,58 +35,53 @@
       return pitches.length>1?`${Math.min(...pitches)}:${[...new Set(pitches.map(midi=>midi%12))].sort((a,b)=>a-b).join(',')}`:pitches.join(',');
     }
     function draw(){
-      if(!active||!exercises.length||state.index>=5||transition)return;
+      if(!active||!exercises.length||state.index>=exercises.length||transition)return;
       const guided=microphone.state==='on',exercise=exercises[state.index],section=currentSection();
       const column=exercise.columns[current().index];
       const rootRecall=Boolean(exercise.rootJourney&&section.recall&&!current().rootRevealed);
       $('#routineRootReveal').hidden=!rootRecall;
-      stage.hidden=Boolean(exercise.strumming);
-      $('#routineRhythm').hidden=!exercise.strumming;
-      microphone.setInterval?.(exercise.strumming?20:16);
+      stage.hidden=false;
+      microphone.setInterval?.(16);
       // A shorter FFT lets the isolated third emerge from the previous triad.
-      // Full chords, low bass notes and the rhythm echo reference need longer windows.
+      // Low bass notes need longer windows.
       let fftSize=8192;
-      if(exercise.strumming||engine.profile.family==='bass')fftSize=16384;
+      if(engine.profile.family==='bass')fftSize=16384;
       else if(column?.kind==='third')fftSize=4096;
       microphone.setFftSize?.(fftSize);
-      // Match the known guide against raw instrument input. Speech-oriented
-      // browser cancellation can suppress guitar and alter that reference.
+      // Speech-oriented browser cancellation can suppress the instrument.
       microphone.setEchoCancellation?.(false);
-      if(!exercise.strumming){
-        const columns=section?exercise.columns.slice(section.start,section.end):exercise.columns;
-        const index=current().index-(section?.start||0);
-        const rangeColumns=section?.label==='Returning'?exercise.columns.slice(section.start-1,section.end):columns;
-        const fretRange=RoutineRenderer.windowFor(rangeColumns);
-        const boardLabel=[];
-        if(index<columns.length){
-          const {notes}=column,note=notes[0],course=engine.courses[note.string].name,string=engine.stringCount-note.string;
-          const names=notes.map(n=>{
-            const name=column.noteName||MusicTheory.noteName(engine.noteAt(n.string,n.fret));
-            return window.FretboardI18n?.note(name)||name;
-          });
-          const ambiguous=engine.courses.some((other,i)=>i!==note.string&&other.name===course);
-          const position=ambiguous?`${course} string ${string}, fret ${note.fret}`:`${course} string, fret ${note.fret}`;
-          boardLabel.push(names.join(' · '),t(notes.length>1?column.label||'Play each triad together.':position));
-          if(exercise.id!=='root'){
-            const hint=[...boardLabel];
-            if(section?.diagonal)hint.push(t(`Diagonal ${section.diagonal}`));
-            if(section?.label)hint.push(t(section.label));
-            if(section?.set)hint.push(t(`Strings ${section.set}`));
-            hint.push(t(`Frets ${fretRange[0]}–${fretRange[1]}`));
-            $('#routineHint').textContent=hint.join(' · ');
-          }
+      const columns=section?exercise.columns.slice(section.start,section.end):exercise.columns;
+      const index=current().index-(section?.start||0);
+      const rangeColumns=section?.label==='Returning'?exercise.columns.slice(section.start-1,section.end):columns;
+      const fretRange=RoutineRenderer.windowFor(rangeColumns);
+      const boardLabel=[];
+      if(index<columns.length){
+        const {notes}=column,note=notes[0],course=engine.courses[note.string].name,string=engine.stringCount-note.string;
+        const names=notes.map(n=>{
+          const name=column.noteName||MusicTheory.noteName(engine.noteAt(n.string,n.fret));
+          return window.FretboardI18n?.note(name)||name;
+        });
+        const ambiguous=engine.courses.some((other,i)=>i!==note.string&&other.name===course);
+        const position=ambiguous?`${course} string ${string}, fret ${note.fret}`:`${course} string, fret ${note.fret}`;
+        boardLabel.push(names.join(' · '),t(notes.length>1?column.label||'Play each triad together.':position));
+        if(exercise.id!=='root'){
+          const hint=[...boardLabel];
+          if(section?.diagonal)hint.push(t(`Diagonal ${section.diagonal}`));
+          if(section?.label)hint.push(t(section.label));
+          if(section?.set)hint.push(t(`Strings ${section.set}`));
+          hint.push(t(`Frets ${fretRange[0]}–${fretRange[1]}`));
+          $('#routineHint').textContent=hint.join(' · ');
         }
-        $('#routineNoteProgress').textContent=`${Math.min(index+1,columns.length)} / ${columns.length}`;
-        board.setAttribute('role',guided?'img':'button');
-        board.setAttribute('tabindex',guided?'-1':'0');
-        if(column?.subLabel)boardLabel.push(t(column.subLabel));
-        if(column?.holdMs)boardLabel.push(t(`Root: ${column.noteName} — let it ring`));
-        if(!guided)boardLabel.push(t('Tap the fretboard for the next note'));
-        board.setAttribute('title',guided?'':t('Tap the fretboard for the next note'));
-        board.setAttribute('aria-label',boardLabel.join(' · '));
-        renderBoard(board,{...exercise,columns,fretRange,rootRecall},engine,index);
       }
-      strumming.update(active?exercise:null,current().index,guided,current().rhythm);
+      $('#routineNoteProgress').textContent=`${Math.min(index+1,columns.length)} / ${columns.length}`;
+      board.setAttribute('role',guided?'img':'button');
+      board.setAttribute('tabindex',guided?'-1':'0');
+      if(column?.subLabel)boardLabel.push(t(column.subLabel));
+      if(column?.holdMs)boardLabel.push(t(`Root: ${column.noteName} — let it ring`));
+      if(!guided)boardLabel.push(t('Tap the fretboard for the next note'));
+      board.setAttribute('title',guided?'':t('Tap the fretboard for the next note'));
+      board.setAttribute('aria-label',boardLabel.join(' · '));
+      renderBoard(board,{...exercise,columns,fretRange,rootRecall},engine,index);
       if(guided){
         const status=t(column?.holdMs?`Root: ${column.noteName} — let it ring`:'Listening…');
         $('#routineMicStatus').textContent=status;$('#routineMic').setAttribute('title',status);
@@ -104,26 +89,19 @@
     }
     function audioState(value,error){
       const on=value==='on';
-      $('#routineMic').disabled=state.index===5;
+      $('#routineMic').disabled=state.index===exercises.length;
       $('#routineMic').setAttribute('aria-checked',String(on||value==='pending'));
       $('#routineMic').setAttribute('aria-busy',String(value==='pending'));
-      $('#routineListening').hidden=!active||state.index===5;
+      $('#routineListening').hidden=!active||state.index===exercises.length;
       $('#routineMicStatus').classList.toggle('is-error',Boolean(error));
       $('#routineMicStatus').textContent=t(error?FretboardMicrophone.errorMessage(error):value==='pending'?'Allow microphone access':'Microphone off');
       $('#routineMic').setAttribute('title',$('#routineMicStatus').textContent);
       resetGates();
       draw();
-      if(on){
-        if(!exercises[state.index]?.strumming&&current()?.index===(currentSection()?.end||exercises[state.index]?.columns.length))advance();
-      }
+      if(on&&current()&&current().index===(currentSection()?.end||exercises[state.index].columns.length))advance();
     }
-    function listen({samples,spectrum,sampleRate,fftSize,now,capturedAt=now}){
-      if(!active||state.index>=5||transition||now<settleUntil)return;
-      if(exercises[state.index].strumming){
-        strumGate.update({samples,sampleRate,now,refractory:strumming.refractory,onAttack:at=>strumming.captureAttack(at,now)});
-        strumming.processInput({samples,sampleRate,now,capturedAt});
-        return;
-      }
+    function listen({samples,spectrum,sampleRate,fftSize,now}){
+      if(!active||state.index>=exercises.length||transition)return;
       const pitches=targetPitches();if(!pitches.length)return;
       const exercise=exercises[state.index],column=exercise.columns[current().index];
       // Use recent audio for legato arrivals. Low bass pitches need more cycles.
@@ -160,9 +138,9 @@
       $('#routineExercise').classList.toggle('is-transitioning',false);
     }
     function render(){
-      const done=state.index===5;
+      const done=state.index===exercises.length;
       const exercise=exercises[state.index];
-      const onBoard=Boolean(exercise&&!exercise.strumming);
+      const onBoard=Boolean(exercise);
       const keyName=FretboardI18n.keyName(state.root,state.quality);
       $('#routineHeadingTitle').textContent=onBoard?keyName:t('DAILY ROUTINE');
       $('#routineDescription').hidden=done;
@@ -175,15 +153,15 @@
       if(done){
         $('#routineTitle').textContent=t('Routine complete!');
         $('#routineKey').textContent=keyName;
-        $('#routineSummaryDetail').textContent=t('Five exercises completed');
+        $('#routineSummaryDetail').textContent=t('{n} exercises completed').replace('{n}',String(exercises.length));
       }
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
         button.type='button';button.textContent=t(item.step);button.dataset.step=String(i+1);button.dataset.exercise=item.id;
         button.addEventListener('click',()=>{
-          strumming.stop();cancelTransition();state.index=i;
-          if(completed.has(i)||(!exercises[state.index].strumming&&current().index===exercises[state.index].columns.length)){current().index=0;current().section=0;current().rhythm=null;current().rootRevealed=false}
+          cancelTransition();state.index=i;
+          if(completed.has(i)||current().index===exercises[state.index].columns.length){current().index=0;current().section=0;current().rootRevealed=false}
           resetGates();render();focusHeading();
           if(currentSection()&&current().index===currentSection().end)advance();
         });
@@ -192,12 +170,9 @@
         if(i===state.index)button.setAttribute('aria-current','step');
         $('#routineSteps').append(step);
       });
-      $('#routineInstruction').hidden=!done;
       if(done){
-        $('#routineInstruction').textContent=t('Five exercises. One key. You did it! Keep building your skills in Learn, or put your knowledge to the test in Quiz.');
         stage.hidden=true;
-        for(const id of ['routineRhythm','routineRootReveal'])$('#'+id).hidden=true;
-        strumming.update(null);
+        $('#routineRootReveal').hidden=true;
       }
       $('#routineCelebration').hidden=!done;$('#routineExercise').classList.toggle('is-complete',done);
       $('#routineNext').hidden=done;$('#routineFinish').hidden=!done;
@@ -210,8 +185,7 @@
       refreshControls();
     }
     function advance(){
-      if(state.index>=5||transition||!active)return;
-      strumming.stop();
+      if(state.index>=exercises.length||transition||!active)return;
       $('#routineTransition').hidden=false;$('#routineNext').disabled=true;
       // Encourage practice, including manual continuation, without claiming a score.
       const encouragement=encouragements.next();
@@ -229,16 +203,16 @@
       if(hasNextSection){current().index=section.end;current().section++;current().rootRevealed=false}
       else{
         completed.add(state.index);state.index++;
-        if(state.index===5&&completed.size<5)state.index=exercises.findIndex((_,i)=>!completed.has(i));
+        if(state.index===exercises.length&&completed.size<exercises.length)state.index=exercises.findIndex((_,i)=>!completed.has(i));
       }
-      if(state.index===5)microphone.stop();
+      if(state.index===exercises.length)microphone.stop();
       else resetGates(soundKey(targetPitches())===soundKey(lastPitches));
       render();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
     }
     window.FretboardModal?.addClose($('#routineTransition'),completeTransition);
     function reset(){
-      strumming.stop();cancelTransition();completed.clear();state.index=0;encouragements.reset();lastPitches=[];
-      exercises=RoutineExercises.create({engine,root:state.root,quality:state.quality,random,patterns});
+      cancelTransition();completed.clear();state.index=0;encouragements.reset();lastPitches=[];
+      exercises=RoutineExercises.create({engine,root:state.root,quality:state.quality,random});
       guides=exercises.map(()=>({index:0,section:0}));
       resetGates();render();
     }
@@ -255,22 +229,22 @@
       });
     }
     setup('routineRootControls',MusicTheory.NOTES,'root');setup('routineQualityControls',['major','minor'],'quality');
-    $('#routineNext').addEventListener('click',()=>{if(exercises[state.index]?.strumming)strumming.next();else advance()});
+    $('#routineNext').addEventListener('click',advance);
     $('#routineRootReveal').addEventListener('click',()=>{
       if(!active||transition||!exercises[state.index]?.rootJourney||!currentSection()?.recall)return;
       current().rootRevealed=true;draw();
     });
     $('#routineMic').addEventListener('click',()=>{
-      if(!active||state.index>=5)return;
+      if(!active||state.index>=exercises.length)return;
       const enable=microphone.state==='off';micPreference.setEnabled(enable);
       if(enable)microphone.start();else microphone.stop();
     });
     $('#routineReplay').addEventListener('click',()=>{
-      if(state.index!==5)return;
+      if(state.index!==exercises.length)return;
       const roots=MusicTheory.NOTES.filter(note=>note!==state.root);
       state.root=access.unlocked?roots[Math.floor(random()*roots.length)]:'A';
       if(!access.unlocked)state.quality='minor';
-      chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
+      reset();if(micPreference.enabled)microphone.start();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
     });
     function confirmNote(){
       current().index++;
@@ -278,7 +252,7 @@
       pulseCount($('#routineNoteProgress'));
     }
     function manualNote(){
-      if(!active||transition||microphone.state!=='off'||state.index>=5||exercises[state.index].strumming)return;
+      if(!active||transition||microphone.state!=='off'||state.index>=exercises.length)return;
       confirmNote();
       if(current().index===(currentSection()?.end||exercises[state.index].columns.length))advance();
     }
@@ -289,8 +263,8 @@
     if(window.ResizeObserver)new window.ResizeObserver(()=>draw()).observe(stage);
     return {
       resize(){draw()},
-      leave(){active=false;cancelTransition();microphone.stop();strumming.stop()},
-      enter(){active=true;microphone.stop();state.root=access.unlocked?MusicTheory.NOTES[Math.floor(random()*MusicTheory.NOTES.length)]:'A';state.quality='minor';chooseRhythmPatterns();reset();if(micPreference.enabled)microphone.start()}
+      leave(){active=false;cancelTransition();microphone.stop()},
+      enter(){active=true;microphone.stop();state.root=access.unlocked?MusicTheory.NOTES[Math.floor(random()*MusicTheory.NOTES.length)]:'A';state.quality='minor';reset();if(micPreference.enabled)microphone.start()}
     };
   }
   window.RoutineSession=Object.freeze({create});

@@ -23,7 +23,7 @@ test('Microphone support diagnostics give translated recovery guidance in every 
  }
 });
 test('The standalone rhythm trainer localizes every advanced pattern',async()=>{
- const motifs=require('../core/routine-patterns.js').catalog.filter(p=>p.level===2);
+ const motifs=require('../core/rhythm-patterns.js').catalog.filter(p=>p.level===2);
  for(const locale of locales){
   const i18n=await create({languages:[locale]});
   for(const {name} of motifs){

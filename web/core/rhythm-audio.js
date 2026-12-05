@@ -51,7 +51,7 @@
             // Distinguish adjacent guide strokes when measuring the speaker-to-mic delay.
             const variant=next%4,key=`${stroke.mute}:${Boolean(stroke.accent)}:${variant}`;
             if(!buffers.has(key)){
-              const pcm=RoutineEcho.render(stroke,context.sampleRate,variant),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
+              const pcm=RhythmEcho.render(stroke,context.sampleRate,variant),buffer=context.createBuffer(1,pcm.length,context.sampleRate);
               buffer.getChannelData(0).set(pcm);buffers.set(key,{buffer,pcm});
             }
             const source=context.createBufferSource(),{buffer,pcm}=buffers.get(key),start=audibleTime+delay;
@@ -77,14 +77,14 @@
         return [...recent.values()];
       },
       reference(now){
-        const rate=RoutineEcho.RATE,length=Math.round((RoutineEcho.WINDOW_MS+RoutineEcho.DELAY_MS)*rate/1000),start=now-length/rate*1000;
+        const rate=RhythmEcho.RATE,length=Math.round((RhythmEcho.WINDOW_MS+RhythmEcho.DELAY_MS)*rate/1000),start=now-length/rate*1000;
         const events=history.filter(event=>overlaps(event,start,now));
         if(!events.length)return null;
         const data=new Float64Array(length);
         for(const event of events){
           for(let i=Math.max(0,Math.floor((event.start-start)*rate/1000));i<length;i++){
             const time=start+i/rate*1000;if(time>=event.end)break;
-            data[i]+=RoutineEcho.average(event.data,(time-event.start)*event.rate/1000,(time+1000/rate-event.start)*event.rate/1000);
+            data[i]+=RhythmEcho.average(event.data,(time-event.start)*event.rate/1000,(time+1000/rate-event.start)*event.rate/1000);
           }
         }
         return data;
@@ -92,5 +92,5 @@
       stop,close
     };
   }
-  window.RoutineRhythmAudio=Object.freeze({create});
+  window.RhythmAudio=Object.freeze({create});
 })();

@@ -194,3 +194,12 @@ test('A pitch exercise can discard buffered audio while keeping the live track a
  mic.stop();mic.clearAnalysisHistory();
  assert.ok(ctx.nodes.every(node=>node.connections.length===0));
 });
+
+test('Rhythm starts with the saved routine microphone choice and remembers its own switch',()=>{
+ const saved=new Map([['fretboard-routine-microphone','off']]);
+ const rhythm=environment(saved).api.preference('rhythm','routine');
+ assert.equal(rhythm.enabled,false);
+ rhythm.setEnabled(true);
+ assert.equal(environment(saved).api.preference('rhythm','routine').enabled,true);
+ assert.equal(environment(saved).api.preference('routine').enabled,false);
+});

@@ -41,7 +41,7 @@
       choose(){
         const round=data.round++,selection=[0,1,2].map(level=>{
           const group=catalog.filter(p=>p.level===level);
-          // Repeat a motif across two routines, then rotate. Occasional review
+          // Repeat a motif across two sessions, then rotate. Occasional review
           // revisits difficulties without starving the rest of the catalogue.
           const review=round%4===3?group.filter(p=>{const s=data.stats[p.id];return s&&s.attempts>=3&&s.successes/s.attempts<.75&&round-s.last>=2}).sort((a,b)=>data.stats[a.id].last-data.stats[b.id].last)[0]:null;
           return review||group[Math.floor(round/2)%group.length];
@@ -55,5 +55,5 @@
     };
   }
   const api={catalog,defaults,practice};
-  if(typeof module==='object')module.exports=api;else root.RoutinePatterns=Object.freeze(api);
+  if(typeof module==='object')module.exports=api;else root.RhythmPatterns=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

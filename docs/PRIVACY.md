@@ -77,10 +77,10 @@ SDKs or hosting settings change.
 | Microphone samples and spectrum | `web/core/microphone.js`; Web Audio, no recorder/upload | Device memory during listening; released on stop, hidden page, pagehide or native background event |
 | Detected notes/chords/timing | Pitch/chord/routine engines | Local processing; no remote audio service |
 | Language | `web/core/i18n.js`, `fretboard-language` | Local storage until replaced/cleared |
-| Microphone choice | `fretboard-tuner-microphone`, `fretboard-routine-microphone` | Local storage until replaced/cleared |
+| Microphone choice | `fretboard-tuner-microphone`, `fretboard-routine-microphone`, `fretboard-rhythm-microphone` | Local storage until replaced/cleared |
 | Instrument selection | `fretboard-instrument` (legacy session fallback) | Local storage until replaced/cleared |
 | Exercise alternation | `fretboard-routine-diagonal-*` | Local storage |
-| Rhythm progression | `web/core/routine-patterns.js`, `fretboard-rhythm-practice-v1` | Local attempt/success/round counters; not uploaded |
+| Rhythm progression | `web/core/rhythm-patterns.js`, `fretboard-rhythm-practice-v1` (bass and ukulele use instrument suffixes) | Local attempt/success/round counters; not uploaded |
 | Google purchase proof | Android `PlayBillingPlugin`, `server/play-billing.mjs` | Package ID, product ID, token sent over HTTPS to Cloudflare Worker and verified with Google |
 | Purchase response | Google Android Publisher API | Worker inspects purchase/acknowledgement/consumption state; no purchase database or token logging in source |
 | Android offline entitlement | Native no-backup file | Server-verified purchase token encrypted/authenticated with Android Keystore, bound to package/product; no offline expiry; cleared on confirmed revocation or app data removal |

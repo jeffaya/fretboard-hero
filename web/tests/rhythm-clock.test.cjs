@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {create,DEFAULT_TEMPO}=require('../core/routine-rhythm.js');
-const {catalog,practice}=require('../core/routine-patterns.js');
-const {createStrumGate}=require('../core/routine-guide.js');
+const {create,DEFAULT_TEMPO}=require('../core/rhythm-clock.js');
+const {catalog,practice}=require('../core/rhythm-patterns.js');
+const {createStrumGate}=require('../core/rhythm-input.js');
 const pulse=catalog[0];
 test('Catalogue has ten distinct motifs with a playable stroke in every bar',()=>{
  assert.equal(catalog.length,10);assert.equal(new Set(catalog.map(p=>p.id)).size,10);

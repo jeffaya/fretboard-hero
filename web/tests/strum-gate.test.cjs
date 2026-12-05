@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createStrumGate}=require('../core/routine-guide.js');
+const {createStrumGate}=require('../core/rhythm-input.js');
 // A continuously ringing harmonic chord is rearticulated, with no silence
 // between strokes. Moving windows reproduce the live overlapping PCM input.
 function signal(rate,onsets,gain=.02){
