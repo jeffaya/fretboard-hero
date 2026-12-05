@@ -41,9 +41,8 @@ silently destroyed the next time `sync-web.ps1` runs.
 ```
 web/
 ├── core/          # Shared engine. MUST stay instrument-agnostic.
-├── instruments/    # Per-instrument profiles (tuning, fret range, ...).
+├── instruments/    # Per-instrument profiles (tuning, fret range, feature controls).
 ├── products/       # Per-instrument product identity (branding, SEO, copy).
-├── modes/          # Reusable learn modes (pentatonic/triads/chords/...).
 ├── site.config.json  # { "instrument": "guitar" | "bass-4" | "ukulele" }
 ├── bootstrap.js     # Reads site.config.json, wires instrument -> product -> core.
 ├── index.html / app.js / styles.css / sw.js
@@ -329,7 +328,7 @@ Play Mode and Quiz are two entry points to the existing quiz intro, not independ
 
 ### Home artwork and responsive layout (V10.6.1)
 
-`assets/theme/concert-crowd.webp` and the shared `assets/home/product-wordmarks.webp` logo sprite contain only illustration/lettering; controls and text remain native DOM. `icons.svg` is a shared symbol sprite referenced with SVG use. Barlow Condensed 500/800 are self-hosted subset WOFF2 fonts in `assets/theme`, licensed under the bundled OFL. No remote font request is needed. Asset payload (illustration, logo, sprite and fonts) is approximately 415 KB across all variants on disk; the shared logo sprite is requested once. `ProductShell` loads the active product’s wordmark viewport via `assets.heroLogoViewport` and derives the Learn description from the active profile's registered modes.
+`assets/theme/concert-crowd.webp` and the shared `assets/home/product-wordmarks.webp` logo sprite contain only illustration/lettering; controls and text remain native DOM. `icons.svg` is a shared symbol sprite referenced with SVG use. Barlow Condensed 500/800 are self-hosted subset WOFF2 fonts in `assets/theme`, licensed under the bundled OFL. No remote font request is needed. Asset payload (illustration, logo, sprite and fonts) is approximately 415 KB across all variants on disk; the shared logo sprite is requested once. `ProductShell` loads the active product’s wordmark viewport via `assets.heroLogoViewport`.
 
 Portrait layout is a centered column; landscape ≥700px is a two-column composition; short landscape ≥740px uses two columns inside the card menu. Media rules live in `home.css`, scoped to `#home`, without changing fretboard layouts. Native app/www must still be rebuilt from web. Small screens allow vertical scrolling.
 

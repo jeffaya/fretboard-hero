@@ -1,12 +1,7 @@
 # Fretboard Hero
 
-Fretboard Hero is a web app for learning the fretboard, designed to teach
-guitar visually and through learn rather than acting as a plain note
-dictionary.
-
-The core idea: progressively understand where notes are, how intervals are
-organized, how musical shapes are built, and be able to find them quickly
-on the neck.
+Fretboard Hero helps musicians locate notes, recognize intervals and connect
+musical shapes across the neck.
 
 The app runs on a shared multi-instrument engine: guitar, 4-string bass,
 and ukulele. The same code ships both as a **website** and
@@ -16,27 +11,23 @@ as **one native app for Android and iOS**, with Guitar, Bass and Ukulele, via
 > 🔧 **Technical doc**: detailed architecture, build pipeline, gotchas and
 > verification procedures -> [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
 
-## LEARN
+## Fretboard
 
-This is the learning/exploration area.
+Choose an exercise from the home screen. Each one opens directly with controls
+for the selected instrument, root and quality.
 
-You pick a root note, a key quality and a mode, then what you want to work
-on:
+| Instrument | Fretboard features |
+| --- | --- |
+| Guitar | Penta, Triads, CAGED, Map |
+| Four-string bass | Penta, Arpeggios, Chords, Map |
+| Ukulele | Penta, Triads, Chords, Map |
 
-- **Pentatonics** teaches the five pentatonic positions. Each position has
-  its own color and the "lanes" genuinely follow the two notes on each
-  string. You can isolate P1 through P5 or show the whole system to
-  understand how the positions connect across the whole neck.
-- **Triads** shows major/minor triads and their inversions across the
-  EAD, ADG, DGB and GBE string groups.
-- **Chords** lets you work through the five CAGED shapes: C - A - G - E - D.
+**Penta** shows the five connected pentatonic positions together or individually.
+**Triads** and **Bass Chords** show three-string voicings and their inversions.
+**CAGED** and **Ukulele Chords** offer movable chord shapes. **Bass Arpeggios**
+shows the notes of a triad or seventh chord across the neck.
 
-The notes shown are always the real notes. Color is only there to convey
-function: Root, 3rd, 4th, 5th, 7th.
-
----
-
-## FRETBOARD MAP
+## Map
 
 A complete map of the neck.
 
@@ -157,7 +148,7 @@ selects -> hamburger.
 Content, on the other hand, never becomes a menu. That's the rule set in
 particular with the Circle of Fifths: header always on top, Back on the
 left, title centered, controls on the right when needed, then the real
-content below. The same principle structures Learn, Map, Circle and
+content below. The same principle structures the fretboard exercises, Map, Circle and
 Quiz.
 
 ## Web vs native app (Android)
@@ -171,16 +162,14 @@ Quiz.
 | Icon/splash | Browser favicon | Native icon + splash on dark `#05070b` background |
 | Updates | Instant (web deploy) | Delivered through Google Play |
 
-## Current state
+## Training and music theory
 
-The latest site version is **V10.49.21**.
+Training contains Quiz, Daily Routine, Rhythm and Tuner. Rhythm opens its own
+exercise for the selected instrument. The daily routine follows the root, scale,
+pentatonic and instrument-specific voicings.
 
-Fretboard Hero is no longer just a pentatonic visualizer. There are three
-complementary layers: **Learn** with Learn -> **Understand** with
-Map/Circle -> **Prove it** with Quiz.
-
-That's probably what sits at the core of the product: see -> understand ->
-memorize -> recall under pressure.
+Music Theory opens the Circle of Fifths and Fundamentals. Fundamentals contains
+the illustrated articles for the selected instrument and language.
 
 ## Release notes
 
@@ -245,8 +234,7 @@ unit tests in `app/tests/capacitor-bridge.test.js` (`node app/tests/capacitor-br
 
 `web/site.config.json` is the central configuration:
 
-- `unlocked: false`: Learn in A with major/minor, every mode supported by the selected
-  instrument, and all positions (P1–P5 or ALL), string groups, chord shapes and arpeggio types.
+- `unlocked: false`: Every fretboard feature for the selected instrument opens in A, with both major and minor qualities and all positions (P1–P5 or ALL), string groups, chord shapes and arpeggio types.
   The Circle of Fifths is fully interactive in all 12 keys, including touch rotation,
   keyboard and arrow navigation. Map keeps the A note only and Daily Routine stays in
   A minor. These free permissions also apply to unpurchased native apps.
@@ -259,7 +247,7 @@ unit tests in `app/tests/capacitor-bridge.test.js` (`node app/tests/capacitor-br
 Three separate apps — **Guitar**, **Bass** and **Ukulele Fretboard Hero** — share
 one engine. `app/instruments.json` owns each app's ID, name and launcher icon.
 Each app includes all instruments. One non-consumable `lifetime_access` purchase
-on Google Play or the App Store unlocks the other Learn roots,
+on Google Play or the App Store unlocks the other fretboard roots,
 all Map notes and premium routine settings within the purchased app.
 Purchases are not transferred between the three apps or between Google and Apple.
 The chosen instrument is remembered locally (`fretboard-instrument`). Switching
