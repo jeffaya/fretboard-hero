@@ -10,21 +10,27 @@ const recordings=process.env.RHYTHM_QA_CHORD&&process.env.RHYTHM_QA_MUTED?{
 test('Speaker guide and delayed guitar reach the live microphone analyser and only played strokes earn rings',async({page})=>{
   await page.addInitScript(recordings=>{
     const Context=window.AudioContext||window.webkitAudioContext;
-    let speaker,stream,delay,awaitingGuide=false;
-    // The test speaker and guitar share an output sample clock. The app still
-    // captures their delayed mix through a separate native microphone context.
+    let speaker,stream,delay;
+    // One virtual audio device renders both the speaker and the input stream.
+    // The 175 ms acoustic delay is measured on this device's sample clock.
     class DeviceContext extends Context{
       constructor(...args){
-        if(awaitingGuide){awaitingGuide=false;return speaker}
+        if(speaker)return speaker;
         super(...args);
+        speaker=this;
       }
     }
     if(window.AudioContext)window.AudioContext=DeviceContext;else window.webkitAudioContext=DeviceContext;
     const clips={},state=window.rhythmInput={mode:'guide',scheduled:[]};
+    state.output=()=>({
+      ready:state.scheduled.length>=5,scheduled:state.scheduled,state:speaker?.state,
+      renderTime:speaker?.currentTime,outputTimestamp:speaker?.getOutputTimestamp?.(),pageTime:performance.now()
+    });
     async function microphone(){
       if(stream)return stream;
-      speaker=new Context();awaitingGuide=true;
       const destination=speaker.createMediaStreamDestination();
+      // A mono test mic preserves the injected packet gap when WebKit's stereo channels arrive a render quantum apart.
+      destination.channelCount=1;
       delay=speaker.createDelay(1);delay.delayTime.value=.175;delay.connect(destination);
       for(const kind of ['chord','muted']){
         if(recordings){
@@ -44,7 +50,6 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
       stream=destination.stream;
       const track=stream.getAudioTracks()[0],settings=track.getSettings.bind(track);
       track.getSettings=()=>{const result=settings();delete result.latency;return result};
-      speaker.resume().catch(()=>{});
       return stream;
     }
     Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:microphone}});
@@ -74,7 +79,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.locator('#home [data-go="rhythm"]').click();
   await expect(page.locator('#rhythmMic')).toHaveAttribute('aria-busy','false');
   await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
-  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.scheduled.length)).toBeGreaterThanOrEqual(5);
+  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.output())).toMatchObject({ready:true});
   const intervals=await page.evaluate(()=>{
     const times=window.rhythmInput.scheduled;
     return times.slice(1).map((at,i)=>at-times[i]).sort((a,b)=>a-b);
@@ -86,8 +91,15 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await expect(hits).toHaveCount(0);await expect(grade).toBeHidden();
   const bar=page.locator('.rhythm-repeat-heading'),baseline=(await bar.boundingBox()).y;
   await page.evaluate(()=>window.rhythmInput.mode='chord');
-  await expect(grade).toHaveText(/Excellent|Good/);await expect(hits.first()).toHaveCSS('stroke','rgb(112, 255, 173)');
-  const verdict=await grade.boundingBox();expect(verdict.y+verdict.height).toBeLessThanOrEqual(baseline+1);
+  await expect.poll(()=>page.evaluate(()=>{
+    const verdict=document.querySelector('#rhythmFeedback'),bounds=verdict.getBoundingClientRect();
+    const repeat=document.querySelector('.rhythm-repeat-heading').getBoundingClientRect();
+    const hit=document.querySelector('#rhythmScore .is-accepted .rhythm-halo');
+    return {
+      grade:verdict.textContent,stroke:hit&&getComputedStyle(hit).stroke,
+      aboveRepeatCount:bounds.height>0&&repeat.height>0&&bounds.bottom<=repeat.top+1
+    };
+  })).toMatchObject({grade:expect.stringMatching(/Excellent|Good/),stroke:'rgb(112, 255, 173)',aboveRepeatCount:true});
   await page.evaluate(()=>window.rhythmInput.mode='late');
   await expect(grade).toHaveAttribute('data-rating','miss');await expect(grade).toHaveCSS('color','rgb(255, 115, 154)');
   await page.evaluate(()=>window.rhythmInput.mode='muted');

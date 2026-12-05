@@ -2,7 +2,7 @@
 
 ## What a green run means
 
-`Deploy` runs Node tests on Windows, Chromium/Firefox journeys on Linux and
+On pull requests to `main`, `Verify and deploy` runs Node tests on Windows, Chromium/Firefox journeys on Linux and
 WebKit journeys on macOS (the closest Playwright platform to Safari). The browser
 suite loads the actual HTML, CSS, scripts, fonts and artwork from `web/`.
 It fails on uncaught JavaScript errors, failed HTTP resource loads, unusable
@@ -14,7 +14,7 @@ fretboard dimensions, missing drawing content or broken interactions.
 | Quiz unit tests | Twelve roots, thirds/fifths, combo scoring, fret progression and every instrument rank boundary | Does not render the quiz |
 | Browser journeys | Penta, harmony features, Map and Circle in free and premium access for all instruments; Quiz drawing, scoring, orientation, exit and replay; all Routine steps and completion; Tuner denied permission; French language, instrument persistence and Privacy navigation | Device profiles emulate screen/touch characteristics; they are not physical devices |
 | Browser billing journeys | Actual modal, success and automatic reload, pending/cancelled results, verification update, restore, error panel/details and retry | Native billing bridge is simulated; no real transaction occurs |
-| Android deployment check | Native inset tests on APIs 28, 29, 35 and 36, purchase cache, optimized release AAB, package identity, access configuration, permissions and R8 mapping validation | Robolectric is not a device; CI uses a disposable signing key and never publishes this package |
+| Android pull request checks | Native inset tests on APIs 28, 29, 35 and 36, purchase cache, optimized release AAB, package identity, access configuration, permissions, R8 mapping and release microphone on an emulator | Robolectric and the emulator cover different Android environments. CI uses a disposable signing key. |
 
 ## Browser matrix
 
@@ -25,6 +25,11 @@ fretboard dimensions, missing drawing content or broken interactions.
 | `android-chromium` | Chromium / Linux | Pixel 5 emulation |
 | `iphone-webkit` | WebKit / macOS | iPhone 13 emulation |
 | `ipad-webkit` | WebKit / macOS | iPad Pro 11 emulation |
+
+The iPhone project runs in two Playwright shards on separate macOS runners.
+Each shard uses one worker so high-density WebKit views have their own runner
+resources. To reproduce either check, append `--shard=1/2 --workers=1` or
+`--shard=2/2 --workers=1` to the iPhone test command.
 
 Quiz journeys resize portrait/landscape during play. Browser billing runs on the
 Android and iPhone profiles with the corresponding PlayBilling/StoreBilling test
@@ -57,14 +62,22 @@ so a flaky failure remains visible. Do not use forced clicks or skip an assertio
 to turn an interaction failure green. Fix a test when its expectation is wrong;
 fix the application when a real user cannot complete the intended action.
 
-On GitHub, inspect the failing `Browser / ...` check. Its `browser-report-<project>` artifact contains
-an HTML report and guide/Privacy preview screenshots for 14 days, plus Playwright
+On GitHub, inspect the failing `Browser / ...` check. Reports use the check's
+profile or shard name, for example `browser-report-iphone-webkit-2-of-2`.
+Each artifact contains an HTML report and guide/Privacy preview screenshots for 14 days, plus Playwright
 traces and failure screenshots when a test fails. Open a downloaded
 trace with `npx playwright show-trace path/to/trace.zip` from `tests/browser`.
 No store credentials or live purchase tokens are used in browser fixtures.
 
-On each push to `main`, the Cloudflare deployment waits for the Node, native
-Android and browser jobs to pass. A failed check blocks publication of that commit.
+`Required regressions` collects the Node, Android, emulator microphone and browser
+results for each PR. Set the branch rule for `main` to require pull requests,
+this check and an up-to-date branch before merging. A new commit cancels the
+previous run for that PR.
+
+On a push to `main`, the workflow checks the generated pages and sitemap, deploys
+the Worker with Wrangler, then requests the live home page, a feature page, a
+legacy redirect and the sitemap. A failed live check marks the deployment run
+as failed after publication. Deployments run one at a time.
 
 ## Android window and release regressions
 

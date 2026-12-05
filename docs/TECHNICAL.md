@@ -342,7 +342,7 @@ The selector contains Guitar, Bass and Ukulele only. The configured product come
 
 ## Startup readiness (V10.8.3)
 
-The page shows a single loading status until the chosen product, interaction handlers and loaded logo are ready. Classic scripts use async=false: requests are queued concurrently while execution follows dependency order. If a logo request fails, a readable product title replaces it and the app remains usable. Switching instruments still reloads bootstrap with the saved instrument preference.
+The loading status clears when the chosen product and its interaction handlers are ready. The home waits for its wordmark. Direct links open their exercise while the home wordmark loads in the background. Classic scripts use async=false: requests are queued concurrently while execution follows dependency order. If a logo request fails, a readable product title replaces it and the app remains usable. Switching instruments still reloads bootstrap with the saved instrument preference.
 
 The product wordmarks share one 2700×550 WebP sprite, displayed through independent 900×550 SVG viewports. Instrument switching reuses the same cached artwork URL. Bootstrap waits for that shared image to load before revealing the home.
 

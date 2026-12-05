@@ -77,14 +77,35 @@ for(const [instrument, variants] of Object.entries(instruments)) test(`${instrum
   for(const [screen,slug] of Object.entries(routes)) {
     const path = prefix+slug;
     expect(hrefs[screen]).toBe(path+'?lang=fr');
-    await page.goto(hrefs[screen]); await loaded(page);
     const feature = ['pentatonic','triads','arpeggios','chords','caged'].includes(screen);
     const surface = feature ? '#featureBoard' : screen === 'tuner' ? '.tuner-dialog' : '#'+screen;
-    await expect(page.locator(surface)).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('data-instrument',instrument);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://fretboard-hero.com'+path+'?lang=fr');
-    await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute('href','https://fretboard-hero.com'+path+'?lang=ru');
-    await page.reload();await loaded(page);await expect(page.locator(surface)).toBeVisible();
+    await test.step('Open '+hrefs[screen], async () => {
+      await page.goto(hrefs[screen]); await loaded(page);
+      await expect(page.locator(surface)).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-instrument',instrument);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://fretboard-hero.com'+path+'?lang=fr');
+      await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute('href','https://fretboard-hero.com'+path+'?lang=ru');
+    });
+    await test.step('Reload '+hrefs[screen], async () => {
+      await page.reload(); await loaded(page); await expect(page.locator(surface)).toBeVisible();
+    });
+  }
+});
+
+test('A direct bass Rhythm link is usable while the home wordmark is pending', async ({page}) => {
+  const wordmark = '**/assets/home/product-wordmarks.webp';
+  const pending = Promise.withResolvers();
+  await page.route(wordmark, route => pending.resolve(route));
+  await page.addInitScript(() => localStorage.setItem('fretboard-rhythm-microphone','off'));
+  await page.goto('/bass/rhythm?lang=fr', {waitUntil:'domcontentloaded'});
+  const artwork = await pending.promise;
+  try {
+    await loaded(page);
+    await expect(page.locator('#rhythm')).toBeVisible();
+    await page.locator('#rhythm [data-go="home"]').click();
+    await ready(page);
+  } finally {
+    await artwork.continue();
   }
 });
 
