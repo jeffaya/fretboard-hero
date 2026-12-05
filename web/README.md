@@ -112,21 +112,14 @@ Le fichier de configuration est chargé avec `cache: "no-store"` afin qu'un chan
 
 Si la valeur `instrument` est inconnue, le bootstrap affiche une erreur de configuration explicite au lieu de lancer silencieusement un autre instrument.
 
-## État des profils
+## Instrument profiles
 
-`guitar` est le profil de référence à tester pour la non-régression V10.3.
-
-`bass-4` et `ukulele` sont déjà sélectionnables par le bootstrap afin de valider l'architecture, mais leurs contenus pédagogiques spécifiques ne sont pas encore déclarés production-complets. Le changement de configuration ne doit jamais être interprété comme une validation musicale de ces deux produits.
-
-
-## Architecture V10.3
-
-The application shell is shared. Instrument selection remains controlled only by `site.config.json`.
-
-Reusable learn modes live in `/modes`. Instrument profiles only declare which plugins they expose and their instrument-specific context. Fretboard Map is rendered by `/core/fretboard-map.js`. Quiz timing/scoring limits and ranks belong to the product profile.
-
-Architecture rule: adding or switching an instrument must not require an `if (instrument === ...)` branch in `/core`.
-
+An instrument path such as `/bass/arpeggios` selects the instrument on a
+direct visit. On the home page, a supported instrument query selects the
+instrument, followed by the saved preference or the build default.
+Each profile declares its feature controls and musical data in `instruments/`.
+The route selects the feature shown on the shared fretboard. Map uses
+`core/fretboard-map.js`. The product profile defines quiz limits and ranks.
 
 ## V10.4 — Product identity
 
