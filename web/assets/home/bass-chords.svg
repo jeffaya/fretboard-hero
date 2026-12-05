@@ -4,8 +4,15 @@
       <stop stop-color="#ffe1ff"/><stop offset=".5" stop-color="#fc63e8"/><stop offset="1" stop-color="#a525bf"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="5" width="48" height="54" rx="7" fill="#361436" stroke="url(#glass)" stroke-width="2.5"/>
-  <path d="M13 9v46 M25.67 9v46 M38.33 9v46 M51 9v46 M13 20h38m-38 11h38m-38 11h38m-38 11h38" fill="none" stroke="#fc63e8" stroke-width="1.4" opacity=".8"/>
-  <path d="M12 9h40" stroke="#ffe1ff" stroke-width="3"/>
-  <g fill="url(#glass)" stroke="#ffe1ff" stroke-width="1.4"><circle cx="13" cy="15" r="4.1"/><circle cx="38.33" cy="25" r="4.1"/><circle cx="51" cy="36" r="4.1"/></g>
+  <rect x="3" y="9" width="58" height="46" rx="6" fill="#361436" stroke="url(#glass)" stroke-width="2.5"/>
+  <g stroke="#a525bf" stroke-width="1.5"><path d="M18 10v44m14-44v44m14-44v44"/></g>
+  <g stroke="#fc63e8" stroke-linecap="round">
+    <path d="M6 16h52" stroke-width="1"/>
+    <path d="M6 26h52" stroke-width="1.5"/>
+    <path d="M6 37h52" stroke-width="2.5"/>
+    <path d="M6 48h52" stroke-width="3.5" opacity=".55"/>
+  </g>
+  <g fill="url(#glass)" stroke="#ffe1ff" stroke-width="1.4">
+    <circle cx="11" cy="16" r="4.5"/><circle cx="40" cy="26" r="4.5"/><circle cx="54" cy="37" r="4.5"/>
+  </g>
 </svg>
