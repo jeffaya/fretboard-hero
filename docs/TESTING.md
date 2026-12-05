@@ -14,7 +14,7 @@ fretboard dimensions, missing drawing content or broken interactions.
 | Quiz unit tests | Twelve roots, thirds/fifths, combo scoring, fret progression and every instrument rank boundary | Does not render the quiz |
 | Browser journeys | Penta, harmony features, Map and Circle in free and premium access for all instruments; Quiz drawing, scoring, orientation, exit and replay; all Routine steps and completion; Tuner denied permission; French language, instrument persistence and Privacy navigation | Device profiles emulate screen/touch characteristics; they are not physical devices |
 | Browser billing journeys | Actual modal, success and automatic reload, pending/cancelled results, verification update, restore, error panel/details and retry | Native billing bridge is simulated; no real transaction occurs |
-| Android pull request checks | Native inset tests on APIs 28, 29, 35 and 36, purchase cache, optimized release AAB, package identity, access configuration, permissions, R8 mapping and release microphone on an emulator | Robolectric and the emulator cover different Android environments. CI uses a disposable signing key. |
+| Android checks | Native inset tests on APIs 28, 29, 35 and 36, purchase cache, optimized release AAB, package identity, access configuration, permissions, R8 mapping and release microphone on an emulator | Robolectric and the emulator cover different Android environments. CI uses a disposable signing key. |
 
 ## Browser matrix
 
@@ -70,12 +70,15 @@ trace with `npx playwright show-trace path/to/trace.zip` from `tests/browser`.
 No store credentials or live purchase tokens are used in browser fixtures.
 
 `Required regressions` collects the Node, Android, emulator microphone and browser
-results for each PR. Set the branch rule for `main` to require pull requests,
+results for each PR and push to `main`. Set the branch rule for `main` to require pull requests,
 this check and an up-to-date branch before merging. A new commit cancels the
 previous run for that PR.
 
-On a push to `main`, the workflow checks the generated pages and sitemap, deploys
-the Worker with Wrangler, then requests the live home page, a feature page, a
+On a push to `main`, the regression job checks the generated pages and sitemap and runs
+the Node tests. The Android job builds and tests the optimized release while Playwright
+runs the full `desktop-chromium` project. The microphone job then tests the Android
+release bundle on an emulator. After `Required regressions` succeeds, Wrangler publishes the
+Worker. The production smoke test then requests the live home page, a feature page, a
 legacy redirect and the sitemap. A failed live check marks the deployment run
 as failed after publication. Deployments run one at a time.
 

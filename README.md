@@ -276,7 +276,7 @@ This client-side preview gate is not a payment system or secure access control.
 Validation: `node --test web/tests/*.test.cjs app/tests/*.test.cjs` from the repo
 root (Node 22+ and PowerShell 7 on PATH; `PWSH` can select its executable).
 The distribution tests run the real sync script for both profiles/platforms
-and all initial instruments, then validate APK/AAB archive fixtures. These checks run on every pull request targeting `main`.
+and all initial instruments, then validate APK/AAB archive fixtures. These checks run on every pull request targeting `main` and on every push to `main` before the Worker is published.
 
 The unlock dialog uses the shared `ui-modal` neon outline and the existing home
 SVG icons. On phones and portrait touch tablets the two store buttons stack;
