@@ -11,23 +11,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Daily Routine",
-      "One key · Five guided exercises"
+      "Guided exercises in one key"
     ],
-    "learn": [
-      "Learn",
-      "Practice on the interactive fretboard"
+    "pentatonic": [
+      "Pentatonic",
+      "Explore pentatonic positions",
+      "All 5 connected positions are visible. Select one to isolate it."
+    ],
+    "triads": [
+      "Triads",
+      "Explore triad inversions",
+      "Play each three-note voicing together, then pick its notes separately. Notice which chord tone is lowest as you move up the neck."
+    ],
+    "arpeggios": [
+      "Arpeggios",
+      "Play chord tones one at a time",
+      "Play the chord tones one at a time with a steady pulse. Listen to the third, then return through the same notes."
+    ],
+    "caged": [
+      "CAGED",
+      "Connect the five chord shapes",
+      "Play each chord shape. Stacked notes sound together; × means mute."
+    ],
+    "chords": [
+      "Chords",
+      "Find chord shapes on the neck",
+      "Play each voicing, then move to the next shape of the same chord. Stacked numbers sound together; × marks a string to leave silent."
+    ],
+    "rhythm": [
+      "Rhythm",
+      "Practice strumming patterns",
+      "Use any chord, or mute the strings."
     ],
     "quiz": [
       "Quiz",
-      "Test your knowledge"
+      "Test your knowledge",
+      "Touch any correct occurrence on the fretboard."
     ],
     "fretmap": [
       "Fretboard Map",
-      "Explore the neck"
+      "Find the root notes",
+      "A fret is one semitone. The same note appears in several places: use the open strings and the 12th fret as landmarks."
     ],
     "circle": [
       "Circle of Fifths",
-      "Visualize & practice"
+      "Visualize & practice",
+      "Read the degrees above each chord. Rotate the circle to transpose every progression."
     ]
   },
   "fr": {
@@ -41,23 +70,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Routine quotidienne",
-      "Une tonalité · Cinq exercices guidés"
+      "Exercices guidés dans une tonalité"
     ],
-    "learn": [
-      "Apprendre",
-      "Pratiquez sur le manche interactif"
+    "pentatonic": [
+      "Pentatonique",
+      "Explorez les positions pentatoniques",
+      "Toutes les positions sont visibles. Sélectionnez-en une pour l’isoler."
+    ],
+    "triads": [
+      "Triades",
+      "Explorez les renversements de triades",
+      "Jouez les trois notes ensemble, puis séparément. Repérez la note la plus grave de chaque renversement en remontant le manche."
+    ],
+    "arpeggios": [
+      "Arpèges",
+      "Jouez les notes d’un accord une à une",
+      "Jouez les notes de l’accord une par une à tempo régulier. Écoutez la tierce, puis revenez par les mêmes notes."
+    ],
+    "caged": [
+      "CAGED",
+      "Reliez les cinq formes d’accords",
+      "Joue chaque forme d’accord. Les notes superposées se jouent ensemble ; × signifie corde muette."
+    ],
+    "chords": [
+      "Accords",
+      "Repérez les positions d’accords sur le manche",
+      "Jouez chaque voicing, puis la forme suivante du même accord. Les chiffres superposés se jouent ensemble ; × indique une corde muette."
+    ],
+    "rhythm": [
+      "Rythme",
+      "Travaillez les motifs rythmiques",
+      "Un accord au choix, ou les cordes étouffées."
     ],
     "quiz": [
       "Quiz",
-      "Testez vos connaissances"
+      "Testez vos connaissances",
+      "Touchez n’importe quelle position correcte sur le manche."
     ],
     "fretmap": [
       "Carte du manche",
-      "Explorez le manche"
+      "Trouvez les fondamentales",
+      "Une case correspond à un demi-ton. Une même note existe à plusieurs endroits : utilise les cordes à vide et la case 12 comme repères."
     ],
     "circle": [
       "Cycle des quintes",
-      "Visualisez et pratiquez"
+      "Visualisez et pratiquez",
+      "Lisez les degrés au-dessus des accords. Tournez le cycle pour transposer chaque suite."
     ]
   },
   "es": {
@@ -71,23 +129,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Rutina diaria",
-      "Una tonalidad · Cinco ejercicios guiados"
+      "Ejercicios guiados en una tonalidad"
     ],
-    "learn": [
-      "Aprender",
-      "Practica en el diapasón interactivo"
+    "pentatonic": [
+      "Pentatónica",
+      "Explora las posiciones pentatónicas",
+      "Se muestran todas las posiciones conectadas. Elige una para aislarla."
+    ],
+    "triads": [
+      "Tríadas",
+      "Explora las inversiones de tríadas",
+      "Toca las tres notas juntas y luego por separado. Observa cuál es la más grave al avanzar por el diapasón."
+    ],
+    "arpeggios": [
+      "Arpegios",
+      "Toca las notas del acorde una por una",
+      "Toca las notas del acorde una a una con pulso constante. Escucha la tercera y vuelve por las mismas notas."
+    ],
+    "caged": [
+      "CAGED",
+      "Conecta las cinco formas de acorde",
+      "Toca cada forma del acorde. Las notas apiladas suenan juntas; × indica silencio."
+    ],
+    "chords": [
+      "Acordes",
+      "Encuentra posiciones de acordes en el diapasón",
+      "Toca cada disposición y pasa a la siguiente forma del mismo acorde. Los números apilados suenan juntos; × indica una cuerda que no se toca."
+    ],
+    "rhythm": [
+      "Ritmo",
+      "Practica patrones de rasgueo",
+      "Usa cualquier acorde o apaga las cuerdas."
     ],
     "quiz": [
       "Cuestionario",
-      "Pon a prueba lo aprendido"
+      "Pon a prueba lo aprendido",
+      "Toca cualquier posición correcta en el diapasón."
     ],
     "fretmap": [
       "Mapa del diapasón",
-      "Explora el diapasón"
+      "Encuentra las fundamentales",
+      "Cada traste sube un semitono. Una misma nota aparece en varios lugares: usa las cuerdas al aire y el traste 12 como referencias."
     ],
     "circle": [
       "Círculo de quintas",
-      "Visualiza y practica"
+      "Visualiza y practica",
+      "Lee los grados sobre cada acorde. Gira el círculo para transponer las progresiones."
     ]
   },
   "de": {
@@ -101,23 +188,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Tägliche Routine",
-      "Eine Tonart · Fünf angeleitete Übungen"
+      "Geführte Übungen in einer Tonart"
     ],
-    "learn": [
-      "Lernen",
-      "Übe auf dem interaktiven Griffbrett"
+    "pentatonic": [
+      "Pentatonik",
+      "Erkunde die Pentatonik-Positionen",
+      "Alle verbundenen Positionen sind sichtbar. Wähle eine zum Isolieren."
+    ],
+    "triads": [
+      "Dreiklänge",
+      "Entdecke Dreiklangsumkehrungen",
+      "Spiele die drei Töne zusammen, dann einzeln. Achte beim Wandern über das Griffbrett auf den jeweils tiefsten Akkordton."
+    ],
+    "arpeggios": [
+      "Arpeggien",
+      "Spiele die Akkordtöne einzeln",
+      "Spiele die Akkordtöne einzeln in gleichmäßigem Puls. Höre auf die Terz und kehre über dieselben Töne zurück."
+    ],
+    "caged": [
+      "CAGED",
+      "Verbinde die fünf Akkordformen",
+      "Spiele jede Akkordform. Übereinander stehende Töne erklingen zusammen; × bedeutet stumm."
+    ],
+    "chords": [
+      "Akkorde",
+      "Finde Akkordgriffe auf dem Griffbrett",
+      "Spiele jedes Voicing, dann die nächste Form desselben Akkords. Übereinanderstehende Zahlen erklingen gemeinsam; × bedeutet stumme Saite."
+    ],
+    "rhythm": [
+      "Rhythmus",
+      "Übe verschiedene Schlagmuster",
+      "Spiele einen beliebigen Akkord oder dämpfe die Saiten."
     ],
     "quiz": [
       "Quiz",
-      "Teste dein Wissen"
+      "Teste dein Wissen",
+      "Tippe eine passende Position auf dem Griffbrett an."
     ],
     "fretmap": [
       "Griffbrettkarte",
-      "Entdecke das Griffbrett"
+      "Finde die Grundtöne",
+      "Jeder Bund erhöht um einen Halbton. Derselbe Ton kommt mehrfach vor: leere Saiten und der 12. Bund sind gute Orientierungspunkte."
     ],
     "circle": [
       "Quintenzirkel",
-      "Verstehen und üben"
+      "Verstehen und üben",
+      "Lies die Stufen über den Akkorden. Drehe den Kreis, um jede Folge zu transponieren."
     ]
   },
   "it": {
@@ -131,23 +247,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Routine quotidiana",
-      "Una tonalità · Cinque esercizi guidati"
+      "Esercizi guidati in una tonalità"
     ],
-    "learn": [
-      "Impara",
-      "Esercitati sulla tastiera interattiva"
+    "pentatonic": [
+      "Pentatonica",
+      "Esplora le posizioni della pentatonica",
+      "Tutte e 5 le posizioni collegate sono visibili. Selezionane una per isolarla."
+    ],
+    "triads": [
+      "Triadi",
+      "Esplora i rivolti delle triadi",
+      "Suona insieme le tre note di ogni disposizione, poi pizzicale separatamente. Osserva quale nota dell’accordo è la più grave mentre sali lungo la tastiera."
+    ],
+    "arpeggios": [
+      "Arpeggi",
+      "Suona le note dell’accordo una alla volta",
+      "Suona le note dell’accordo una alla volta con un ritmo regolare. Ascolta la terza, poi ripercorri le stesse note."
+    ],
+    "caged": [
+      "CAGED",
+      "Collega le cinque forme di accordo",
+      "Suona ogni forma dell’accordo. Le note sovrapposte suonano insieme; × indica una corda muta."
+    ],
+    "chords": [
+      "Accordi",
+      "Trova le posizioni degli accordi sul manico",
+      "Suona ogni disposizione, poi passa alla forma successiva dello stesso accordo. I numeri sovrapposti si suonano insieme; × indica una corda da non suonare."
+    ],
+    "rhythm": [
+      "Ritmo",
+      "Esercitati con le pennate ritmiche",
+      "Usa un accordo a scelta o smorza le corde."
     ],
     "quiz": [
       "Quiz",
-      "Metti alla prova le tue conoscenze"
+      "Metti alla prova le tue conoscenze",
+      "Tocca una qualsiasi posizione corretta sulla tastiera."
     ],
     "fretmap": [
       "Mappa della tastiera",
-      "Esplora la tastiera"
+      "Trova le fondamentali",
+      "Ogni tasto sale di un semitono. La stessa nota si trova in più punti: usa le corde a vuoto e il tasto 12 come riferimenti."
     ],
     "circle": [
       "Circolo delle quinte",
-      "Visualizza ed esercitati"
+      "Visualizza ed esercitati",
+      "Leggi i gradi sopra ogni accordo. Ruota il circolo per trasporre tutte le progressioni."
     ]
   },
   "pt-BR": {
@@ -161,23 +306,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Rotina diária",
-      "Uma tonalidade · Cinco exercícios guiados"
+      "Exercícios guiados em uma tonalidade"
     ],
-    "learn": [
-      "Aprender",
-      "Pratique no braço interativo"
+    "pentatonic": [
+      "Pentatônica",
+      "Explore as posições da pentatônica",
+      "Todas as posições conectadas estão visíveis. Selecione uma para isolá-la."
+    ],
+    "triads": [
+      "Tríades",
+      "Explore as inversões de tríades",
+      "Toque as três notas juntas e depois separadas. Observe qual nota do acorde fica mais grave ao subir pelo braço."
+    ],
+    "arpeggios": [
+      "Arpejos",
+      "Toque as notas do acorde uma por vez",
+      "Toque as notas do acorde uma a uma em pulso constante. Ouça a terça e volte pelas mesmas notas."
+    ],
+    "caged": [
+      "CAGED",
+      "Conecte as cinco formas de acordes",
+      "Toque cada forma de acorde. Notas empilhadas soam juntas; × indica corda muda."
+    ],
+    "chords": [
+      "Acordes",
+      "Encontre as posições dos acordes no braço",
+      "Toque cada voicing e passe à próxima forma do mesmo acorde. Números empilhados soam juntos; × indica corda que não deve soar."
+    ],
+    "rhythm": [
+      "Ritmo",
+      "Pratique padrões de batida",
+      "Use qualquer acorde ou abafe as cordas."
     ],
     "quiz": [
       "Quiz",
-      "Teste seu conhecimento"
+      "Teste seu conhecimento",
+      "Toque em qualquer posição correta no braço."
     ],
     "fretmap": [
       "Mapa do braço",
-      "Explore o braço"
+      "Encontre as fundamentais",
+      "Cada casa sobe um semitom. A mesma nota aparece em vários lugares: use as cordas soltas e a casa 12 como referências."
     ],
     "circle": [
       "Círculo das quintas",
-      "Visualize e pratique"
+      "Visualize e pratique",
+      "Leia os graus acima dos acordes. Gire o círculo para transpor as progressões."
     ]
   },
   "hi": {
@@ -191,23 +365,52 @@ export const routeLocales = {
     ],
     "routine": [
       "दैनिक अभ्यास",
-      "एक टोनैलिटी · पाँच अभ्यास"
+      "एक ही की में निर्देशित अभ्यास"
     ],
-    "learn": [
-      "सीखें",
-      "इंटरैक्टिव फ्रेटबोर्ड पर अभ्यास करें"
+    "pentatonic": [
+      "पेंटाटोनिक",
+      "पेंटाटोनिक स्केल की पोज़िशन देखें",
+      "सभी जुड़े पोज़िशन दिख रहे हैं। किसी एक को अलग देखने के लिए चुनें।"
+    ],
+    "triads": [
+      "त्रिस्वर कॉर्ड",
+      "त्रिस्वरों के उलटाव देखें",
+      "तीनों स्वर साथ बजाएँ, फिर अलग-अलग। फ्रेटबोर्ड पर ऊपर जाते हुए ध्यान दें कि कॉर्ड का सबसे नीचा स्वर कौन सा है।"
+    ],
+    "arpeggios": [
+      "आर्पेजियो",
+      "कॉर्ड के स्वर एक-एक करके बजाएँ",
+      "कॉर्ड के स्वर एक-एक करके समान लय में बजाएँ। तृतीय स्वर सुनें, फिर उन्हीं स्वरों से वापस लौटें।"
+    ],
+    "caged": [
+      "CAGED",
+      "कॉर्ड के पाँच आकार आपस में जोड़ें",
+      "हर कॉर्ड आकार बजाएँ। एक के ऊपर एक लिखे सुर साथ बजते हैं; × का अर्थ है तार न बजाएँ।"
+    ],
+    "chords": [
+      "कॉर्ड",
+      "फ्रेटबोर्ड पर कॉर्ड के आकार खोजें",
+      "हर वॉइसिंग बजाकर उसी कॉर्ड के अगले आकार पर जाएँ। एक के ऊपर एक अंक साथ बजते हैं; × वाले तार को न बजाएँ।"
+    ],
+    "rhythm": [
+      "लय",
+      "स्ट्रमिंग पैटर्न का अभ्यास करें",
+      "कोई भी कॉर्ड बजाएँ या तारों को म्यूट करें।"
     ],
     "quiz": [
       "क्विज़",
-      "अपना ज्ञान परखें"
+      "अपना ज्ञान परखें",
+      "फ्रेटबोर्ड पर किसी भी सही स्थान को छुएँ।"
     ],
     "fretmap": [
       "फ्रेटबोर्ड मानचित्र",
-      "फ्रेटबोर्ड जानें"
+      "मूल स्वर खोजें",
+      "हर फ्रेट एक सेमीटोन बढ़ाता है। एक ही स्वर कई जगह मिलता है: खुले तार और 12वाँ फ्रेट अच्छे संकेत हैं।"
     ],
     "circle": [
       "पंचम चक्र",
-      "देखें और अभ्यास करें"
+      "देखें और अभ्यास करें",
+      "हर कॉर्ड के ऊपर की डिग्री पढ़ें। चक्र घुमाकर प्रोग्रेशन की टोनैलिटी बदलें।"
     ]
   },
   "id": {
@@ -221,23 +424,52 @@ export const routeLocales = {
     ],
     "routine": [
       "Latihan harian",
-      "Satu nada dasar · Lima latihan terpandu"
+      "Latihan terpandu dalam satu nada dasar"
     ],
-    "learn": [
-      "Belajar",
-      "Berlatih di fretboard interaktif"
+    "pentatonic": [
+      "Pentatonik",
+      "Jelajahi posisi tangga nada pentatonik",
+      "Semua posisi terhubung ditampilkan. Pilih satu untuk melihatnya sendiri."
+    ],
+    "triads": [
+      "Triad",
+      "Jelajahi inversi triad",
+      "Mainkan tiga nada bersamaan, lalu satu per satu. Perhatikan nada akor terendah saat bergerak naik di fretboard."
+    ],
+    "arpeggios": [
+      "Arpeggio",
+      "Mainkan nada akor satu per satu",
+      "Mainkan nada akor satu per satu dengan ketukan stabil. Dengarkan terts, lalu kembali melalui nada yang sama."
+    ],
+    "caged": [
+      "CAGED",
+      "Hubungkan kelima bentuk akor",
+      "Mainkan setiap bentuk akor. Nada bertumpuk dimainkan bersama; × berarti senar tidak dibunyikan."
+    ],
+    "chords": [
+      "Akor",
+      "Temukan bentuk akor pada fretboard",
+      "Mainkan tiap voicing lalu bentuk berikutnya dari akor yang sama. Angka bertumpuk dimainkan bersama; senar bertanda × tidak dibunyikan."
+    ],
+    "rhythm": [
+      "Ritme",
+      "Latih pola petikan ritmis",
+      "Gunakan akor apa saja atau redam senarnya."
     ],
     "quiz": [
       "Kuis",
-      "Uji pengetahuanmu"
+      "Uji pengetahuanmu",
+      "Ketuk posisi yang benar di fretboard."
     ],
     "fretmap": [
       "Peta fretboard",
-      "Jelajahi fretboard"
+      "Temukan nada dasar",
+      "Setiap fret menaikkan setengah nada. Nada yang sama ada di beberapa tempat: gunakan senar terbuka dan fret 12 sebagai patokan."
     ],
     "circle": [
       "Lingkaran kuint",
-      "Lihat dan berlatih"
+      "Lihat dan berlatih",
+      "Baca derajat di atas akor. Putar lingkaran untuk mentransposisi semua progresi."
     ]
   },
   "ja": {
@@ -251,23 +483,52 @@ export const routeLocales = {
     ],
     "routine": [
       "毎日の練習",
-      "1つのキー・5つの練習"
+      "ひとつのキーで取り組むガイド付き練習"
     ],
-    "learn": [
-      "学ぶ",
-      "操作できる指板で練習しましょう"
+    "pentatonic": [
+      "ペンタトニック",
+      "ペンタトニックのポジションを確認",
+      "つながる全ポジションを表示中。1つ選ぶと単独表示できます。"
+    ],
+    "triads": [
+      "トライアド",
+      "トライアドの転回形を確認",
+      "3音を同時に弾き、次に1音ずつ弾きます。指板を上がりながら一番低い構成音に注目しましょう。"
+    ],
+    "arpeggios": [
+      "アルペジオ",
+      "コードの構成音を一音ずつ弾く",
+      "コードの構成音を一定のテンポで1音ずつ弾きます。3度を聴き、同じ音を逆順に戻りましょう。"
+    ],
+    "caged": [
+      "CAGED",
+      "5つのコードフォームをつなげる",
+      "各コードフォームを弾こう。縦に並ぶ音は同時に弾き、×の弦は鳴らさない。"
+    ],
+    "chords": [
+      "コード",
+      "指板でコードフォームを探す",
+      "各ボイシングを弾き、同じコードの次のフォームへ進みます。縦に並ぶ数字は同時に弾き、×の弦は鳴らしません。"
+    ],
+    "rhythm": [
+      "リズム",
+      "ストロークパターンを練習",
+      "好きなコード、またはミュートした弦で弾きましょう。"
     ],
     "quiz": [
       "クイズ",
-      "知識を試す"
+      "知識を試す",
+      "指板上の正しい位置をタップしてください。"
     ],
     "fretmap": [
       "指板マップ",
-      "指板を探索"
+      "ルート音を探す",
+      "一フレットで半音上がります。同じ音はいくつもの場所にあります。開放弦と十二フレットを目印にしましょう。"
     ],
     "circle": [
       "五度圏",
-      "見て練習する"
+      "見て練習する",
+      "コードの上の度数を読みましょう。円を回すと各進行を移調できます。"
     ]
   },
   "ko": {
@@ -281,23 +542,52 @@ export const routeLocales = {
     ],
     "routine": [
       "매일 연습",
-      "하나의 조성 · 다섯 가지 연습"
+      "한 조성에서 진행하는 안내 연습"
     ],
-    "learn": [
-      "학습",
-      "인터랙티브 지판에서 연습하세요"
+    "pentatonic": [
+      "펜타토닉",
+      "펜타토닉 포지션 살펴보기",
+      "연결된 모든 포지션이 표시됩니다. 하나를 선택해 따로 보세요."
+    ],
+    "triads": [
+      "트라이어드",
+      "3화음의 자리바꿈 살펴보기",
+      "세 음을 함께 연주한 뒤 하나씩 연주하세요. 지판을 올라가며 가장 낮은 코드 음이 무엇인지 확인하세요."
+    ],
+    "arpeggios": [
+      "아르페지오",
+      "코드의 구성음을 하나씩 연주하기",
+      "코드 음을 일정한 박자로 하나씩 연주하세요. 3도 음을 듣고 같은 음을 거슬러 돌아오세요."
+    ],
+    "caged": [
+      "CAGED",
+      "다섯 가지 코드 모양 연결하기",
+      "각 코드 모양을 연주하세요. 세로로 쌓인 음은 함께 연주하고 ×는 소리 내지 마세요."
+    ],
+    "chords": [
+      "코드",
+      "지판에서 코드 모양 찾기",
+      "각 보이싱을 연주한 뒤 같은 코드의 다음 모양으로 이동하세요. 세로로 쌓인 숫자는 함께 연주하고 × 표시 현은 소리 내지 않습니다."
+    ],
+    "rhythm": [
+      "리듬",
+      "스트로크 패턴 연습하기",
+      "원하는 코드를 잡거나 줄을 뮤트하세요."
     ],
     "quiz": [
       "퀴즈",
-      "실력 확인"
+      "실력 확인",
+      "지판에서 맞는 위치를 누르세요."
     ],
     "fretmap": [
       "지판 지도",
-      "지판 탐색"
+      "근음 찾기",
+      "한 프렛은 반음입니다. 같은 음이 여러 곳에 있으므로 개방현과 12프렛을 기준으로 삼으세요."
     ],
     "circle": [
       "5도권",
-      "보고 연습하기"
+      "보고 연습하기",
+      "코드 위의 도수를 읽으세요. 원을 돌려 모든 진행을 이조하세요."
     ]
   },
   "zh-CN": {
@@ -311,23 +601,52 @@ export const routeLocales = {
     ],
     "routine": [
       "每日练习",
-      "一个调性 · 五项引导练习"
+      "在同一调内完成引导练习"
     ],
-    "learn": [
-      "学习",
-      "在交互式指板上练习"
+    "pentatonic": [
+      "五声音阶",
+      "探索五声音阶的把位",
+      "已显示所有相连把位，选择一个即可单独查看。"
+    ],
+    "triads": [
+      "三和弦",
+      "探索三和弦的转位",
+      "先同时弹奏三个音，再逐音弹奏。沿指板上行时，留意哪个和弦音最低。"
+    ],
+    "arpeggios": [
+      "琶音",
+      "逐个弹奏和弦音",
+      "以稳定节拍逐一弹奏和弦音，聆听三度音，再沿相同音符返回。"
+    ],
+    "caged": [
+      "CAGED",
+      "连接五种和弦指型",
+      "弹奏每个和弦指型。竖向排列的音同时弹奏；×表示不弹该弦。"
+    ],
+    "chords": [
+      "和弦",
+      "在指板上查找和弦指型",
+      "弹奏每个和弦排列，然后移动到同一和弦的下一个指型。竖排数字同时弹奏；×表示不弹该弦。"
+    ],
+    "rhythm": [
+      "节奏",
+      "练习扫弦节奏型",
+      "任选一个和弦，或将琴弦闷住。"
     ],
     "quiz": [
       "测验",
-      "检验所学"
+      "检验所学",
+      "点击指板上任意正确位置。"
     ],
     "fretmap": [
       "指板图",
-      "探索指板"
+      "查找根音",
+      "每一品升高半音。同一个音出现在多个位置，可以用空弦和第十二品作参照。"
     ],
     "circle": [
       "五度圈",
-      "观察与练习"
+      "观察与练习",
+      "阅读每个和弦上方的级数，旋转圆圈即可将所有进行移调。"
     ]
   },
   "ar": {
@@ -341,23 +660,52 @@ export const routeLocales = {
     ],
     "routine": [
       "التمرين اليومي",
-      "مقام واحد · خمسة تمارين موجّهة"
+      "تمارين موجهة في سلم واحد"
     ],
-    "learn": [
-      "تعلّم",
-      "تدرّب على لوحة الأصابع التفاعلية"
+    "pentatonic": [
+      "السلم الخماسي",
+      "استكشف مواضع السلم الخماسي",
+      "تظهر الأوضاع الخمسة المترابطة. اختر أحدها لعرضه منفردًا."
+    ],
+    "triads": [
+      "التآلفات الثلاثية",
+      "استكشف انقلابات التآلفات الثلاثية",
+      "اعزف النغمات الثلاث لكل تآلف معًا ثم منفردة. وأنت تصعد على الرقبة، لاحظ أيّ نغمة في التآلف هي الأغلظ."
+    ],
+    "arpeggios": [
+      "الأربيجات",
+      "اعزف نغمات التآلف واحدة تلو الأخرى",
+      "اعزف نغمات التآلف واحدة تلو الأخرى بنبض منتظم. أصغِ إلى الثالثة ثم عُد عبر النغمات نفسها."
+    ],
+    "caged": [
+      "CAGED",
+      "اربط بين الأشكال الخمسة للتآلفات",
+      "اعزف كل شكل للتآلف. اعزف النغمات المتراصّة معًا واكتم الأوتار المعلّمة بعلامة ×."
+    ],
+    "chords": [
+      "التآلفات",
+      "اعثر على أشكال التآلفات على لوحة الأصابع",
+      "اعزف كل توزيع ثم انتقل إلى الشكل التالي للتآلف نفسه. اعزف الأرقام المتراصّة عموديًا معًا واترك الوتر المعلّم بعلامة × صامتًا."
+    ],
+    "rhythm": [
+      "الإيقاع",
+      "تدرّب على أنماط الضرب الإيقاعي",
+      "استخدم أي تآلف أو اكتم الأوتار."
     ],
     "quiz": [
       "اختبار",
-      "اختبر معلوماتك"
+      "اختبر معلوماتك",
+      "المس أي موضع صحيح على لوحة الأصابع."
     ],
     "fretmap": [
       "خريطة لوحة الأصابع",
-      "استكشف لوحة الأصابع"
+      "اعثر على النغمات الأساسية",
+      "كل دستان نصف نغمة، والنغمة نفسها تتكرر في مواضع مختلفة. اتخذ من الأوتار المطلقة والدستان الثاني عشر علامات مرجعية."
     ],
     "circle": [
       "دائرة الخامسات",
-      "شاهد وتدرّب"
+      "شاهد وتدرّب",
+      "اقرأ الدرجة فوق كل تآلف. أدر الدائرة لنقل كل تتابع إلى مقام آخر."
     ]
   },
   "bn": {
@@ -371,23 +719,52 @@ export const routeLocales = {
     ],
     "routine": [
       "দৈনিক অনুশীলন",
-      "একটি টোনালিটি · পাঁচটি নির্দেশিত অনুশীলন"
+      "একই কী-তে নির্দেশিত অনুশীলন"
     ],
-    "learn": [
-      "শিখুন",
-      "ইন্টারঅ্যাকটিভ ফ্রেটবোর্ডে অনুশীলন করুন"
+    "pentatonic": [
+      "পেন্টাটোনিক",
+      "পেন্টাটোনিক স্কেলের অবস্থানগুলি দেখুন",
+      "সংযুক্ত পাঁচটি পজিশনই দেখা যাচ্ছে। আলাদা করে দেখতে একটি বাছুন।"
+    ],
+    "triads": [
+      "ত্রিস্বর কর্ড",
+      "ত্রিস্বরের বিভিন্ন বিন্যাস দেখুন",
+      "প্রতিটি বিন্যাসের তিনটি নোট একসঙ্গে বাজান, তারপর আলাদা করে তুলুন। ফ্রেটবোর্ডে এগোলে কোন নোটটি সবচেয়ে নিচু শোনায় খেয়াল করুন।"
+    ],
+    "arpeggios": [
+      "আর্পেজিও",
+      "কর্ডের স্বরগুলি একে একে বাজান",
+      "সমান তালে কর্ডের নোটগুলো একে একে বাজান। তৃতীয় স্বরটি শুনুন, তারপর একই নোট ধরে ফিরে আসুন।"
+    ],
+    "caged": [
+      "CAGED",
+      "কর্ডের পাঁচটি আকার মিলিয়ে নিন",
+      "প্রতিটি কর্ডের বিন্যাস বাজান। উপর-নিচে সাজানো নোট একসঙ্গে বাজে। × মানে তারটি নীরব রাখুন।"
+    ],
+    "chords": [
+      "কর্ড",
+      "ফ্রেটবোর্ডে কর্ড ধরার স্থান খুঁজুন",
+      "প্রতিটি বিন্যাস বাজিয়ে একই কর্ডের পরের বিন্যাসে যান। উপর-নিচে সাজানো সংখ্যাগুলো একসঙ্গে বাজান। × চিহ্নিত তারটি নীরব রাখুন।"
+    ],
+    "rhythm": [
+      "তাল",
+      "স্ট্রামিং প্যাটার্ন অনুশীলন করুন",
+      "যেকোনো কর্ড ধরুন, অথবা তারগুলো মিউট করুন।"
     ],
     "quiz": [
       "কুইজ",
-      "নিজেকে যাচাই করুন"
+      "নিজেকে যাচাই করুন",
+      "ফ্রেটবোর্ডে যেকোনো সঠিক অবস্থানে স্পর্শ করুন।"
     ],
     "fretmap": [
       "ফ্রেটবোর্ডের মানচিত্র",
-      "ফ্রেটবোর্ড ঘুরে দেখুন"
+      "মূল স্বরগুলি খুঁজুন",
+      "এক ফ্রেট এক সেমিটোন। একই নোট একাধিক জায়গায় থাকে। খোলা তার আর দ্বাদশ ফ্রেটকে চেনার চিহ্ন করুন।"
     ],
     "circle": [
       "পঞ্চমের চক্র",
-      "দেখুন ও অনুশীলন করুন"
+      "দেখুন ও অনুশীলন করুন",
+      "প্রতিটি কর্ডের ওপরের ধাপটি পড়ুন। সব ক্রমকে অন্য টোনালিটিতে নিতে চক্র ঘোরান।"
     ]
   },
   "ru": {
@@ -401,23 +778,180 @@ export const routeLocales = {
     ],
     "routine": [
       "Ежедневная тренировка",
-      "Одна тональность · Пять упражнений с подсказками"
+      "Упражнения с подсказками в одной тональности"
     ],
-    "learn": [
-      "Обучение",
-      "Занимайтесь на интерактивном грифе"
+    "pentatonic": [
+      "Пентатоника",
+      "Изучайте позиции пентатоники",
+      "Показаны все пять связанных позиций. Выберите одну, чтобы рассмотреть её отдельно."
+    ],
+    "triads": [
+      "Трезвучия",
+      "Изучайте обращения трезвучий",
+      "Сыграйте три ноты каждого расположения вместе, затем по отдельности. При движении вверх по грифу замечайте, какая нота аккорда звучит ниже всех."
+    ],
+    "arpeggios": [
+      "Арпеджио",
+      "Играйте звуки аккорда по одному",
+      "Играйте звуки аккорда по одному в ровном ритме. Вслушайтесь в терцию, затем пройдите те же ноты в обратном порядке."
+    ],
+    "caged": [
+      "CAGED",
+      "Соедините пять аппликатур аккордов",
+      "Сыграйте каждую форму аккорда. Ноты друг над другом звучат вместе, × означает приглушение."
+    ],
+    "chords": [
+      "Аккорды",
+      "Находите аппликатуры аккордов на грифе",
+      "Сыграйте каждое расположение и перейдите к следующей форме того же аккорда. Цифры друг над другом звучат вместе. Струну со знаком × заглушите."
+    ],
+    "rhythm": [
+      "Ритм",
+      "Отрабатывайте ритмический бой",
+      "Возьмите любой аккорд или приглушите струны."
     ],
     "quiz": [
       "Викторина",
-      "Проверьте свои знания"
+      "Проверьте свои знания",
+      "Коснитесь любого верного места на грифе."
     ],
     "fretmap": [
       "Карта грифа",
-      "Изучайте гриф"
+      "Находите основные тоны",
+      "Один лад — один полутон. Одна и та же нота встречается в нескольких местах. Ориентируйтесь по открытым струнам и двенадцатому ладу."
     ],
     "circle": [
       "Квинтовый круг",
-      "Изучайте и играйте"
+      "Изучайте и играйте",
+      "Читайте ступени над аккордами. Поверните круг, чтобы перенести все последовательности в другую тональность."
     ]
+  }
+};
+export const menuLabels = {
+  "en": {
+    "Fretboard": "Fretboard",
+    "Training": "Training",
+    "Music theory": "Music theory",
+    "Penta": "Penta",
+    "Map": "Map",
+    "Fundamentals": "Fundamentals",
+    "Explanations, diagrams and tips": "Explanations, diagrams and tips"
+  },
+  "fr": {
+    "Fretboard": "Manche",
+    "Training": "Entraînement",
+    "Music theory": "Théorie musicale",
+    "Penta": "Penta",
+    "Map": "Carte",
+    "Fundamentals": "Fondamentaux",
+    "Explanations, diagrams and tips": "Explications, schémas et conseils"
+  },
+  "es": {
+    "Fretboard": "Diapasón",
+    "Training": "Entrenamiento",
+    "Music theory": "Teoría musical",
+    "Penta": "Penta",
+    "Map": "Mapa",
+    "Fundamentals": "Fundamentos",
+    "Explanations, diagrams and tips": "Explicaciones, diagramas y consejos"
+  },
+  "de": {
+    "Fretboard": "Griffbrett",
+    "Training": "Training",
+    "Music theory": "Musiktheorie",
+    "Penta": "Penta",
+    "Map": "Karte",
+    "Fundamentals": "Grundlagen",
+    "Explanations, diagrams and tips": "Erklärungen, Diagramme und Tipps"
+  },
+  "it": {
+    "Fretboard": "Tastiera",
+    "Training": "Allenamento",
+    "Music theory": "Teoria musicale",
+    "Penta": "Penta",
+    "Map": "Mappa",
+    "Fundamentals": "Fondamenti",
+    "Explanations, diagrams and tips": "Spiegazioni, schemi e consigli"
+  },
+  "pt-BR": {
+    "Fretboard": "Braço",
+    "Training": "Treino",
+    "Music theory": "Teoria musical",
+    "Penta": "Penta",
+    "Map": "Mapa",
+    "Fundamentals": "Fundamentos",
+    "Explanations, diagrams and tips": "Explicações, diagramas e dicas"
+  },
+  "hi": {
+    "Fretboard": "फ्रेटबोर्ड",
+    "Training": "अभ्यास",
+    "Music theory": "संगीत सिद्धांत",
+    "Penta": "पेंटा",
+    "Map": "नक्शा",
+    "Fundamentals": "मूल बातें",
+    "Explanations, diagrams and tips": "समझाइश, चित्र और अभ्यास के सुझाव"
+  },
+  "id": {
+    "Fretboard": "Fretboard",
+    "Training": "Latihan",
+    "Music theory": "Teori musik",
+    "Penta": "Penta",
+    "Map": "Peta",
+    "Fundamentals": "Dasar-dasar",
+    "Explanations, diagrams and tips": "Penjelasan, diagram, dan tips"
+  },
+  "ja": {
+    "Fretboard": "指板",
+    "Training": "トレーニング",
+    "Music theory": "音楽理論",
+    "Penta": "ペンタ",
+    "Map": "マップ",
+    "Fundamentals": "基礎知識",
+    "Explanations, diagrams and tips": "解説・図解・練習のヒント"
+  },
+  "ko": {
+    "Fretboard": "지판",
+    "Training": "트레이닝",
+    "Music theory": "음악 이론",
+    "Penta": "펜타",
+    "Map": "지도",
+    "Fundamentals": "기초 이론",
+    "Explanations, diagrams and tips": "설명, 도표와 연습 팁"
+  },
+  "zh-CN": {
+    "Fretboard": "指板",
+    "Training": "训练",
+    "Music theory": "乐理",
+    "Penta": "五声音阶",
+    "Map": "指板图",
+    "Fundamentals": "基础知识",
+    "Explanations, diagrams and tips": "讲解、图示与练习技巧"
+  },
+  "ar": {
+    "Fretboard": "لوحة الأصابع",
+    "Training": "تدريب",
+    "Music theory": "نظرية الموسيقى",
+    "Penta": "خماسي",
+    "Map": "خريطة",
+    "Fundamentals": "الأساسيات",
+    "Explanations, diagrams and tips": "شروح ورسوم وإرشادات"
+  },
+  "bn": {
+    "Fretboard": "ফ্রেটবোর্ড",
+    "Training": "অনুশীলন",
+    "Music theory": "সংগীততত্ত্ব",
+    "Penta": "পেন্টাটোনিক",
+    "Map": "মানচিত্র",
+    "Fundamentals": "মৌলিক ধারণা",
+    "Explanations, diagrams and tips": "ব্যাখ্যা, চিত্র ও পরামর্শ"
+  },
+  "ru": {
+    "Fretboard": "Гриф",
+    "Training": "Тренировка",
+    "Music theory": "Теория музыки",
+    "Penta": "Пентатоника",
+    "Map": "Карта",
+    "Fundamentals": "Основы",
+    "Explanations, diagrams and tips": "Объяснения, схемы и советы"
   }
 };

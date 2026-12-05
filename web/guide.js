@@ -7,6 +7,11 @@
    link.setAttribute('href', link.getAttribute('href') + 'index.html');
   }
   for (const language of data.languages) language.href += 'index.html';
+  for (const link of document.querySelectorAll('[data-app-screen]')) {
+   const entry=new URL('/index.html',location.href);
+   entry.search=new URLSearchParams({instrument:data.instrument,lang:data.locale,screen:link.dataset.appScreen});
+   link.href=entry.href;
+  }
  }
  // The document route is authoritative; a remembered instrument must never
  // relabel a guitar lesson as bass or display the wrong number of strings.

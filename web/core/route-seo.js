@@ -26,6 +26,7 @@ export function appAlternates(screen, instrument) {
 }
 
 export function appSummary(screen, instrument, brand, localized) {
-  const [label, description] = localized[screen];
+  const [label, summary, detail] = localized[screen];
+  const description = detail ? brand + ' · ' + summary + ' — ' + detail : summary;
   return {title:label + ' · ' + brand, description};
 }

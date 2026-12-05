@@ -1,5 +1,7 @@
 import wordmarks from './web/core/product-wordmarks.js';
-import {routeLocales} from './web/core/route-locales.js';
+import guideRoutes from './web/core/guide-routes.js';
+import {homeFeature} from './web/core/feature-menu.js';
+import {menuLabels, routeLocales} from './web/core/route-locales.js';
 import {appAlternates, appCanonical, appSummary, ogLocales, requestedLocale} from './web/core/route-seo.js';
 import {legacyDestination, matchRoute, routeInstrument, screensForInstrument} from './web/core/routes.js';
 import { handlePlayBilling } from './server/play-billing.mjs';
@@ -29,7 +31,7 @@ export default {
     const brand = wordmarks.get(language, instrument.name).name;
     const {title, description} = appSummary(screen, instrumentId, brand, localized);
     const image = `https://fretboard-hero.com/assets/instruments/${instrument.key}/og.jpg?v=20261020.1`;
-    const imageAlt = title;
+    const labels = menuLabels[language || 'en'];
     const attr = (name, value) => ({ element(el) { el.setAttribute(name, value); } });
     const rewriter = new HTMLRewriter()
       .on('html', { element(el) {
@@ -53,7 +55,7 @@ export default {
       .on('meta[property="og:image:type"]', attr('content', 'image/jpeg'))
       .on('meta[property="og:image:width"]', attr('content', '1024'))
       .on('meta[property="og:image:height"]', attr('content', '500'))
-      .on('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', attr('content', imageAlt))
+      .on('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', attr('content', title))
       .on('#home .hero-name', { element(el) { el.setInnerContent(brand); } })
       .on('#productStructuredData', { element(el) {
         el.setInnerContent(JSON.stringify({
@@ -62,20 +64,26 @@ export default {
           applicationCategory:'EducationalApplication', operatingSystem:'Web browser',
           isAccessibleForFree:true, inLanguage:language || 'en', image,
           author:{'@type':'Person',name:'Jean-François Seignemorte'},
-          featureList:screensForInstrument(instrumentId).map(screen => localized[screen][0])
+          featureList:[...screensForInstrument(instrumentId).map(screen => localized[screen][0]), labels.Fundamentals]
         }).replace(/</g, '\\u003c'), {html:true});
       } });
     // These are also the initial crawlable links before the app mounts.
-    for (const target of screensForInstrument(instrumentId)) {
-      const labels = localized[target];
-      const selector = target === 'tuner' ? '#homeTuner' : `#home a[data-go="${target}"]`;
-      rewriter.on(selector, attr('href', appCanonical(target, instrumentId, language)));
-      if (localized) {
-        rewriter.on(selector + ' strong', {element(el) { el.setInnerContent(labels[0]); }});
-        rewriter.on(selector + ' small', {element(el) { el.setInnerContent(labels[1]); }});
-      }
+    for (const [selector, label] of Object.entries({homeFretboardLabel:'Fretboard',homeTrainingLabel:'Training',homeTheoryLabel:'Music theory'})) {
+      rewriter.on('#'+selector, {element(el) { el.setInnerContent(labels[label]); }});
+    }
+    for (const slot of [...screensForInstrument('guitar'),'fundamentals']) {
+      const {screen:target, label, icon} = homeFeature(slot, instrumentId);
+      const selector = `#home a[data-feature-slot="${slot}"]`;
+      const guide = slot === 'fundamentals';
+      const href = guide ? guideRoutes.route(language || 'en', instrumentId) : appCanonical(target, instrumentId, language);
+      rewriter.on(selector, {element(el) {
+        el.setAttribute('href', href);
+        if (!guide && target !== 'tuner') el.setAttribute('data-go', target);
+      }});
+      rewriter.on(selector+' img', attr('src', icon));
+      rewriter.on(selector+' strong', {element(el) { el.setInnerContent(labels[label] || localized[target][0]); }});
+      rewriter.on(selector+' small', {element(el) { el.setInnerContent(guide ? labels['Explanations, diagrams and tips'] : localized[target][1]); }});
     }
     return rewriter.transform(response);
   }
 };
-

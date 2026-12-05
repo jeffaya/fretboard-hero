@@ -21,7 +21,7 @@ test('Every app language has complete translated courses and UI, with no paragra
  }
 });
 test('Every lesson has initial HTML illustrations, correct product branding and reciprocal language routes',async()=>{
- await content();const canonicals=new Set();
+ await content();const {matchRoute}=await import('../core/routes.js');const canonicals=new Set();
  for(const locale of routes.languages)for(const instrument of routes.instruments)for(const topic of routes.topics){
   const route=routes.route(locale,instrument,topic),html=generated.get('web'+route+'index.html');
   assert.match(html,new RegExp(`<html lang="${locale}"${locale==='ar'?' dir="rtl"':''}>`));assert.equal((html.match(/<h1>/g)||[]).length,1);
@@ -45,12 +45,12 @@ test('Every lesson has initial HTML illustrations, correct product branding and 
   assert.equal(menus.length,1,route);
   const links=[...menus[0][1].matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
   assert.deepEqual(links.map(link=>link[1]),routes.topics.map(t=>routes.route(locale,instrument,t)));
-  assert.equal(links[0][2],copy[locale].nav[0]);
+  assert.equal(links[0][2],require(`../locales/${locale}.json`).Fundamentals);
   for(const match of html.matchAll(/(?:href|src)="([^"]+)"/g)){
    const value=decode(match[1]);if(value.startsWith('#')||value.startsWith('mailto:'))continue;
    const url=new URL(value,origin);if(url.origin!==origin)continue;
    let pathname=url.pathname;if(pathname==='/')pathname='/index.html';if(pathname==='/privacy')pathname='/privacy.html';if(pathname.endsWith('/'))pathname+='index.html';
-   assert.ok(generated.has('web'+pathname)||fs.existsSync('web'+pathname),route+': '+pathname);
+   assert.ok(matchRoute(url.pathname)||generated.has('web'+pathname)||fs.existsSync('web'+pathname),route+': '+pathname);
   }
  }
  assert.equal(canonicals.size,routes.languages.length*routes.instruments.length*routes.topics.length);

@@ -7,13 +7,15 @@
     'ukulele':{instrumentKey:'ukulele',instrument:'./instruments/ukulele.js?v=10.61.0',productKey:'ukulele',product:'./products/ukulele-fretboard-hero.js?v=10.61.0'},
   });
   const supported=value=>Object.hasOwn(catalog,value);
-  function resolve(defaultInstrument,search=location.search,pathInstrument=null){
+  function resolve(defaultInstrument,search=location.search,pathname=location.pathname){
     if(!supported(defaultInstrument))throw new Error('Unknown instrument "'+defaultInstrument+'". Supported: '+Object.keys(catalog).join(', '));
     let selected;try{
       selected=localStorage.getItem('fretboard-instrument')||sessionStorage.getItem('fretboard-home-instrument');
       if(selected&&!supported(selected)){localStorage.removeItem('fretboard-instrument');sessionStorage.removeItem('fretboard-home-instrument')}
     }catch{}
-    const requested=pathInstrument || new URLSearchParams(search).get('instrument');
+    const slug=(pathname || '').split('/')[1];
+    const pathInstrument=slug === 'bass' ? 'bass-4' : slug;
+    const requested=(supported(pathInstrument) && pathInstrument) || new URLSearchParams(search).get('instrument');
     if(supported(requested)){try{localStorage.setItem('fretboard-instrument',requested)}catch{}return requested}
     return supported(selected)?selected:defaultInstrument;
   }

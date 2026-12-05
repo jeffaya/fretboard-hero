@@ -70,7 +70,16 @@ export function createNavigation() {
     metadata();
     listeners.forEach(listener => listener(screen));
   });
-  return {read: () => screen, write, canHandle, subscribe: listener => listeners.add(listener)};
+  function publicURL(target) {
+    const url = new URL(appCanonical(target, instrument, requestedLocale(new URL(location.href))));
+    const configured = window.FRETBOARD_SITE_CONFIG.publicUrl;
+    if (configured) {
+      const base = new URL(configured);
+      if (['https:','http:'].includes(base.protocol)) return new URL(url.pathname + url.search, base.origin).href;
+    }
+    return url.href;
+  }
+  return {read: () => screen, write, canHandle, publicURL, subscribe: listener => listeners.add(listener)};
 }
 
 window.FretboardNavigation = createNavigation();
