@@ -45,7 +45,12 @@
       const wordmark=FretboardWordmarks.get(FretboardI18n.locale,product.branding.instrumentName);
       window.FRETBOARD_ACTIVE_PRODUCT={...product,name:wordmark.name,instrument:entry.instrumentKey};window.FRETBOARD_ACTIVE_INSTRUMENT=instrument;
       document.documentElement.dataset.instrument=config.instrument;
-      const artworkReady=loadArtwork(wordmark.asset);
+      const artworkReady=loadArtwork(wordmark.asset).then(loaded=>{
+        if(!loaded){
+          logo.remove();
+          document.querySelector('#home .hero-name').className='hero-logo-fallback';
+        }
+      });
       window.ProductShell.apply(product,instrument,wordmark.name);
       await load('./core/navigation.js?v=10.61.0','module');
       await load('./core/footer.js?v=10.52.0');
@@ -57,10 +62,8 @@
       FretboardI18n.mount();
       FretboardNavigation.write(FretboardNavigation.read(),{replace:true});
       await load('./tuner.js?v=10.61.0');
-      if(!await artworkReady){
-        logo.remove();
-        document.querySelector('#home .hero-name').className='hero-logo-fallback';
-      }
+      // A deep link hides the home SVG. Its image event may be deferred until Home is visible.
+      if(FretboardNavigation.read()==='home')await artworkReady;
       document.body.removeAttribute('data-loading');
       document.body.setAttribute('aria-busy','false');
       document.querySelector('#startupLoader').hidden=true;
