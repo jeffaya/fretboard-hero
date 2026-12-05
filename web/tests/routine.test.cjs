@@ -1,18 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const base=path.join(__dirname,'..');
-function runtime(){const c={window:{}};vm.createContext(c);for(const name of ['core/i18n','core/music-theory','instruments/guitar','instruments/bass-4','instruments/ukulele','core/fretboard-engine','core/triad-engine','core/chord-engine','core/pentatonic-renderer','core/routine-melody','core/routine-patterns','core/routine-exercises','core/routine-renderer','core/routine-guide','core/routine-rhythm','core/routine-echo','core/routine-rhythm-audio','core/routine-strumming','core/routine-encouragement','core/chord-detector','core/pitch-detector']){vm.runInContext(fs.readFileSync(path.join(base,name+'.js'),'utf8'),c);Object.assign(c,c.window)}return c}
+function runtime(){const c={window:{}};vm.createContext(c);for(const name of ['core/i18n','core/music-theory','instruments/guitar','instruments/bass-4','instruments/ukulele','core/fretboard-engine','core/triad-engine','core/chord-engine','core/pentatonic-renderer','core/routine-melody','core/rhythm-patterns','core/routine-exercises','core/routine-renderer','core/routine-guide','core/rhythm-input','core/rhythm-clock','core/rhythm-echo','core/rhythm-audio','core/rhythm-player','core/routine-encouragement','core/chord-detector','core/pitch-detector']){vm.runInContext(fs.readFileSync(path.join(base,name+'.js'),'utf8'),c);Object.assign(c,c.window)}return c}
 function rng(seed){return()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)}
 const flatten=e=>e.columns.flatMap(c=>c.notes);
 const playedStrings=e=>[...new Set(flatten(e).map(n=>n.string))].sort().join(',');
-test('All keys, qualities and instruments have five playable and musically correct exercises',()=>{
+test('All keys, qualities and instruments have their instrument-specific playable and musically correct exercises',()=>{
  const c=runtime();let count=0;
  for(const profile of Object.values(c.FRETBOARD_INSTRUMENTS))for(const root of c.MusicTheory.NOTES)for(const quality of ['major','minor'])for(let seed=1;seed<=8;seed++){
   const engine=c.FretboardEngine.createInstrumentEngine(profile),rootPC=c.MusicTheory.PC[root],label=`${profile.id} ${root} ${quality} seed ${seed}`;
   let exercises;assert.doesNotThrow(()=>exercises=c.RoutineExercises.create({engine,root,quality,random:rng(seed)}),label);
-  const lastStep={guitar:'Rhythm',bass:'Arpeggios',ukulele:'Chords'}[profile.family];
-  assert.deepEqual(Array.from(exercises,e=>e.step),['Root','Scale','Penta','Triads',lastStep]);
+  const finalSteps={guitar:[],bass:['Arpeggios'],ukulele:['Chords']}[profile.family];
+  assert.deepEqual(Array.from(exercises,e=>e.step),['Root','Scale','Penta','Triads',...finalSteps]);
   const triads=exercises.find(e=>e.id==='triads'),chords=exercises.find(e=>e.id==='chords');
-  for(const e of exercises){assert.equal(e.root,root);assert.equal(e.quality,quality);assert.ok(e.strumming||e.columns.length,label);for(const n of flatten(e)){assert.ok(n.string>=0&&n.string<engine.stringCount,label);assert.ok(n.fret>=0&&n.fret<=(e.id==='penta'&&profile.family==='guitar'?engine.maxFret:15),label)}}
+  for(const e of exercises){assert.equal(e.root,root);assert.equal(e.quality,quality);assert.ok(e.columns.length,label);for(const n of flatten(e)){assert.ok(n.string>=0&&n.string<engine.stringCount,label);assert.ok(n.fret>=0&&n.fret<=(e.id==='penta'&&profile.family==='guitar'?engine.maxFret:15),label)}}
   for(const n of flatten(exercises[0]))assert.equal(engine.noteAt(n.string,n.fret),rootPC,label);
   const scale=flatten(exercises[1]),intervals=quality==='major'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10],first=engine.midiAt(scale[0].string,scale[0].fret);
   assert.equal(engine.noteAt(scale[0].string,scale[0].fret),rootPC);assert.equal((scale.length-1)%7,0);assert.ok(scale.length>=8);
@@ -21,7 +21,7 @@ test('All keys, qualities and instruments have five playable and musically corre
   const inversions=new Set(triads.columns.filter(col=>col.notes.length===3).map(c=>c.label)).size;
   if(profile.family==='guitar')assert.equal(inversions,3,label);else assert.ok(inversions>=2,label);
   for(const col of triads.columns){assert.equal(col.notes.length,col.kind==='third'?1:3);assert.equal(new Set(col.notes.map(n=>engine.noteAt(n.string,n.fret))).size,col.notes.length);for(const n of col.notes)assert.ok(tones.includes(engine.noteAt(n.string,n.fret)),label)}
-  for(const col of chords.columns){const pcs=tones;for(const n of col.notes)assert.ok(pcs.includes(engine.noteAt(n.string,n.fret)),label)}
+  for(const col of chords?.columns||[]){const pcs=tones;for(const n of col.notes)assert.ok(pcs.includes(engine.noteAt(n.string,n.fret)),label)}
   if(profile.family==='bass'){assert.equal(chords.step,'Arpeggios');const arp=flatten(chords);for(let i=1;i<(arp.length+1)/2;i++)assert.ok(arp[i].midi>arp[i-1].midi)}else if(profile.family!=='guitar'){assert.ok(chords.columns.length>=3,label);for(const col of chords.columns)assert.equal(new Set(col.notes.map(n=>engine.noteAt(n.string,n.fret))).size,3)}
   const penta=c.MusicTheory.pentatonicPCs(rootPC,quality);assert.equal(flatten(exercises[2]).length,profile.family==='guitar'?58:4*engine.stringCount-1);for(const n of flatten(exercises[2]))assert.ok(penta.includes(engine.noteAt(n.string,n.fret)),label);
   for(const e of exercises.filter(e=>(e.id==='scale'||(e.id==='penta'&&profile.family!=='guitar'))||(e.id==='chords'&&profile.family==='bass'))){
@@ -101,7 +101,7 @@ class Node{
  constructor(){this.children=[];this.events={};this.attrs={};this.dataset={};this.style={};this.classes=new Set();this.classList={contains:k=>this.classes.has(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};this.textContent='';this.hidden=false;this.parentElement={clientWidth:390}}
  append(...nodes){this.children.push(...nodes)}replaceChildren(){this.children=[]}querySelectorAll(){return this.children}querySelector(){return null}getAttribute(k){return this.attrs[k]}setAttribute(k,v){this.attrs[k]=v}addEventListener(k,f){this.events[k]=f}click(){this.events.click?.()}focus(){}scrollIntoView(){}
 }
-function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=false,encouragementRandom=Math.random,instrument='guitar'}={}){
+function sessionRuntime(demo=false,enabled=true,{storage=new Map(),rhythm=false,playback=false,encouragementRandom=Math.random,instrument='guitar'}={}){
  const c=runtime(),nodes=new Map(),root={querySelector:s=>{if(!nodes.has(s))nodes.set(s,new Node());return nodes.get(s)}};
  c.document={createElement:()=>new Node(),createElementNS:()=>new Node(),addEventListener(){}};c.opens=0;
  c.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
@@ -115,8 +115,13 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),playback=fals
  vm.runInContext(fs.readFileSync(path.join(base,'core/access.js'),'utf8'),c);
  c.window.FRETBOARD_ACCESS=c.window.FretboardAccess.create(!demo);c.window.FRETBOARD_PREMIUM={mark(){},open(){c.opens++}};
 
- if(playback)c.RoutineRhythmAudio={create:()=>({open:async()=>true,close(){},stop(){},schedule(){c.scheduled=(c.scheduled||0)+1}})};
- const createStrumming=c.RoutineStrumming.create;c.RoutineStrumming={create(options){const strumming=createStrumming(options),update=strumming.update;strumming.update=function(e,...rest){if(e?.strumming)c.lastExercise=e;return update.call(this,e,...rest)};return strumming}};
+ if(playback)c.RhythmAudio={create:()=>({open:async()=>true,close(){},stop(){},schedule(){c.scheduled=(c.scheduled||0)+1}})};
+ if(rhythm){
+  c.window.FRETBOARD_SITE_CONFIG={instrument};
+  vm.runInContext(fs.readFileSync(path.join(base,'core/rhythm-session.js'),'utf8'),c);
+  const session=c.window.RhythmSession.create({root});
+  return {c,session,nodes};
+ }
  vm.runInContext(fs.readFileSync(path.join(base,'core/routine-session.js'),'utf8'),c);
  const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS[instrument]),session=c.window.RoutineSession.create({root,engine,refreshControls(){},renderBoard:(_,exercise)=>{c.lastExercise=exercise},pulseCount(){c.pulses=(c.pulses||0)+1},random:rng(321),encouragementRandom});
  const nextGroup=()=>{nodes.get('#routineNext').click();flush()};
@@ -149,29 +154,29 @@ test('Scale sections keep progress when storage is blocked',()=>{
  r.nextGroup();assert.equal(r.c.lastExercise.columns.length,7);assert.ok(r.nodes.get('#routineHint').textContent.includes('Returning'));
  assert.equal(r.stage('scale').classes.has('is-complete'),false);r.nextGroup();assert.equal(r.c.lastExercise.id,'penta');assert.equal(r.stage('scale').classes.has('is-complete'),true);
 });
-test('Demo permits all five stages and completion, but blocks other roots and major without resetting progress',()=>{
+test('Demo permits all four guitar stages and completion, but blocks other roots and major without resetting progress',()=>{
  const r=sessionRuntime(true);r.session.enter();
  r.next();assert.equal(r.c.lastExercise.id,'scale');
  r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='C').click();r.nodes.get('#routineQualityControls').children[0].click();
  assert.equal(r.c.opens,2);assert.equal(r.c.lastExercise.id,'scale');assert.equal(r.c.lastExercise.root,'A');assert.equal(r.c.lastExercise.quality,'minor');
- for(const stage of ['scale','penta','triads','chords']){
+ for(const stage of ['scale','penta','triads']){
   assert.equal(r.c.lastExercise.id,stage);r.next();
  }
  assert.equal(r.nodes.get('#routineTitle').textContent,'Routine complete!');assert.equal(r.nodes.get('#routineNext').hidden,true);assert.equal(r.nodes.get('#routineFinish').hidden,false);
- assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,5);assert.equal(r.nodes.get('#routineListening').hidden,true);
+ assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,4);assert.equal(r.nodes.get('#routineListening').hidden,true);
  r.session.enter();assert.equal(r.c.lastExercise.id,'root');assert.equal(r.nodes.get('#routineFinish').hidden,true);
 });
 test('Unlocked root and quality selection reset all stages and entry chooses a fresh root',()=>{
  const r=sessionRuntime();r.session.enter();const first=r.c.lastExercise.root;
  r.next();r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='C').click();r.nodes.get('#routineQualityControls').children[0].click();
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.c.lastExercise.root,'C');assert.equal(r.c.lastExercise.quality,'major');
- for(let i=0;i<5;i++){assert.equal(r.c.lastExercise.root,'C');assert.equal(r.c.lastExercise.quality,'major');r.next()}
+ for(let i=0;i<4;i++){assert.equal(r.c.lastExercise.root,'C');assert.equal(r.c.lastExercise.quality,'major');r.next()}
  r.nodes.get('#routineRootControls').children.find(b=>b.dataset.value==='D').click();assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.c.lastExercise.root,'D');assert.equal(r.stage('root').children[0].attrs['aria-current'],'step');
  const roots=new Set([first]);for(let i=0;i<10;i++){r.session.enter();roots.add(r.c.lastExercise.root)}assert.ok(roots.size>1);assert.equal(r.c.opens,0);
 });
 test('Progress navigation reuses exercises and marks the active step',()=>{
  const r=sessionRuntime();r.session.enter();const first=r.c.lastExercise;
- r.stage('chords').children[0].click();assert.equal(r.c.lastExercise.id,'chords');
+ r.stage('triads').children[0].click();assert.equal(r.c.lastExercise.id,'triads');
  assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,0);
  r.stage('root').children[0].click();assert.equal(JSON.stringify(r.c.lastExercise),JSON.stringify(first));
  assert.equal(r.nodes.get('#routineDescription').hidden,false);
@@ -179,7 +184,7 @@ test('Progress navigation reuses exercises and marks the active step',()=>{
 });
 
 test('Skipping ahead does not complete unplayed routine stages',()=>{
- const r=sessionRuntime();r.session.enter();r.stage('chords').children[0].click();
+ const r=sessionRuntime();r.session.enter();r.stage('triads').children[0].click();
  r.next();
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.nodes.get('#routineFinish').hidden,true);
 });
@@ -188,7 +193,7 @@ test('Replay clears completed stages, changes the premium root and retains the s
  const r=sessionRuntime();r.session.enter();r.nodes.get('#routineQualityControls').children[0].click();
  for(let round=0;round<3;round++){
   const previous=r.c.lastExercise.root;
-  for(let i=0;i<5;i++)r.next();
+  for(let i=0;i<4;i++)r.next();
   r.nodes.get('#routineReplay').click();
   assert.equal(r.c.lastExercise.id,'root');assert.notEqual(r.c.lastExercise.root,previous);assert.equal(r.c.lastExercise.quality,'major');
   assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.nodes.get('#routineNext').hidden,false);
@@ -199,7 +204,7 @@ test('Replay clears completed stages, changes the premium root and retains the s
 
 test('Replay remains available in the demo and keeps A minor without opening Premium',()=>{
  const r=sessionRuntime(true);r.session.enter();
- for(let i=0;i<5;i++)r.next();
+ for(let i=0;i<4;i++)r.next();
  r.nodes.get('#routineReplay').click();
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.c.lastExercise.root,'A');assert.equal(r.c.lastExercise.quality,'minor');
  assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.c.opens,0);
@@ -219,7 +224,6 @@ test('A complete routine uses distinct localized inspirations, keeps each credit
  const seen=[];
  for(let step=0;step<40&&r.nodes.get('#routineFinish').hidden;step++){
   r.nodes.get('#routineNext').click();
-  if(r.nodes.get('#routineTransition').hidden)continue; // strumming has multiple patterns
   const message=r.nodes.get('#routineEncouragementDetail').textContent;
   const author=r.nodes.get('#routineEncouragementAuthor').textContent;
   const expected=r.c.RoutineEncouragement.messages.find(entry=>fr[entry.text]===message);
@@ -233,14 +237,14 @@ test('A complete routine uses distinct localized inspirations, keeps each credit
   seen.push(message);r.flush();assert.equal(r.nodes.get('#routineTransition').hidden,true);
  }
  assert.equal(r.nodes.get('#routineFinish').hidden,false);
- assert.equal(seen.length,12);assert.equal(new Set(seen.slice(0,10)).size,10);assert.notEqual(seen[9],seen[10]);
+ assert.equal(seen.length,11);assert.equal(new Set(seen.slice(0,10)).size,10);assert.notEqual(seen[9],seen[10]);
  r.nodes.get('#routineReplay').click();r.nodes.get('#routineNext').click();
  assert.equal(r.nodes.get('#routineEncouragementDetail').textContent,seen[0]);
  r.session.leave();r.flush();assert.equal(r.nodes.get('#routineTransition').hidden,true);
 });
 test('Leaving or choosing a step cancels a pending transition',()=>{
  const r=sessionRuntime(true);r.session.enter();r.nodes.get('#routineNext').click();r.session.leave();r.flush();assert.equal(r.c.lastExercise.id,'root');
- r.session.enter();r.nodes.get('#routineNext').click();r.stage('chords').children[0].click();r.flush();assert.equal(r.c.lastExercise.id,'chords');
+ r.session.enter();r.nodes.get('#routineNext').click();r.stage('triads').children[0].click();r.flush();assert.equal(r.c.lastExercise.id,'triads');
 });
 test('A saved microphone-off choice leaves the routine offline until enabled',()=>{
  const r=sessionRuntime(true,false);r.session.enter();assert.equal(r.c.audio.state,'off');assert.equal(r.nodes.get('#routineListening').hidden,false);assert.equal(r.nodes.get('#routineMicStatus').textContent,'Microphone off');
@@ -253,9 +257,9 @@ test('Routine entry defaults to listening, remembers off, and replay respects th
  const r=sessionRuntime(true);assert.equal(r.c.audio.state,'off');r.session.enter();assert.equal(r.c.audio.state,'on');
  r.nodes.get('#routineMic').click();assert.equal(r.c.audio.state,'off');assert.equal(r.c.micPreference.enabled,false);
  r.session.leave();r.session.enter();assert.equal(r.c.audio.state,'off');
- for(let i=0;i<5;i++)r.next();r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'off');
+ for(let i=0;i<4;i++)r.next();r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'off');
  r.nodes.get('#routineMic').click();assert.equal(r.c.micPreference.enabled,true);
- for(let i=0;i<5;i++)r.next();assert.equal(r.c.audio.state,'off');r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'on');
+ for(let i=0;i<4;i++)r.next();assert.equal(r.c.audio.state,'off');r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'on');
  r.session.leave();assert.equal(r.c.audio.state,'off');assert.equal(r.c.micPreference.enabled,true);
 });
 for(const step of ['root','triads'])test(`Routine ${step} accepts quiet audio only after a sustained correct match`,()=>{
@@ -366,7 +370,7 @@ test('Manual Next completes each string group in order and marks Triads complete
   assert.equal(r.stage('triads').classes.has('is-complete'),false);
   r.nodes.get('#routineNext').click();r.nodes.get('#routineNext').click();r.flush();
  }
- assert.equal(r.c.lastExercise.id,'chords');assert.equal(r.stage('triads').classes.has('is-complete'),true);
+ assert.equal(r.c.lastExercise.id,'root');assert.equal(r.stage('triads').classes.has('is-complete'),true);
  r.stage('triads').children[0].click();assert.equal(playedStrings(r.c.lastExercise),'3,4,5');
 });
 test('Cancelling a group transition preserves its group, and microphone toggling does not restart it',()=>{
@@ -402,7 +406,7 @@ for(const quality of ['minor','major'])test(`Audio completes all three ${quality
    else {assert.equal(r.nodes.get('#routineTransition').hidden,false);r.flush()}
   }
  }
- assert.equal(r.c.lastExercise.id,'chords');
+ assert.equal(r.c.lastExercise.id,'root');
 });
 
 for(const rate of [44100,48000])test(`D# minor ADG journey accepts the F# at fret 9 over residual ringing at ${rate} Hz`,()=>{
@@ -434,47 +438,68 @@ for(const rate of [44100,48000])test(`D# minor ADG journey accepts the F# at fre
  play(midi(columns[2]));assert.equal(r.nodes.get('#routineTransition').hidden,false);
 });
 
-test('Rhythm replaces only guitar chords and remains independent of key',()=>{
- const c=runtime(),engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS.guitar);
- for(const root of c.MusicTheory.NOTES)for(const quality of ['major','minor']){
-  const e=c.RoutineExercises.create({engine,root,quality}).find(e=>e.strumming);assert.equal(e.strumming,true);assert.equal(e.columns.length,0);assert.equal(e.step,'Rhythm');assert.equal(e.patterns.length,3);
- }
-});
 function activePattern(r){
- return r.c.lastExercise.patterns.findIndex(p=>p.name===r.nodes.get('#routineHeadingTitle').textContent);
+ return r.nodes.get('#rhythmHint').textContent;
 }
-test('Next skips each pattern, microphone and navigation preserve the selected pattern',()=>{
- const r=sessionRuntime(true,false);r.session.enter();r.stage('chords').children[0].click();
- assert.equal(r.nodes.get('#routineRhythm').hidden,false);assert.equal(r.nodes.get('#routineProgress').hidden,true);
- assert.equal(activePattern(r),0);
- r.nextGroup();assert.equal(r.c.lastExercise.id,'chords');assert.equal(activePattern(r),1);
- r.nodes.get('#routineMic').click();r.nodes.get('#routineMic').click();r.stage('root').children[0].click();r.stage('chords').children[0].click();
- assert.equal(activePattern(r),1);r.nextGroup();r.nextGroup();assert.equal(r.c.lastExercise.id,'root');
- assert.equal(r.nodes.get('#routineRhythm').hidden,true);
+test('Rhythm preserves a pattern across microphone changes and navigation and can replay after completion',()=>{
+ const r=sessionRuntime(true,false,{rhythm:true});r.session.enter();
+ assert.equal(r.c.fftSize,16384);assert.equal(r.c.interval,20);
+ assert.match(activePattern(r),/1 \/ 3/);
+ r.nodes.get('#rhythmNext').click();assert.match(activePattern(r),/2 \/ 3/);
+ r.nodes.get('#rhythmMic').click();r.nodes.get('#rhythmMic').click();
+ r.session.leave();assert.equal(r.c.audio.state,'off');r.session.enter();
+ assert.match(activePattern(r),/2 \/ 3/);
+ r.nodes.get('#rhythmNext').click();r.nodes.get('#rhythmNext').click();
+ assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Rhythm complete!');
+ assert.equal(r.nodes.get('#rhythmPractice').hidden,true);
+ r.nodes.get('#rhythmReplay').click();assert.match(activePattern(r),/1 \/ 3/);
+ assert.equal(r.nodes.get('#rhythmNext').hidden,false);
+});
+
+test('Daily exercises leave prior guitar Rhythm history intact and each instrument selects its own motifs',()=>{
+ const key='fretboard-rhythm-practice-v1';
+ const initial=JSON.stringify({round:2,stats:{pulse:{attempts:3,successes:2,last:1}}});
+ const storage=new Map([[key,initial]]);
+ const routine=sessionRuntime(true,false,{storage});
+ routine.session.enter();routine.next();routine.session.leave();
+ assert.equal(storage.get(key),initial);
+ for(const instrument of ['bass-4','ukulele']){
+  const r=sessionRuntime(true,false,{rhythm:true,storage,instrument});
+  r.session.enter();
+  assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Pulse');
+  assert.equal(JSON.parse(storage.get(key+'-'+instrument)).round,1);
+  assert.equal(storage.get(key),initial);
+  r.session.leave();
+ }
+ const r=sessionRuntime(true,false,{rhythm:true,storage,instrument:'guitar'});
+ r.session.enter();
+ assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Rock eighths');
+ assert.deepEqual(JSON.parse(storage.get(key)),{round:3,stats:{pulse:{attempts:3,successes:2,last:1}}});
+ r.session.leave();r.session.enter();
+ assert.equal(JSON.parse(storage.get(key)).round,3);
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{
- const r=sessionRuntime(true,true,{playback:true});
- r.session.enter();r.stage('chords').children[0].click();
+ const r=sessionRuntime(true,true,{rhythm:true,playback:true});
+ r.session.enter();
  await new Promise(resolve=>setImmediate(resolve));
  const samples=new Float32Array(16384);let seed=13;
  for(let i=0;i<samples.length;i++){seed=(seed*16807)%2147483647;samples[i]=.003+.001*(seed/2147483647*2-1)}
  for(let now=1400;now<7000;now+=20){
   r.c.frame(now);
-  if(now===4000)r.nodes.get('#routineTempo').events.change({target:{value:'120'}});
+  if(now===4000)r.nodes.get('#rhythmTempo').events.change({target:{value:'120'}});
   r.c.audio.onFrame({samples,sampleRate:48000,now});
-  assert.equal(r.nodes.get('#routineRhythmFeedback').hidden,true);
-  assert.equal(r.nodes.get('#routineRhythmPreview').attrs['aria-pressed'],'true');
-  assert.equal(r.nodes.get('#routineRepeatCount').textContent,'0 / 3');
+  assert.equal(r.nodes.get('#rhythmFeedback').hidden,true);
+  assert.equal(r.nodes.get('#rhythmPreview').attrs['aria-pressed'],'true');
+  assert.equal(r.nodes.get('#rhythmRepeatCount').textContent,'0 / 3');
  }
- assert.equal(activePattern(r),0);
+ assert.match(activePattern(r),/1 \/ 3/);
 });
 
 for(const stroke of ['chord','muted','offbeat'])test(`Microphone PCM during Listen with capture latency: ${stroke}`,async()=>{
  const inTime=stroke!=='offbeat',inputLatencyMs=165;
- const r=sessionRuntime(true,true,{playback:true});r.session.enter();
- assert.equal(r.c.echoCancellation,false);r.stage('chords').children[0].click();
- await new Promise(setImmediate);assert.equal(r.c.echoCancellation,false);
+ const r=sessionRuntime(true,true,{rhythm:true,playback:true});r.session.enter();
+ await new Promise(setImmediate);
  const rate=48000,samples=new Float32Array(16384),counts=new Set();let sawGrade=false;
  // The first motif is quarter-note downstrokes. Start on its second beat,
  // leaving the normal microphone settling window intact.
@@ -489,19 +514,19 @@ for(const stroke of ['chord','muted','offbeat'])test(`Microphone PCM during List
    samples[i]=beat<1?0:.03*Math.min(age/.008,1)*Math.exp(-age*12)*sound;
   }
   r.c.frame(now);r.c.audio.onFrame({samples,sampleRate:rate,now,capturedAt});
-  if(!r.nodes.get('#routineRhythmFeedback').hidden){
+  if(!r.nodes.get('#rhythmFeedback').hidden){
    sawGrade=true;
-   if(inTime)assert.equal(r.nodes.get('#routineRhythmGrade').textContent,'Excellent');
+   if(inTime)assert.equal(r.nodes.get('#rhythmGrade').textContent,'Excellent');
   }
-  const count=Number(r.nodes.get('#routineRepeatCount').textContent.split(' / ')[0]);
+  const count=Number(r.nodes.get('#rhythmRepeatCount').textContent.split(' / ')[0]);
   counts.add(count);
-  assert.equal(r.nodes.get('#routineRepeatDots').children.filter(dot=>dot.classes.has('is-complete')).length,count);
+  assert.equal(r.nodes.get('#rhythmRepeatDots').children.filter(dot=>dot.classes.has('is-complete')).length,count);
  }
  assert.ok(sawGrade);assert.ok(r.c.scheduled>100);
  assert.deepEqual([...counts],inTime?[0,1,2]:[0]);
- assert.equal(activePattern(r),inTime?1:0);
- await new Promise(setImmediate);assert.equal(r.nodes.get('#routineRhythmPreview').attrs['aria-pressed'],'true');
- r.stage('root').children[0].click();assert.equal(r.c.echoCancellation,false);
+ assert.equal(activePattern(r),`Right hand · Pattern ${inTime?2:1} / 3`);
+ await new Promise(setImmediate);assert.equal(r.nodes.get('#rhythmPreview').attrs['aria-pressed'],'true');
+ r.session.leave();assert.equal(r.c.audio.state,'off');
 });
 
 
@@ -547,7 +572,7 @@ for(const rate of [44100,48000])test(`Continuous acoustic triads at ${rate} Hz f
   assert.equal(r.nodes.get('#routineTransition').hidden,false,`group ${section+1}: ${r.nodes.get('#routineNoteProgress').textContent}`);
   now+=segments.length*300+500;r.c.now=now;r.flush();now+=500;
  }
- assert.equal(r.c.lastExercise.id,'chords');
+ assert.equal(r.c.lastExercise.id,'root');
 });
 test('A slide that stops one fret short, transient crossings, noise and a wrong octave do not advance penta',()=>{
  const r=sessionRuntime(true);r.session.enter();r.stage('penta').children[0].click();
@@ -616,9 +641,9 @@ for(const [instrument,durationMs] of [['bass4',300],['ukulele',150]])test(`Quick
  assert.equal(r.nodes.get('#routineTransition').hidden,false,r.nodes.get('#routineNoteProgress').textContent);
 });
 
-test('Pitch exercises listen continuously and Rhythm keeps its strum analysis settings on navigation',()=>{
+test('Pitch exercises listen continuously when navigating between routine stages',()=>{
  const r=sessionRuntime(true);r.session.enter();
- for(const [step,size,interval] of [['penta',8192,16],['chords',16384,20],['triads',8192,16],['scale',8192,16],['root',8192,16]]){
+ for(const [step,size,interval] of [['penta',8192,16],['triads',8192,16],['scale',8192,16],['root',8192,16]]){
   r.stage(step).children[0].click();
   assert.equal(r.c.fftSize,size);assert.equal(r.c.interval,interval);
  }

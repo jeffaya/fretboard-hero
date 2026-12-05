@@ -9,7 +9,12 @@
       "/index.html",
       "/tuner",
       "/tuner/",
+      "/practice",
+      "/learn",
       "/practice/*",
+      "/guitar/*",
+      "/bass/*",
+      "/ukulele/*",
       "/explore/*",
       "/api/billing/*"
     ]

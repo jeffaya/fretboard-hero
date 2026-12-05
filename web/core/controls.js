@@ -10,6 +10,5 @@
     drawer.addEventListener('keydown',e=>{if(e.key==='Escape'&&compactLayout.matches){e.preventDefault();setOpen(false,true)}});
     compactLayout.addEventListener('change',()=>{setOpen(false)});sync();
   }
-  function context(profile,mode){const m=profile.modes?.[mode];if(!m)return null;return {label:m.context?.label||'',values:m.context?.values||['all'],defaultValue:m.context?.defaultValue||'all'}}
-  window.FretboardControls={bindDrawer,context,compactLayout};
+  window.FretboardControls={bindDrawer,compactLayout};
 })();

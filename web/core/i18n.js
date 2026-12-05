@@ -60,7 +60,7 @@
     return text(`${root} ${quality}`);
   }
   const rendered=new WeakMap();
-  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#learnPositionButtons,.degree-chord strong,#circleRelative,#circleSignature';
+  const musicalContext='#rootControls,#mapNoteControls,#routineRootControls,#featurePositionButtons,.degree-chord strong,#circleRelative,#circleSignature';
   const skip=element=>!element||element.closest('script,style,code,[data-no-i18n],.language-picker');
   function translateNode(node){
     if(node.nodeType===3){if(skip(node.parentElement))return;if(rendered.get(node)===node.data)return;const value=node.parentElement.closest(musicalContext)&&!/^([A-G][#♯♭]?)\s+(major|minor)$/i.test(node.data.trim())?text(music(node.data)):text(node.data);rendered.set(node,value);if(value!==node.data)node.data=value;return}
@@ -68,17 +68,7 @@
     for(const attr of ['aria-label','title','placeholder','alt'])if(node.hasAttribute(attr)){const original=node.getAttribute(attr),value=text(original);if(value!==original)node.setAttribute(attr,value)}
     for(const child of node.childNodes)translateNode(child);
   }
-  function metadata(){
-    if(locale==='en')return;
-    const description=text('Learn notes, scales, triads and chords. Build a daily routine and test your fretboard knowledge.');
-    document.title=(window.FRETBOARD_ACTIVE_PRODUCT?.name||'Fretboard Hero')+' — '+text('Learn the fretboard');
-    for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]'])document.querySelector(selector)?.setAttribute('content',description);
-    for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]'])document.querySelector(selector)?.setAttribute('content',document.title);
-    for(const selector of ['meta[property="og:image:alt"]','meta[name="twitter:image:alt"]'])document.querySelector(selector)?.setAttribute('content',document.title);
-    document.querySelector('meta[property="og:locale"]')?.setAttribute('content',({'en':'en_US','zh-CN':'zh_CN','pt-BR':'pt_BR'})[locale]||locale+'_'+({'es':'ES','fr':'FR','de':'DE','it':'IT','ja':'JP','ko':'KR','hi':'IN','id':'ID','ar':'SA','bn':'BD','ru':'RU'})[locale]);
-    const structured=document.querySelector('#productStructuredData');if(structured){try{const data=JSON.parse(structured.textContent);data.inLanguage=locale;data.description=description;data.featureList=['Learn','Daily Routine','Fretboard Map','Circle of Fifths','Quiz'].map(value=>text(value));structured.textContent=JSON.stringify(data)}catch{}}
-  }
-  function mount({choices,selected,navigate,roots=[document.body],updateMetadata=true,scrollRoot=document.querySelector('#home')||window}={}){
+  function mount({choices,selected,navigate,roots=[document.body],scrollRoot=document.querySelector('#home')||window}={}){
     const wrapper=document.querySelector('.language-picker');
     let saved;try{saved=localStorage.getItem(storageKey)}catch{}
     const requested=new URL(location.href).searchParams.get('lang');
@@ -132,7 +122,7 @@
     });
     window.addEventListener('languagechange',()=>{if(selected==='auto'&&detect(navigator.languages)!==locale)location.reload()});
     wrapper.replaceChildren(trigger,menu);
-    roots.forEach(translateNode);if(updateMetadata)metadata();
+    roots.forEach(translateNode);
     // Legacy renderers write text directly. Observe only changed nodes/labels,
     // never rewrite HTML, canonical gameplay attributes, or event handlers.
     const observer=new MutationObserver(records=>{
@@ -145,7 +135,7 @@
     const requested=new URL(location.href).searchParams.get('lang');
     locale=supported.has(pageLocale)?pageLocale:match(requested)||match(saved)||detect(navigator.languages?.length?navigator.languages:[navigator.language]);
     if(locale!=='en'){
-      try{const response=await fetch('/locales/'+locale+'.json?v=10.60.3');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
+      try{const response=await fetch('/locales/'+locale+'.json?v=10.61.0');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
     }
     document.querySelector('a[href^="https://fretboard-hero.com/privacy"]')?.setAttribute('href','https://fretboard-hero.com/privacy?lang='+locale);
     document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';

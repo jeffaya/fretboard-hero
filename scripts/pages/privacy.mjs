@@ -21,7 +21,7 @@ export function renderPrivacy() {
     styles:documentStyles,
     scripts:[...documentScripts,'./privacy.js?v=10.58.0'],
     header:{home},
-    footerHTML:renderDocumentFooter({locale:'fr',instrument:'guitar',languages,ui:lessonCopy('fr').ui,configId:'policyConfig',localizedUI:Object.fromEntries(languages.map(({locale})=>{const {privacy,contact}=lessonCopy(locale).ui;return [locale,{privacy,contact}]}))}),
+    footerHTML:renderDocumentFooter({locale:'fr',instrument:'guitar',languages,ui:lessonCopy('fr').ui,configId:'policyConfig',menuInstruments:['guitar','bass-4','ukulele'],localizedUI:Object.fromEntries(languages.map(({locale})=>{const {privacy,contact}=lessonCopy(locale).ui;return [locale,{privacy,contact}]}))}),
     body:content
   });
 }

@@ -69,7 +69,7 @@ for (const instrument of ['guitar', 'bass-4', 'ukulele']) {
       const {ctx, storeCalls, reloads, rows} = await startup({instrument, unlocked: true, nativeBilling: false,accessProfile:'Preview'}, cache);
       const access = ctx.FRETBOARD_ACCESS;
       assert.equal(access.unlocked, true);
-      for (const [feature, values] of Object.entries({root: ['C', 'F#'], quality: ['major'], mode: ['triads', 'chords', 'arpeggios'], position: ['all', '2', '5'], mapNote: ['all', 'C'], circle: [undefined], routineRoot: ['B'], routineQuality: ['major']})) {
+      for (const [feature, values] of Object.entries({root: ['C', 'F#'], quality: ['major'], position: ['all', '2', '5'], mapNote: ['all', 'C'], circle: [undefined], routineRoot: ['B'], routineQuality: ['major']})) {
         for (const value of values) assert.equal(access.allows(feature, value), true, `${feature}: ${value}`);
       }
       assert.equal(access.notes, null);
@@ -94,8 +94,8 @@ for(const application of Object.keys(catalog)) for(const platform of ['android',
   const access=ctx.FRETBOARD_ACCESS;
   for(const [feature,value] of [['root','C'],['mapNote','all'],['routineRoot','B'],['routineQuality','major']])assert.equal(access.allows(feature,value),owned,feature);
   assert.equal(access.allows('circle'),true,'circle navigation is free');
-  for(const [feature,values] of Object.entries({mode:['pentatonic','triads','chords','arpeggios'],quality:['minor','major'],position:['all','1','2','3','4','5']})){
-   for(const value of values)assert.equal(access.allows(feature,value),true,`${feature}: ${value} is free in Learn`);
+  for(const [feature,values] of Object.entries({quality:['minor','major'],position:['all','1','2','3','4','5']})){
+   for(const value of values)assert.equal(access.allows(feature,value),true,`${feature}: ${value} is free on the fretboard`);
   }
   assert.equal(rows.length,0,'purchase controls belong in the dialog');assert.equal(footer.children.length,owned?0:1);
   if(!owned){const link=footer.children[0].children[1];assert.equal(link.textContent,'Unlock full access');link.events.click();assert.equal(app.children[0].hidden,false,'the footer link opens the purchase dialog')}

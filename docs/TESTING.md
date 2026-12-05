@@ -10,9 +10,9 @@ fretboard dimensions, missing drawing content or broken interactions.
 
 | Layer | Coverage | Important limit |
 | --- | --- | --- |
-| Existing Node tests | Free/premium rules, Learn modes and Circle, translations, Privacy, microphone lifecycle and signal processing, billing races/recovery, server verification and native package preparation | DOM/audio/store doubles do not prove CSS layout or real store settings |
+| Existing Node tests | Free/premium rules, instrument-specific fretboard exercises and Circle, translations, Privacy, microphone lifecycle and signal processing, billing races/recovery, server verification and native package preparation | DOM/audio/store doubles do not prove CSS layout or real store settings |
 | Quiz unit tests | Twelve roots, thirds/fifths, combo scoring, fret progression and every instrument rank boundary | Does not render the quiz |
-| Browser journeys | Learn/Map/Circle in free and premium access for all instruments; Quiz drawing, scoring, orientation, exit and replay; all Routine steps and completion; Tuner denied permission; French language, instrument persistence and Privacy navigation | Device profiles emulate screen/touch characteristics; they are not physical devices |
+| Browser journeys | Penta, harmony features, Map and Circle in free and premium access for all instruments; Quiz drawing, scoring, orientation, exit and replay; all Routine steps and completion; Tuner denied permission; French language, instrument persistence and Privacy navigation | Device profiles emulate screen/touch characteristics; they are not physical devices |
 | Browser billing journeys | Actual modal, success and automatic reload, pending/cancelled results, verification update, restore, error panel/details and retry | Native billing bridge is simulated; no real transaction occurs |
 | Android deployment check | Native inset tests on APIs 28, 29, 35 and 36, purchase cache, optimized release AAB, package identity, access configuration, permissions and R8 mapping validation | Robolectric is not a device; CI uses a disposable signing key and never publishes this package |
 
@@ -107,7 +107,7 @@ as described in [Google Play billing](GOOGLE_PLAY_BILLING.md) and
   signatures and native bridge in the distributed package.
 - Microphone permission, actual instrument input, interruption/resume and switching
   between Tuner and Routine on iPhone/iPad and Android hardware.
-- Android 15/16: Home, Learn, Map, Circle, Quiz, Routine and purchase/error dialogs
+- Android 15/16: Home, fretboard exercises, Map, Circle, Quiz, Routine, Rhythm and purchase/error dialogs
   in portrait/landscape, with gesture and three-button navigation; a cutout device
   and keyboard open/close (including the test-access input). Check usable controls
   and no doubled padding with both older and current Android System WebView.

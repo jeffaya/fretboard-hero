@@ -65,7 +65,7 @@
     setText('.tagline',`MASTER THE ${(branding.instrumentName||instrument?.label||'INSTRUMENT').toUpperCase()} NECK`);
 
     const instrumentLabel=(instrument?.label||branding.instrumentName||'instrument').toLowerCase();
-    setAria('#learnFretboard',`Interactive ${instrumentLabel} fretboard`);
+    setAria('#featureFretboard',`Interactive ${instrumentLabel} fretboard`);
     setAria('#mapFretboard',`All ${instrumentLabel} notes on the fretboard`);
     setAria('#quizFretboard',`Quiz ${instrumentLabel} fretboard`);
 

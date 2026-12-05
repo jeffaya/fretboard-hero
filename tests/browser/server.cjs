@@ -9,7 +9,11 @@ const types={'.mjs':'text/javascript','.html':'text/html','.js':'text/javascript
   '.xml':'application/xml','.txt':'text/plain'};
 http.createServer(async(req,res)=>{
   try{
-    let pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+    const url=new URL(req.url,'http://127.0.0.1:4173');
+    const redirect=(await routes).legacyDestination(url);
+    // Capacitor opens packaged index.html with a screen query; it has no Worker.
+    if(redirect && url.pathname!=='/index.html'){res.writeHead(301,{Location:redirect.pathname+redirect.search});res.end();return;}
+    let pathname=decodeURIComponent(url.pathname);
     if((await routes).matchRoute(pathname))pathname='/index.html';
     if(pathname==='/privacy'||pathname==='/privacy/')pathname='/privacy.html';
     // Mirror Workers' default directory-index routing for generated guide pages.

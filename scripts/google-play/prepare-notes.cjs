@@ -25,20 +25,20 @@ function productionBuild(releases, history, instrument) {
 
 const features = [
   [/^web\/(core\/routine-|routine\.css)/, 'Daily Routine'],
+  [/^web\/(core\/rhythm-|rhythm\.css)/, 'Rhythm'],
   [/^(scripts\/lessons\/|web\/(core\/(guide-|lesson-|music-theory)|guide\.js|[^/]+\/(guitar|bass|ukulele)\/))/, 'Music theory'],
-  [/^web\/(modes\/chords|core\/chord-)/, 'Chords'],
-  [/^web\/(modes\/arpeggios|core\/arpeggio-)/, 'Arpeggios'],
-  [/^web\/(modes\/triads|core\/triad-)/, 'Triads'],
-  [/^web\/(modes\/pentatonic|core\/pentatonic-)/, 'Pentatonic'],
+  [/^web\/core\/chord-/, 'Chords'],
+  [/^web\/core\/arpeggio-/, 'Arpeggios'],
+  [/^web\/core\/triad-/, 'Triads'],
+  [/^web\/core\/pentatonic-/, 'Pentatonic'],
   [/^web\/(quiz\.|core\/quiz-)/, 'Quiz'],
   [/^web\/(tuner\.|core\/tuning\.)/, 'Tuner'],
   [/^web\/(circle\.|core\/circle-)/, 'Circle of Fifths'],
-  [/^web\/(fretboard\.|core\/fretboard-)/, 'Fretboard'],
+  [/^web\/(fretboard\.|core\/fretboard-|instruments\/|products\/)/, 'Fretboard'],
   [/^web\/core\/(microphone|pitch-detector)\./, 'Microphone'],
   [/^web\/(locales\/|core\/i18n\.)/, 'Language'],
   [/^web\/(home[.]|index[.]html|core\/navigation[.])/, '{name} home'],
-  [/^web\/(premium[.]|core\/(native-billing|access)[.])/, 'Unlock full access'],
-  [/^web\/(instruments|products)\//, 'Learn']
+  [/^web\/(premium[.]|core\/(native-billing|access)[.])/, 'Unlock full access']
 ];
 
 function generateNotes(version, files, instrument) {

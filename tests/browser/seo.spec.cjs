@@ -1,19 +1,19 @@
 const {get: getWordmark} = require('../../web/core/product-wordmarks.js');
 const {test,expect,visibleDrawing,ready,installStore}=require('./fixtures.cjs');
 
-for(const [locale,route,description,learn,heading,triads,penta] of [
- ['fr','/fr/guitare/','Explications, schémas et conseils','Pratiquez sur le manche interactif','Comprends le manche. Joue ce que tu vois.','triades/','pentatonique/'],
- ['en','/en/guitar/','Explanations, diagrams and tips','Practice on the interactive fretboard','Understand the neck. Play what you see.','triads/','pentatonic-scales/']
+for(const [locale,route,description,heading,triads,penta] of [
+ ['fr','/fr/guitare/','Explications, schémas et conseils','Comprends le manche. Joue ce que tu vois.','triades/','pentatonique/'],
+ ['en','/en/guitar/','Explanations, diagrams and tips','Understand the neck. Play what you see.','triads/','pentatonic-scales/']
 ])test(`Home Music theory card opens the topic index and links between articles (${locale})`,async({page})=>{
  await page.goto(`/?instrument=guitar&lang=${locale}`);await ready(page);
  const guide=page.locator('#home .guide-card');await expect(guide).toBeVisible();
- await expect(guide.locator('strong')).toHaveText(locale==='fr'?'Théorie musicale':'Music theory');
+ await expect(guide.locator('strong')).toHaveText(locale==='fr'?'Fondamentaux':'Fundamentals');
  await expect(guide.locator('small')).toHaveText(description);
- await expect(page.locator('#home .learn-card small')).toHaveText(learn);
+ await expect(page.locator('[data-feature-slot=pentatonic] small')).toHaveText(require('../../web/locales/'+locale+'.json')['Explore pentatonic positions']);
  await expect(guide).toHaveAttribute('href',route);
  await expect(guide).not.toHaveAttribute('target','_blank');
  await expect.poll(()=>guide.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- expect(await guide.evaluate(node=>getComputedStyle(node).getPropertyValue('--ui-accent').trim())).toBe('#ff6b6b');
+ await expect(guide.locator('xpath=ancestor::section[1]')).toHaveAttribute('data-family','theory');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await guide.focus();await page.keyboard.press('Enter');
  await expect(page).toHaveURL(new RegExp(route+'$'));await expect(page.getByRole('heading',{level:1,name:heading})).toBeVisible();
@@ -44,7 +44,7 @@ for (const platform of ['android','ios']) test(`Native music theory stays inside
  await page.goBack();
  await expect(page).toHaveURL(origin+'/fr/basse/accords/index.html?root=9');
  await page.locator('[data-exercise-link]').click();
- await expect(page.locator('#learn')).toBeVisible();
+ await expect(page.locator('#featureBoard')).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('data-instrument','bass-4');
  await expect(page.locator('html')).toHaveAttribute('lang','fr');
  await page.goBack();
@@ -142,9 +142,9 @@ test('Missing Arabic artwork shows the localized title and finishes startup',asy
  await expect(page.locator('.hero-logo')).toHaveAccessibleName('يوكوليلي بطل لوحة الأصابع');
 });
 
-for(const [route,screen,mode] of [
- ['/fr/guitare/pentatonique/','learn','penta'],
- ['/en/guitar/triads/','learn','triad'],
+for(const [route,screen,board] of [
+ ['/fr/guitare/pentatonique/','pentatonic','featureBoard'],
+ ['/en/guitar/triads/','triads','featureBoard'],
  ['/fr/guitare/notes-du-manche/','fretmap',null],
  ['/en/guitar/daily-routine/','routine',null]
 ])test(`Guide opens its actual exercise: ${route}`,async({page})=>{
@@ -152,10 +152,9 @@ for(const [route,screen,mode] of [
  await expect(page.locator('body')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('#startupLoader')).toBeHidden();
  await expect(page.locator('body')).toHaveAttribute('data-screen',screen);
- await expect(page.locator(`#${screen}`)).toBeVisible();
+ await expect(page.locator(`#${board||screen}`)).toBeVisible();
  await expect(page.locator('body')).toHaveAttribute('data-access','demo');
- if(mode)await expect(page.locator(`#modeControls button[data-mode="${mode}"]`)).toHaveClass(/active/);
- if(screen==='learn')await visibleDrawing(page,'#learnFretboard',{strings:6});
+ if(board)await visibleDrawing(page,'#featureFretboard',{strings:6});
  if(screen==='fretmap')await visibleDrawing(page,'#mapFretboard',{strings:6});
  if(screen==='routine'){
   const heading=page.locator('#routineHeadingTitle');
@@ -163,7 +162,7 @@ for(const [route,screen,mode] of [
   await expect(heading).toHaveText('A minor');
   await visibleDrawing(page,'#routineBoard',{strings:6});
  }
- await page.locator(`#${screen} [data-go="home"]`).click();await expect(page.locator('#home')).toBeVisible();
+ await page.locator(`#${board||screen} [data-go="home"]`).click();await expect(page.locator('#home')).toBeVisible();
 });
 
 test('Unrecognized entry routes fall back to home and never bypass free access',async({page})=>{
@@ -173,8 +172,8 @@ test('Unrecognized entry routes fall back to home and never bypass free access',
  await expect(page.locator('body')).toHaveAttribute('data-access','demo');
  await page.goto('/?instrument=guitar&lang=en&screen=learn&mode=anything');
  await expect(page.locator('body')).toHaveAttribute('aria-busy','false');
- await expect(page.locator('#learn')).toBeVisible();
- await expect(page.locator('#modeControls button[data-mode="penta"]')).toHaveClass(/active/);
+ await expect(page.locator('#featureBoard')).toBeVisible();
+ await expect(page.locator('body')).toHaveAttribute('data-screen','pentatonic');
 });
 
 test('Guide retains the shared footer dialog without a promotional hero button',async({page})=>{
@@ -192,7 +191,7 @@ test('Guide retains the shared footer dialog without a promotional hero button',
  for(const trigger of [page.locator('.home-footer button.home-footer-link:not(.language-trigger)')]){
   await trigger.click();await expect(page.locator('.premium-dialog')).toBeVisible();
   await expect(page.locator('.premium-overlay')).toHaveCount(1);await expect(page).toHaveURL(/\/fr\/guitare\/pentatonique\/$/);
-  await expect(page.locator('.premium-skills li')).toHaveCount(5);
+  await expect(page.locator('.premium-skills li')).toHaveCount(10);
   await expect(page.locator('.premium-stores a')).toHaveAttribute('href',/id=com.guitar.fretboardhero/);
   await page.locator('.premium-dialog .ui-modal-close').click();await expect(page.locator('.premium-overlay')).toBeHidden();await expect(trigger).toBeFocused();
  }
@@ -324,7 +323,7 @@ for (const [lang, name] of [['ar','العربية'],['bn','বাংলা'],['r
   await ready(page);
   await expect(page.locator('html')).toHaveAttribute('lang',lang);
   await expect(page.locator('html')).toHaveAttribute('dir',lang === 'ar' ? 'rtl' : 'ltr');
-  await expect(page.locator('#homePracticeLabel')).toHaveText(messages.Practice);
+  await expect(page.locator('#homeTrainingLabel')).toHaveText(messages.Training);
   await page.locator('.guide-card').click();
   await page.locator(`.page-nav a[href="/${lang}/bass/reading-tablature/"]`).click();
   await expect(page.locator('.tab-diagram')).toHaveCount(2);

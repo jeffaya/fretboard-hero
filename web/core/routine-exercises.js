@@ -68,7 +68,7 @@
     return {columns,sections};
   }
 
-  function create({engine,root,quality,random=Math.random,patterns=RoutinePatterns.defaults()}){
+  function create({engine,root,quality,random=Math.random}){
     const rootPC=MusicTheory.PC[root],maxFret=Math.min(15,engine.maxFret);
     const make=(id,step,columns)=>({id,step,root,quality,columns});
     const roots=[];
@@ -125,9 +125,7 @@
     if(engine.profile.family==='bass'){
       const arp=pick(sequences(engine,rootPC,[0,quality==='major'?4:3,7],maxFret),random);
       chordExercise=make('chords','Arpeggios',roundTrip(arp));
-    }else if(engine.profile.family==='guitar'){
-      chordExercise={...make('chords','Rhythm',[]),strumming:true,patterns};
-    }else{
+    }else if(engine.profile.family==='ukulele'){
       const system=engine.profile.caged||engine.profile.chords;
       const all=ChordEngine.templateShapes({engine,...system,rootPC,quality,maxFret});
       const unique=system.order.map(shape=>pick(all.filter(s=>s.shape===shape),random)).filter(Boolean).sort((a,b)=>a.min-b.min);
@@ -158,7 +156,9 @@
       const penta=box.pairs.flatMap((pair,string)=>pair.map(fret=>({string,fret})));
       pentaExercise=make('penta','Penta',roundTrip(penta));
     }
-    return [rootExercise,scaleExercise,pentaExercise,triadExercise,chordExercise];
+    const exercises=[rootExercise,scaleExercise,pentaExercise,triadExercise];
+    if(chordExercise)exercises.push(chordExercise);
+    return exercises;
   }
   window.RoutineExercises=Object.freeze({create});
 })();

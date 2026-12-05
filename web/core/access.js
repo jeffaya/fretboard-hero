@@ -10,8 +10,8 @@
     return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===config.testKeyHash;
   }
   function create(unlocked){
-    // Circle navigation and Learn modes, positions and major/minor are free.
-    const allows=(feature,value)=>unlocked||({root:value==='A',quality:true,mapNote:value==='A',routineRoot:value==='A',routineQuality:value==='minor',circle:true,position:true,mode:true}[feature]===true);
+    // Circle navigation, pentatonic positions and both qualities are free.
+    const allows=(feature,value)=>unlocked||({root:value==='A',quality:true,mapNote:value==='A',routineRoot:value==='A',routineQuality:value==='minor',circle:true,position:true}[feature]===true);
     return Object.freeze({unlocked,allows,notes:unlocked?null:DEMO_MAP_NOTES});
   }
   function storeUrl(config,platform){
@@ -28,7 +28,7 @@
     for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(qr.isDark(y,x))cells+=`M${x+4} ${y+4}h1v1h-1z`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${edge} ${edge}" role="img" aria-label="Scan to open the store" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${edge}v${edge}H0z"/><path fill="#080d1d" d="${cells}"/></svg>`;
   }
-  function mount(config,access,{host=document.querySelector('#app'),menus=document.querySelectorAll('#home .hero-btn[data-go]')}={}){
+  function mount(config,access,{host=document.querySelector('#app'),menus=document.querySelectorAll('#home [data-feature-slot]')}={}){
     if(access.unlocked)return {open(){},mark(){}};
     const billing=window.FretboardBilling?.native?window.FretboardBilling:null;
     const lock='<svg class="premium-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
@@ -38,7 +38,7 @@
       <p id="premiumPitch" class="premium-pitch">Stop switching tools. Start playing solos worth sharing.</p>
       <img class="premium-neck" src="/assets/premium-neck.svg" alt="" width="800" height="130">
       <ul class="premium-skills" aria-label="Skills included"></ul>
-      ${billing?'<div class="premium-offer"><p class="premium-offer-title">One payment.<strong>Lifetime access.</strong></p><p class="premium-no-subscription">No subscription.</p><p class="premium-scope">Guitar, bass &amp; ukulele.<br>All notes, keys and modes.</p></div>':''}
+      ${billing?'<div class="premium-offer"><p class="premium-offer-title">One payment.<strong>Lifetime access.</strong></p><p class="premium-no-subscription">No subscription.</p><p class="premium-scope">Guitar, bass &amp; ukulele.<br>All notes and keys.</p></div>':''}
       <div class="premium-stores"></div>
       <button type="button" class="ui-back premium-close">← Continue exploring</button>
     </section>`;

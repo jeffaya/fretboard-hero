@@ -20,7 +20,8 @@ async function ready(page){
 }
 async function openMenu(page,name){
   await page.locator(`#home [data-go="${name}"]`).click();
-  await expect(page.locator(`#${name}`)).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-screen',name);
+  await expect(page.locator('.screen.active')).toBeVisible();
 }
 async function home(page,name){await page.locator(`#${name} [data-go="home"]`).click();await expect(page.locator('#home')).toBeVisible()}
 async function drawer(page,name,open){
@@ -34,7 +35,7 @@ async function choose(page,source,attribute,value){
   const button=page.locator(`#${source} button[${attribute}="${value}"]`);
   const select=page.locator(`[data-select-for="${source}"]`);
   const trigger=select.getByRole('button',{expanded:false});
-  // Learn can change from a popover to inline buttons when a mode changes.
+  // Different feature settings can switch between inline buttons and a popover.
   // Resolve the visible representation again after the toolbar lays out.
   const inline=button.filter({visible:true});
   if(!await inline.isVisible()&&await trigger.isVisible())await trigger.click();

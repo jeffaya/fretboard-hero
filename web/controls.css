@@ -24,7 +24,7 @@
 .control-panel { padding: 4px 16px 10px; }
 
 @media (max-width:800px) {
-  .learn-screen .topbar { flex: 0 0 auto; }
+  .feature-screen .topbar { flex: 0 0 auto; }
 
   .mobile-menu-btn { padding: 0; }
 
@@ -190,14 +190,14 @@
 .control-panel { background: transparent; border: 0; box-shadow: none; }
 
 @media (min-width:768px) and (orientation:landscape) {
-  .learn-screen .control-panel {
+  .feature-screen .control-panel {
     display: flex;
     align-items: flex-end;
     gap: 8px;
     padding: 2px 12px 4px;
   }
 
-  .learn-screen .control-group {
+  .feature-screen .control-group {
     margin: 0;
     min-width: 0;
     flex: 0 0 auto;
@@ -274,10 +274,10 @@
 
 .control-group>label { font-size: 10px; }
 
-.learn-screen .control-group button { min-width: 42px; padding: 7px 10px; line-height: normal; }
+.feature-screen .control-group button { min-width: 42px; padding: 7px 10px; line-height: normal; }
 
 @media (min-width:768px) and (orientation:landscape) {
-  .learn-screen .responsive-drawer {
+  .feature-screen .responsive-drawer {
     display: grid;
     grid-template-columns: minmax(430px,1.8fr) auto auto;
     grid-template-areas: "core context frets";
@@ -286,7 +286,7 @@
     padding: 2px 12px 7px;
   }
 
-  .learn-screen .responsive-drawer .control-panel {
+  .feature-screen .responsive-drawer .control-panel {
     grid-area: core;
     display: grid;
     grid-template-columns: minmax(300px,1.5fr) auto auto;
@@ -295,18 +295,18 @@
     align-items: end;
   }
 
-  .learn-screen .responsive-drawer .control-group { padding: 0; margin: 0; min-width: 0; }
+  .feature-screen .responsive-drawer .control-group { padding: 0; margin: 0; min-width: 0; }
 
-  .learn-screen .responsive-drawer .control-options { gap: 5px; flex-wrap: nowrap; }
+  .feature-screen .responsive-drawer .control-options { gap: 5px; flex-wrap: nowrap; }
 
-  .learn-screen .responsive-drawer .control-group label,
-  .learn-screen .control-group label { font-size: 10px; margin: 0 0 5px; }
+  .feature-screen .responsive-drawer .control-group label,
+  .feature-screen .control-group label { font-size: 10px; margin: 0 0 5px; }
 
-  .learn-screen .control-options { gap: 5px; flex-wrap: nowrap; }
+  .feature-screen .control-options { gap: 5px; flex-wrap: nowrap; }
 
-  .learn-screen .control-group { grid-area: frets; padding: 0; display: block; }
+  .feature-screen .control-group { grid-area: frets; padding: 0; display: block; }
 
-  .learn-screen .control-group button {
+  .feature-screen .control-group button {
     margin-right: 3px;
     min-height: 32px;
     height: 32px;
@@ -316,7 +316,7 @@
     line-height: normal;
   }
 
-  .learn-screen .control-options button {
+  .feature-screen .control-options button {
     min-height: 32px;
     height: 32px;
     min-width: 40px;
@@ -325,7 +325,6 @@
     line-height: normal;
   }
 
-  .learn-screen #modeControls button { min-width: auto; }
 }
 
 @media (max-width:800px) {
@@ -436,7 +435,7 @@
 .responsive-drawer { display: contents; }
 
 @media (min-width:1200px) {
-  .learn-screen .responsive-drawer {
+  .feature-screen .responsive-drawer {
     display: flex;
     align-items: flex-end;
     gap: 14px;
@@ -444,7 +443,7 @@
     flex-wrap: wrap;
   }
 
-  .learn-screen .responsive-drawer .control-panel {
+  .feature-screen .responsive-drawer .control-panel {
     display: flex;
     align-items: flex-end;
     gap: 14px;
@@ -453,7 +452,7 @@
     min-width: 0;
   }
 
-  .learn-screen .control-group { display: block; padding: 0; }
+  .feature-screen .control-group { display: block; padding: 0; }
 
   .control-panel { padding: 3px 14px 8px; flex-wrap: wrap; }
 
@@ -461,7 +460,7 @@
 }
 
 @media (min-width:768px) and (max-width:1199px) and (orientation:portrait) {
-  .learn-screen .responsive-drawer {
+  .feature-screen .responsive-drawer {
     display: flex;
     position: static;
     transform: none;
@@ -476,11 +475,11 @@
     align-items: flex-end;
   }
 
-  .learn-screen .responsive-drawer .drawer-head { display: none; }
+  .feature-screen .responsive-drawer .drawer-head { display: none; }
 
-  .learn-screen .responsive-drawer .control-panel { display: contents; }
+  .feature-screen .responsive-drawer .control-panel { display: contents; }
 
-  .learn-screen .control-group {
+  .feature-screen .control-group {
     display: block;
     flex: 1 1 0;
     min-width: 0;
@@ -488,9 +487,9 @@
     margin: 0;
   }
 
-  .learn-screen .control-options { display: none; }
+  .feature-screen .control-options { display: none; }
 
-  .learn-screen .control-select { display: block; min-width: 0; width: 100%; }
+  .feature-screen .control-select { display: block; min-width: 0; width: 100%; }
 
   .control-panel { padding: 4px 10px 7px; }
 
@@ -502,7 +501,7 @@
 }
 
 @media (min-width:768px) and (max-width:1199px) and (orientation:landscape) {
-  .learn-screen .responsive-drawer {
+  .feature-screen .responsive-drawer {
     display: flex;
     align-items: flex-end;
     gap: 9px;
@@ -511,7 +510,7 @@
     overflow: visible;
   }
 
-  .learn-screen .responsive-drawer .control-panel {
+  .feature-screen .responsive-drawer .control-panel {
     display: flex;
     align-items: flex-end;
     gap: 9px;
@@ -520,16 +519,16 @@
     flex: 1 1 auto;
   }
 
-  .learn-screen .control-group {
+  .feature-screen .control-group {
     display: block;
     padding: 0;
     min-width: 0;
     flex: 1 1 auto;
   }
 
-  .learn-screen .control-options { gap: 4px; }
+  .feature-screen .control-options { gap: 4px; }
 
-  .learn-screen .control-options button { min-width: 36px; padding: 0 7px; font-size: 10px; }
+  .feature-screen .control-options button { min-width: 36px; padding: 0 7px; font-size: 10px; }
 
   .responsive-drawer .drawer-head { display: none; }
 
@@ -673,7 +672,7 @@
 .mobile-menu-btn { display: none; }
 
 @media (max-width:767px) {
-  .learn-screen .mobile-menu-btn,
+  .feature-screen .mobile-menu-btn,
   .fretmap-screen .mobile-menu-btn { display: inline-flex; }
 
   .drawer-head { margin-bottom: 20px; }
@@ -691,8 +690,7 @@
 
   .responsive-drawer #qualityControls { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
-  .responsive-drawer #modeControls,
-  .responsive-drawer #learnPositionButtons { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .responsive-drawer #featurePositionButtons { grid-template-columns: repeat(3,minmax(0,1fr)); }
 
   .responsive-drawer #fretCountControls .control-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
@@ -836,7 +834,6 @@
 
   .responsive-drawer [data-control-group="quality"] .control-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
-  .responsive-drawer [data-control-group="mode"] .control-options,
   .responsive-drawer [data-control-group="context"] .control-options {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
@@ -853,7 +850,7 @@
 }
 
 @media (min-width:1200px) {
-  .learn-screen .mobile-menu-btn,
+  .feature-screen .mobile-menu-btn,
   .fretmap-screen .mobile-menu-btn { display: none; }
 
   .responsive-drawer .control-group>label { font-size: clamp(14px,.9vw,19px); }
@@ -952,7 +949,6 @@
     min-width: 52px;
   }
 
-  .control-panel>.control-group[data-control-group="mode"]>.control-options>button { min-width: 92px; }
 
   .control-panel>.control-group[data-control-group="context"]>.control-options>button { min-width: 58px; }
 
@@ -979,7 +975,7 @@
 @media (min-width:768px) and (max-width:1199px) and (orientation:portrait) {
   .section-heading strong { font-size: 28px; }
 
-  .learn-screen .topbar,
+  .feature-screen .topbar,
   .fretmap-screen .topbar,
   .quiz-screen .topbar { flex: 0 0 auto; }
 
@@ -1083,7 +1079,6 @@
 
   .responsive-drawer .control-group[data-control-group="quality"]>.control-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
-  .responsive-drawer .control-group[data-control-group="mode"]>.control-options,
   .responsive-drawer .control-group[data-control-group="context"]>.control-options {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
@@ -1107,16 +1102,16 @@
 }
 
 @media (min-width:768px) and (max-width:1199px) and (orientation:portrait) {
-  .learn-screen>.topbar,
+  .feature-screen>.topbar,
   .fretmap-screen>.topbar,
   .quiz-screen>.topbar,
-  .learn-screen>.responsive-drawer,
+  .feature-screen>.responsive-drawer,
   .fretmap-screen>.responsive-drawer {
     flex: 0 0 auto;
   }
 }
 
-.learn-screen>.topbar,
+.feature-screen>.topbar,
 .fretmap-screen>.topbar,
 .quiz-screen>.topbar,
 .circle-screen>.topbar,

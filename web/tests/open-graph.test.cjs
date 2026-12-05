@@ -29,8 +29,9 @@ async function worker(source){
  source=source.replace(/^import .*;\r?\n/gm,'').replace('export default','globalThis.worker =');
  const routes=await import('../core/routes.js');
  const seo=await import('../core/route-seo.js');
- const {routeLocales}=await import('../core/route-locales.js');
- const c=vm.createContext({URL,Request,...routes,...seo,routeLocales,wordmarks:require('../core/product-wordmarks.js'),HTMLRewriter:Rewriter});vm.runInContext(source,c);return c.worker;
+ const {routeLocales, menuLabels}=await import('../core/route-locales.js');
+ const {homeFeature}=await import('../core/feature-menu.js');
+ const c=vm.createContext({URL,Request,Response,...routes,...seo,routeLocales,menuLabels,homeFeature,guideRoutes:require('../core/guide-routes.js'),wordmarks:require('../core/product-wordmarks.js'),HTMLRewriter:Rewriter});vm.runInContext(source,c);return c.worker;
 }
 for(const [format,newline] of [['LF','\n'],['CRLF','\r\n']])test(`Worker supplies instrument JPEG metadata before client JavaScript, including shared query URLs (${format})`,async()=>{
  const source=fs.readFileSync('worker.js','utf8').replace(/\r?\n/g,newline);
@@ -54,7 +55,7 @@ for(const [format,newline] of [['LF','\n'],['CRLF','\r\n']])test(`Worker supplie
 test('All client product profiles preserve the server JPEG URL, MIME type and dimensions',()=>{
  for(const key of ['guitar','bass','ukulele']){
   const nodes=new Map(),get=selector=>{if(!nodes.has(selector))nodes.set(selector,{setAttribute(name,value){this[name]=String(value)}});return nodes.get(selector)};
-  const c=vm.createContext({URL,location:{href:'https://fretboard-hero.com/'},document:{querySelector:get},ModeRegistry:{list:()=>[]}});c.window=c;
+  const c=vm.createContext({URL,location:{href:'https://fretboard-hero.com/'},document:{querySelector:get}});c.window=c;
   for(const path of [`web/products/${key}-fretboard-hero.js`,'web/core/product-shell.js'])vm.runInContext(fs.readFileSync(path,'utf8'),c);
   c.ProductShell.apply(c.FRETBOARD_PRODUCTS[key],{});
   assert.equal(get('meta[property="og:image"]').content,imageUrl(key));assert.equal(get('meta[name="twitter:image"]').content,imageUrl(key));
@@ -63,17 +64,19 @@ test('All client product profiles preserve the server JPEG URL, MIME type and di
 });
 
 test('Worker serves every deep link from the app shell with route-specific canonical metadata',async()=>{
- const {appRoutes}=await import('../core/routes.js');
+ const {screensForInstrument,routeURL}=await import('../core/routes.js');
  const app=await worker(fs.readFileSync('worker.js','utf8'));
- for(const [screen,route] of Object.entries(appRoutes)){
-  if(screen==='home')continue;
+ const response=new Response(html,{headers:{'content-type':'text/html'}});
+ for(const instrument of ['guitar','bass-4','ukulele'])for(const screen of screensForInstrument(instrument)){
+  const canonical=routeURL(screen,'https://fretboard-hero.com/',instrument);
   for(const suffix of ['', '/']){
    let requested;
-   const response=new Response(html,{headers:{'content-type':'text/html'}});
-   const result=await app.fetch(new Request(`https://fretboard-hero.com${route.path}${suffix}?instrument=ukulele`),{ASSETS:{fetch:async request=>{requested=new URL(request.url);return response}}});
-   assert.equal(requested.pathname,'/');assert.equal(requested.searchParams.get('instrument'),'ukulele');
-   assert.equal(result.attributes.get('link[rel="canonical"]').href,`https://fretboard-hero.com${route.path}?instrument=ukulele`);
-   assert.ok(result.attributes.get('title').textContent.startsWith(route.title));assert.equal(result.attributes.get('meta[name="description"]').content,route.description);
+   const result=await app.fetch(new Request(canonical.href+suffix+'?instrument=wrong'),{ASSETS:{fetch:async request=>{requested=new URL(request.url);return response}}});
+   assert.equal(requested.pathname,'/');
+   assert.equal(result.attributes.get('link[rel="canonical"]').href,canonical.href);
+   const {routeLocales}=await import('../core/route-locales.js');
+   assert.ok(result.attributes.get('title').textContent.startsWith(routeLocales.en[screen][0]));
+   assert.ok(result.attributes.get('meta[name="description"]').content.includes(routeLocales.en[screen][1]));
   }
  }
  const missing=new Response('Not found',{status:404});
@@ -81,18 +84,17 @@ test('Worker serves every deep link from the app shell with route-specific canon
 });
 
 test('Every published interactive variant agrees with the sitemap before JavaScript', async () => {
- const {appRoutes} = await import('../core/routes.js');
+ const {screensForInstrument,routeURL} = await import('../core/routes.js');
  const {languages, instruments} = require('../core/guide-routes.js');
  const app = await worker(fs.readFileSync('worker.js', 'utf8'));
  const xml = fs.readFileSync('web/sitemap.xml', 'utf8').replaceAll('&amp;', '&');
  const entries = new Map([...xml.matchAll(/<url><loc>([^<]+)<\/loc>(.*?)<\/url>/g)].map(([,url,body]) => [url,body]));
  const response = new Response(html, {headers:{'content-type':'text/html'}});
  const assets = {ASSETS:{fetch:async () => response}};
- for (const route of Object.values(appRoutes)) for (const instrument of instruments) {
+ for (const instrument of instruments) for (const screen of ['home',...screensForInstrument(instrument)]) {
   const group = new Map();
   for (const lang of [...languages, 'x-default']) {
-   const url = new URL(route.path, 'https://fretboard-hero.com');
-   if (instrument !== 'guitar') url.searchParams.set('instrument',instrument);
+   const url = routeURL(screen, 'https://fretboard-hero.com', instrument);
    if (lang !== 'x-default') url.searchParams.set('lang',lang);
    group.set(lang,url.href);
   }
@@ -121,8 +123,41 @@ test('Every published interactive variant agrees with the sitemap before JavaScr
    assert.equal(data.description, attributes.get('meta[name="description"]').content);
   }
  }
- for (const [query,expected] of [['lang=pt_BR&screen=quiz','/practice/quiz?lang=pt-BR'],['lang=RU-ru&screen=tuner&mode=extra','/tuner?lang=ru'],['lang=unknown&instrument=bad','/']]) {
-  const {attributes} = await app.fetch(new Request('https://fretboard-hero.com/?'+query),assets);
-  assert.equal(attributes.get('link[rel="canonical"]').href,'https://fretboard-hero.com'+expected);
+ for (const [old,path] of [['/?lang=pt_BR&screen=quiz','/guitar/quiz?lang=pt_BR'],['/practice/learn?mode=chord&lang=fr','/guitar/caged?lang=fr'],['/tuner?instrument=bass-4','/bass/tuner']]) {
+  const response=await app.fetch(new Request('https://fretboard-hero.com'+old),assets);
+  assert.equal(response.status,301);
+  assert.equal(response.headers.get('location'),'https://fretboard-hero.com'+path);
+ }
+});
+
+test('Server-rendered home menus link each translated card to its instrument before JavaScript', async () => {
+ const app = await worker(fs.readFileSync('worker.js','utf8'));
+ const {languages,instruments,route:lessonURL} = require('../core/guide-routes.js');
+ const {routeURL} = await import('../core/routes.js');
+ const {routeLocales} = await import('../core/route-locales.js');
+ const {homeFeature} = await import('../core/feature-menu.js');
+ const slots = Array.from(html.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g), m => m[1]);
+ assert.equal(slots.length,10);
+ const assets = {ASSETS:{fetch: async () => new Response(html,{headers:{'content-type':'text/html'}})}};
+ for (const instrument of instruments) for (const lang of languages) {
+  const url = routeURL('home','https://fretboard-hero.com',instrument);
+  url.searchParams.set('lang',lang);
+  const {attributes} = await app.fetch(new Request(url),assets);
+  const catalog = require('../locales/'+lang+'.json');
+  for (const [id,label] of [['homeFretboardLabel','Fretboard'],['homeTrainingLabel','Training'],['homeTheoryLabel','Music theory']]) {
+   assert.equal(attributes.get('#'+id).textContent,catalog[label]);
+  }
+  for (const slot of slots) {
+   const {screen,label,icon} = homeFeature(slot,instrument);
+   const selector = `#home a[data-feature-slot="${slot}"]`;
+   const link = attributes.get(selector);
+   const page = slot === 'fundamentals';
+   const target = page ? new URL(lessonURL(lang,instrument),url) : routeURL(screen,url,instrument);
+   assert.equal(new URL(link.href,url).href,target.href);
+   if (!page && slot !== 'tuner') assert.equal(link['data-go'],screen);
+   assert.equal(attributes.get(selector+' img').src,icon);
+   assert.equal(attributes.get(selector+' strong').textContent,catalog[label]);
+   assert.equal(attributes.get(selector+' small').textContent,page ? catalog['Explanations, diagrams and tips'] : routeLocales[lang][screen][1]);
+  }
  }
 });

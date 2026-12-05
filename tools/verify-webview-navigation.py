@@ -1,7 +1,6 @@
 """Verify an installed Fretboard Hero app via Chrome DevTools Protocol (CDP).
 
-Drives the running app's WebView to click through all 4 screens
-(learn/fretmap/circle/quiz) and reports the active screen after each
+Drives the running app's WebView through the active instrument's exercise links and reports the active screen after each
 click plus any console errors/warnings raised during navigation. Useful to
 smoke-test offline mode, instrument branding, or pinch-zoom config without
 manual interaction.
@@ -61,13 +60,15 @@ send("Runtime.enable")
 title = eval_js("document.title")
 print(f"Page title: {title}")
 
-screens = ["learn", "fretmap", "circle", "quiz"]
+screens = eval_js("Array.from(document.querySelectorAll('#home [data-go]'), el => el.dataset.go)")
+if not screens:
+    raise RuntimeError("Open the instrument home screen before running this check.")
 for s in screens:
-    eval_js(f"document.querySelector('[data-go=\"{s}\"]').click()")
+    eval_js(f"document.querySelector('#home [data-go=\"{s}\"]').click()")
     time.sleep(1.2)
-    active = eval_js("document.querySelector('.screen.active') ? document.querySelector('.screen.active').id : null")
+    active = eval_js("document.body.dataset.screen")
     print(f"Navigated to {s} -> active screen: {active}")
-    eval_js("document.querySelector('[data-go=\"home\"]').click()")
+    eval_js("document.querySelector('.screen.active [data-go=\"home\"]').click()")
     time.sleep(0.8)
 
 viewport = eval_js(

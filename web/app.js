@@ -7,10 +7,13 @@
   if(!instrument) throw new Error(`Missing instrument profile: ${product.instrument}`);
   const engine=FretboardEngine.createInstrumentEngine(instrument);
   const tuning=engine.tuning,STRING_COUNT=engine.stringCount;
-  const defaultFretCount=()=>window.innerWidth<=800?12:((navigator.maxTouchPoints||0)>1&&window.innerWidth<=1366?15:21);
-  const firstMode=ModeRegistry.list(instrument)[0]?.id||'';
-  const state={screen:'home',mode:firstMode,root:'A',quality:'minor',pattern:ModeRegistry.context(instrument,'penta')?.defaultValue||'all',triadStrings:instrument.defaultTriadSet||ModeRegistry.context(instrument,'triad')?.defaultValue||'all',chordShape:ModeRegistry.context(instrument,'chord')?.defaultValue||'all',arpeggioType:ModeRegistry.context(instrument,'arpeggio')?.defaultValue||'triad',maxFret:defaultFretCount(),fretManual:false,degreeFilter:'all',mapMaxFret:defaultFretCount(),mapFretManual:false,mapNote:window.FRETBOARD_ACCESS.unlocked?'all':'A',quiz:null,quizReveal:null,circleKey:0};
-  const modeKind=()=>ModeRegistry.kind(instrument,state.mode);
+  const defaultFretCount=()=>Math.min(engine.maxFret,window.innerWidth<=800?12:((navigator.maxTouchPoints||0)>1&&window.innerWidth<=1366?15:21));
+  const {features}=instrument;
+  const settings=Object.fromEntries(Object.entries(features).map(([screen,feature])=>[screen,feature.initial]));
+  const state={screen:'home',root:'A',quality:'minor',maxFret:defaultFretCount(),fretManual:false,degreeFilter:'all',mapMaxFret:defaultFretCount(),mapFretManual:false,mapNote:window.FRETBOARD_ACCESS.unlocked?'all':'A',quiz:null,quizReveal:null,circleKey:0};
+  const featureValue=()=>settings[state.screen];
+  // Bass chords use the existing three-string voicings. Guitar CAGED and ukulele use templates.
+  const usesTriadVoicings=()=>state.screen==='triads'||(state.screen==='chords'&&instrument.family==='bass');
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   document.body.dataset.screen='home';
   const access=window.FRETBOARD_ACCESS,premium=FretboardAccess.mount(FRETBOARD_SITE_CONFIG,access);window.FRETBOARD_PREMIUM=premium;
@@ -18,6 +21,10 @@
   const thirdPC=()=>mod(rootPC()+intervals[state.quality].third);
   const fifthPC=()=>mod(rootPC()+7);
   function go(screen,{history=true}={}){
+    const isFeature=Object.hasOwn(features,screen);
+    const panel=isFeature?$('#featureBoard'):document.getElementById(screen);
+    if(!panel?.classList.contains('screen'))return;
+    if(state.screen==='rhythm'&&screen!=='rhythm')rhythmSession.leave();
     if(state.screen==='routine'&&screen!=='routine')routineSession.leave();
     if(state.screen==='quiz'&&screen!=='quiz'){
       if(state.quiz?.timer)clearInterval(state.quiz.timer);
@@ -25,9 +32,10 @@
       $('#resultModal').classList.remove('show');$('#resultModal').setAttribute('aria-hidden','true');
     }
     document.body.dataset.screen=screen;state.screen=screen;
-    $$('.screen').forEach(x=>x.classList.remove('active'));$('#'+screen).classList.add('active');
+    $$('.screen').forEach(x=>x.classList.remove('active'));panel.classList.add('active');
     if(screen==='routine')routineSession.enter();
-    if(screen==='learn')renderLearn();
+    if(screen==='rhythm')rhythmSession.enter();
+    if(isFeature)renderFeature();
     if(screen==='fretmap')renderFretboardMap();
     if(screen==='circle')renderCircle();
     if(screen==='quiz')prepareQuiz();
@@ -37,9 +45,13 @@
     if(b.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;
     event.preventDefault();go(b.dataset.go);
   }));
-  window.FretboardNavigation?.subscribe(screen=>go(screen==='tuner'?'home':screen,{history:false}));
+  window.FretboardNavigation?.subscribe(screen=>{
+    // The tuner overlays the current exercise. Closing it through browser
+    // history must preserve the session and its microphone choice.
+    if(screen!=='tuner'&&screen!==state.screen)go(screen,{history:false});
+  });
   // Shared controls live in core/controls.js.
-  ['learn','map','routine'].forEach(name=>FretboardControls.bindDrawer({name}));
+  ['feature','map','routine'].forEach(name=>FretboardControls.bindDrawer({name}));
 
   // Adaptive select-buttons proxy the existing buttons, so gameplay has
   // one source of truth regardless of responsive presentation.
@@ -77,7 +89,7 @@
   document.addEventListener('click',e=>{if(!e.target.closest('.control-select'))$$('.control-select.select-open').forEach(x=>{x.classList.remove('select-open');x.querySelector('.select-trigger')?.setAttribute('aria-expanded','false')})});
 
   function updateAdaptiveControls(){
-    const toolbars=[$('#learnDrawer'),$('#mapDrawer'),$('#routineDrawer')].filter(Boolean);
+    const toolbars=[$('#featureDrawer'),$('#mapDrawer'),$('#routineDrawer')].filter(Boolean);
     toolbars.forEach(toolbar=>toolbar.querySelectorAll('.control-group').forEach(g=>g.classList.remove('is-select')));
     if(FretboardControls.compactLayout.matches)return;
 
@@ -95,7 +107,7 @@
         return required<=row.getBoundingClientRect().width+1;
       };
       // Collapse wide controls first on every practice toolbar.
-      const order=['fretboard','root','note','context','quality','mode'];
+      const order=['fretboard','root','note','context','quality'];
       for(const type of order){
         if(fits())break;
         groups.filter(g=>g.dataset.controlGroup===type).forEach(g=>g.classList.add('is-select'));
@@ -113,21 +125,19 @@
   $$('.control-panel').forEach(el=>adaptiveObserver.observe(el));
   window.addEventListener('resize',scheduleControlsRefresh);
 
+  const rhythmSession=RhythmSession.create();
   const routineSession=RoutineSession.create({
     engine,refreshControls:refreshAllSelects,pulseCount,
     renderBoard:(...args)=>RoutineRenderer.render(...args,{appearance,renderCore:renderFretboardCore,svgEl})
   });
 
   // Build instrument-dependent controls from the active profile.
-  const modeHost=$('#modeControls');if(modeHost){modeHost.innerHTML='';ModeRegistry.list(instrument).forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.dataset.mode=m.id;b.textContent=m.label;b.classList.toggle('active',m.id===state.mode||(i===0&&!instrument.modes[state.mode]));modeHost.appendChild(b)});if(!instrument.modes[state.mode])state.mode=ModeRegistry.list(instrument)[0]?.id||'';}
   const fretHost=$('#fretCountControls .control-options');if(fretHost){fretHost.innerHTML='';engine.fretOptions.forEach(f=>{const b=document.createElement('button');b.type='button';b.dataset.frets=String(f);b.textContent=`${f} FT`;fretHost.appendChild(b)});}
-  state.triadStrings=instrument.defaultTriadSet||state.triadStrings;
   NOTES.forEach(n=>{const b=document.createElement('button');b.textContent=window.FretboardI18n?.note(n)||n;b.dataset.root=n;if(n==='A')b.classList.add('active');$('#rootControls').appendChild(b)});
-  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('root',b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderLearn()});
-  $('#modeControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('mode',ModeRegistry.kind(instrument,b.dataset.mode))){premium.open();return}state.mode=b.dataset.mode;const key=ModeRegistry.stateKey(instrument,state.mode),ctx=ModeRegistry.context(instrument,state.mode);state[key]=(key==='triadStrings'?instrument.defaultTriadSet:null)||ctx?.defaultValue||ctx?.values?.[0]||'all';$$('#modeControls button').forEach(x=>x.classList.toggle('active',x===b));renderLearn()});
-  $('#qualityControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('quality',b.dataset.quality)){premium.open();return}state.quality=b.dataset.quality;$$('#qualityControls button').forEach(x=>x.classList.toggle('active',x===b));renderLearn()});
-  $('#fretCountControls').addEventListener('click',e=>{const b=e.target.closest('button[data-frets]');if(!b)return;state.maxFret=Number(b.dataset.frets);state.fretManual=true;renderLearn()});
-  $('#learnPositionButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;if(modeKind()==='pentatonic'&&!access.allows('position',b.dataset.value)){premium.open();return}state[ModeRegistry.stateKey(instrument,state.mode)]=b.dataset.value;renderLearn()});
+  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('root',b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature()});
+  $('#qualityControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('quality',b.dataset.quality)){premium.open();return}state.quality=b.dataset.quality;$$('#qualityControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature()});
+  $('#fretCountControls').addEventListener('click',e=>{const b=e.target.closest('button[data-frets]');if(!b)return;state.maxFret=Number(b.dataset.frets);state.fretManual=true;renderFeature()});
+  $('#featurePositionButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;if(state.screen==='pentatonic'&&!access.allows('position',b.dataset.value)){premium.open();return}settings[state.screen]=b.dataset.value;renderFeature()});
   let resizeRenderFrame=0;
   window.addEventListener('resize',()=>{
     if(resizeRenderFrame)return;
@@ -136,7 +146,7 @@
       if(!state.fretManual)state.maxFret=defaultFretCount();
       if(!state.mapFretManual)state.mapMaxFret=defaultFretCount();
       if(state.screen==='routine')routineSession.resize();
-      if(state.screen==='learn')renderLearn();
+      if(Object.hasOwn(features,state.screen))renderFeature();
       if(state.screen==='fretmap')renderFretboardMap();
       if(state.screen==='circle')renderCircle();
       if(state.screen==='quiz')renderQuizBoard();
@@ -144,10 +154,10 @@
   });
 
   $$('#mapFretControls button[data-map-frets]').forEach(b=>b.addEventListener('click',()=>{state.mapMaxFret=Number(b.dataset.mapFrets);state.mapFretManual=true;renderFretboardMap()}));
-  // Learn legend: tap a degree to isolate it; tap the active pill again to show everything.
-  $('.learn-legend')?.addEventListener('click',e=>{
+  // Feature legend: tap a degree to isolate it; tap the active pill again to show everything.
+  $('.feature-legend')?.addEventListener('click',e=>{
     const b=e.target.closest('[data-degree-filter]');if(!b||b.classList.contains('legend-muted'))return;
-    const next=b.dataset.degreeFilter;state.degreeFilter=state.degreeFilter===next?'all':next;renderLearn();
+    const next=b.dataset.degreeFilter;state.degreeFilter=state.degreeFilter===next?'all':next;renderFeature();
   });
 
   // Fretboard Map: all notes by default, or isolate one pitch class while learning it.
@@ -155,7 +165,6 @@
   $('#mapNoteControls')?.addEventListener('click',e=>{const b=e.target.closest('button[data-map-note]');if(!b)return;if(!access.allows('mapNote',b.dataset.mapNote)){premium.open();return}state.mapNote=b.dataset.mapNote;renderFretboardMap()});
   $$('#rootControls button').forEach(b=>premium.mark(b,'root',b.dataset.root));
   $$('#qualityControls button').forEach(b=>premium.mark(b,'quality',b.dataset.quality));
-  $$('#modeControls button').forEach(b=>premium.mark(b,'mode',ModeRegistry.kind(instrument,b.dataset.mode)));
   $$('#mapNoteControls button').forEach(b=>premium.mark(b,'mapNote',b.dataset.mapNote));
   premium.mark($('#circlePrevious'),'circle');premium.mark($('#circleNext'),'circle');
   requestAnimationFrame(refreshAllSelects);
@@ -187,8 +196,8 @@
   const noteAt=(stringIndex,fret)=>engine.noteAt(stringIndex,fret);
   function degreeFor(pc){return MusicTheory.degreeFor(pc,rootPC(),state.quality)}
   function pentaPCs(){return MusicTheory.pentatonicPCs(rootPC(),state.quality)}
-  function updateLearnLegend(){
-    $$('.learn-legend [data-degree-filter]').forEach(button=>{
+  function updateFeatureLegend(){
+    $$('.feature-legend [data-degree-filter]').forEach(button=>{
       const degree=button.dataset.degreeFilter,pill=button.querySelector('.legend');
       const pc={root:rootPC(),third:thirdPC(),fourth:mod(rootPC()+5),fifth:fifthPC(),seventh:mod(rootPC()+(state.quality==='minor'?10:11))}[degree];
       pill.classList.add('neck-note-pill');pill.style.setProperty('--note-color',FretboardAppearance.DEGREE_COLORS[degree]);
@@ -196,16 +205,15 @@
     });
     const fourth=$('#legendFourth'),seventh=$('#legendSeventh');
     if(!fourth||!seventh)return;
-    const showFourth=modeKind()==='pentatonic'&&state.quality==='minor';
-    const showSeventh=modeKind()==='pentatonic'&&state.quality==='minor';
+    const showFourth=state.screen==='pentatonic'&&state.quality==='minor';
+    const showSeventh=showFourth||(state.screen==='arpeggios'&&featureValue()==='7th');
     fourth.classList.toggle('legend-muted',!showFourth);
     seventh.classList.toggle('legend-muted',!showSeventh);
     if((state.degreeFilter==='fourth'&&!showFourth)||(state.degreeFilter==='seventh'&&!showSeventh))state.degreeFilter='all';
   }
   function updateDegreeFilterUI(){
-    $$('.learn-legend [data-degree-filter]').forEach(b=>{const on=state.degreeFilter===b.dataset.degreeFilter;const filtered=state.degreeFilter!=='all';b.classList.toggle('active',on);b.classList.toggle('filter-dimmed',filtered&&!on);b.setAttribute('aria-pressed',String(on))});
+    $$('.feature-legend [data-degree-filter]').forEach(b=>{const on=state.degreeFilter===b.dataset.degreeFilter;const filtered=state.degreeFilter!=='all';b.classList.toggle('active',on);b.classList.toggle('filter-dimmed',filtered&&!on);b.setAttribute('aria-pressed',String(on))});
   }
-  function degreeLabel(pc){return noteName(pc)}
   function portrait(){return matchMedia('(max-width:1199px) and (orientation:portrait)').matches}
   function svgEl(tag,attrs={},text=''){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text)e.textContent=text;return e}
   const appearance=FretboardAppearance.create({svgEl,stringCount:STRING_COUNT,instrument});
@@ -258,43 +266,46 @@
     return {svg,isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos,visualStringPos,maxFret};
   }
 
-  function triadShapes(){return TriadEngine.findShapes({engine,rootPC:rootPC(),quality:state.quality,maxFret:state.maxFret,set:state.triadStrings})}
+  function triadShapes(){return TriadEngine.findShapes({engine,rootPC:rootPC(),quality:state.quality,maxFret:state.maxFret,set:featureValue()})}
 
   function chordShapes(){
     const system=instrument.chords||instrument.caged;if(!system)return[];
-    return ChordEngine.templateShapes({engine,templates:system.templates,anchors:system.anchors,order:system.order,shape:state.chordShape,rootPC:rootPC(),quality:state.quality,maxFret:state.maxFret});
+    return ChordEngine.templateShapes({engine,templates:system.templates,anchors:system.anchors,order:system.order,shape:featureValue(),rootPC:rootPC(),quality:state.quality,maxFret:featureValue()==='all'?state.maxFret:engine.maxFret});
   }
 
   function arpeggioShapes(){
-    const selected=state.arpeggioType||'triad',type=selected==='7th'?(state.quality==='minor'?'min7':'maj7'):(state.quality==='minor'?'minor':'major');
-    const pcs=ArpeggioEngine.pitchClasses(rootPC(),type),degreeByPc=new Map(pcs.map(pc=>[pc,degreeFor(pc)]));
-    const notes=ArpeggioEngine.occurrences({engine,rootPC:rootPC(),type,maxFret:state.maxFret}).map(n=>({...n,degree:degreeByPc.get(n.pc)}));
+    const selected=featureValue(),type=selected==='7th'?(state.quality==='minor'?'min7':'maj7'):(state.quality==='minor'?'minor':'major');
+    const notes=ArpeggioEngine.occurrences({engine,rootPC:rootPC(),type,maxFret:state.maxFret});
     return [{shape:type,notes}];
   }
-  function selectedLearnShapes(){const kind=modeKind();return kind==='triads'?triadShapes():kind==='chords'?chordShapes():kind==='arpeggios'?arpeggioShapes():[]}
-  function selectedNoteKeys(shapes){const keys=new Set();shapes.forEach(sh=>sh.notes.forEach(n=>keys.add(n.string+':'+n.fret)));return keys}
+  function featureShapes(){
+    if(usesTriadVoicings())return triadShapes();
+    if(state.screen==='arpeggios')return arpeggioShapes();
+    return chordShapes();
+  }
   function renderContextControls(){
-    const label=$('#learnPositionLabel'),wrap=$('#learnPositionButtons');if(!label||!wrap)return;
-    const ctx=FretboardControls.context(instrument,state.mode);if(!ctx)return;
-    label.textContent=ctx.label;let current=state[ModeRegistry.stateKey(instrument,state.mode)];
-    wrap.innerHTML='';ctx.values.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.value=v;b.textContent=v==='all'?'ALL':(window.FretboardI18n?.music(v)||v);b.classList.toggle('active',v===current);if(modeKind()==='pentatonic')premium.mark(b,'position',v);wrap.appendChild(b)});
+    const label=$('#featurePositionLabel'),wrap=$('#featurePositionButtons');
+    const feature=features[state.screen];
+    label.textContent=feature.control;
+    const current=featureValue();
+    wrap.innerHTML='';feature.options.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.value=v;b.textContent=v==='all'?'ALL':(window.FretboardI18n?.music(v)||v);b.classList.toggle('active',v===current);if(state.screen==='pentatonic')premium.mark(b,'position',v);wrap.appendChild(b)});
   }
 
-  function renderLearn(){
+  function renderFeature(){
     requestAnimationFrame(refreshAllSelects);
     const title=state.root+' '+state.quality.toUpperCase();
-    $('#learnTitle').textContent=title;
-    const kind=modeKind();
-    $('#learnFormula').textContent=(instrument.modes[state.mode]?.label||state.mode).toUpperCase();
+    $('#featureTitle').textContent=title;
+    const screen=state.screen;
+    const label=features[screen].label;
+    $('#featureFormula').textContent=label;
+    $('#featureSetupTitle').textContent=label;
     $$('#fretCountControls button').forEach(b=>b.classList.toggle('active',Number(b.dataset.frets)===state.maxFret));
-    renderContextControls();updateLearnLegend();updateDegreeFilterUI();
-    const shapes=selectedLearnShapes();
-    if(kind==='pentatonic')$('#learnHint').textContent=state.pattern==='all'?'All connected positions are visible. Select one to isolate it.':`Position ${state.pattern} · Select another position to explore the neck.`;
-    else if(kind==='triads'){const groups=Object.keys(instrument.triadSets||{});$('#learnHint').textContent=state.triadStrings==='all'?`All close-voicing triads across ${groups.join(', ')}.`:`All root, 1st and 2nd inversion triads on ${state.triadStrings}.`;}
-    else if(kind==='chords'){const label=(instrument.chords||instrument.caged)?.systemLabel||'chord';$('#learnHint').textContent=state.chordShape==='all'?`All available ${label} shapes across the fretboard.`:`${state.chordShape} ${label} shape across the fretboard.`;}
-    else if(kind==='arpeggios')$('#learnHint').textContent='Chord tones across the full visible fretboard.';
-    else $('#learnHint').textContent='';
-    renderFretboard($('#learnFretboard'),{interactive:false,mode:state.mode,visibleKeys:selectedNoteKeys(shapes),shapes});
+    renderContextControls();updateFeatureLegend();updateDegreeFilterUI();
+    if(screen==='pentatonic')$('#featureHint').textContent=featureValue()==='all'?'All connected positions are visible. Select one to isolate it.':`Position ${featureValue()} · Select another position to explore the neck.`;
+    else if(usesTriadVoicings()){const groups=Object.keys(instrument.triadSets||{});$('#featureHint').textContent=featureValue()==='all'?`All close-voicing triads across ${groups.join(', ')}.`:`All root, 1st and 2nd inversion triads on ${featureValue()}.`;}
+    else if(screen==='caged'||screen==='chords'){const label=(instrument.chords||instrument.caged)?.systemLabel||'chord';$('#featureHint').textContent=featureValue()==='all'?`All available ${label} shapes across the fretboard.`:`${featureValue()} ${label} shape across the fretboard.`;}
+    else if(screen==='arpeggios')$('#featureHint').textContent='Chord tones across the full visible fretboard.';
+    renderFeatureBoard($('#featureFretboard'));
   }
 
   const DEGREE_COLORS=FretboardAppearance.DEGREE_COLORS;
@@ -306,25 +317,34 @@
     const anchorQuality=state.quality==='minor'?rootPC():mod(rootPC()-3),anchorString=instrument.pentatonic?.anchorCourse||0;
     return mod(anchorQuality-tuning[anchorString].pc);
   }
-  function visiblePentaPairs(maxFret,selected=state.pattern){return PentatonicRenderer.visiblePairs({profile:instrument,anchor:pentaAnchorFret(),maxFret,selected})}
+  function visiblePentaPairs(maxFret,selected=featureValue()){return PentatonicRenderer.visiblePairs({profile:instrument,anchor:pentaAnchorFret(),maxFret,selected})}
   function renderPentaSegments(svg,{isP,fretPos,visualStringPos,maxFret}){PentatonicRenderer.renderSegments({svg,windows:visiblePentaPairs(maxFret),colors:PENTA_POSITION_COLORS,stringCount:STRING_COUNT,isPortrait:isP,fretPos,stringPos:visualStringPos,maxFret,fretCenter,svgEl})}
-  const positionGuideObserver=new ResizeObserver(()=>PentatonicRenderer.resizeGuides($('#learnFretboard')));
-  positionGuideObserver.observe($('#learnFretboard').parentElement);
-  function renderFretboard(svg,opt){
+  const positionGuideObserver=new ResizeObserver(()=>PentatonicRenderer.resizeGuides($('#featureFretboard')));
+  positionGuideObserver.observe($('#featureFretboard').parentElement);
+  function renderFeatureBoard(svg){
     const maxFret=Math.min(engine.maxFret,state.maxFret);
-    svg.classList.toggle('has-position-guides',ModeRegistry.kind(instrument,opt.mode)==='pentatonic');
-    const core=renderFretboardCore(svg,{prefix:'learn',maxFret,onSurface:ctx=>{if(ModeRegistry.kind(instrument,opt.mode)==='pentatonic')renderPentaSegments(svg,ctx)}});
+    const pentatonic=state.screen==='pentatonic';
+    const shapes=pentatonic?[]:featureShapes();
+    // Some movable shapes cross fret 12 (e.g. a C major D shape). Keep the
+    // chosen number of frets and shift the window to fit the first complete voicing.
+    const endFret=Math.max(maxFret,shapes[0]?.max||0);
+    const startFret=endFret>maxFret?endFret-maxFret+1:0;
+    const {localFret}=FretboardLayout.fretWindow(startFret,endFret);
+    svg.classList.toggle('has-position-guides',pentatonic);
+    const core=renderFretboardCore(svg,{prefix:'feature',maxFret,fretOffset:startFret,onSurface:pentatonic?ctx=>renderPentaSegments(svg,ctx):null});
     const {isP,fretPos,visualStringPos}=core;
-    if(ModeRegistry.kind(instrument,opt.mode)==='pentatonic')PentatonicRenderer.renderGuides({svg,windows:visiblePentaPairs(maxFret,'all'),selected:state.pattern,colors:PENTA_POSITION_COLORS,layout:core,svgEl});
-    const renderKind=ModeRegistry.kind(instrument,opt.mode),activeSet=renderKind==='pentatonic'?new Set(pentaPCs()):renderKind==='arpeggios'?new Set(arpeggioShapes()[0]?.notes.map(n=>n.pc)||[]):new Set([rootPC(),thirdPC(),fifthPC()]);
-    const visibleKeys=opt.visibleKeys||null,pentaPairs=ModeRegistry.kind(instrument,opt.mode)==='pentatonic'?visiblePentaPairs(maxFret):[];
-    for(let s=0;s<STRING_COUNT;s++)for(let f=0;f<=maxFret;f++){
-      const pc=noteAt(s,f);if(!activeSet.has(pc))continue;if(ModeRegistry.kind(instrument,opt.mode)==='pentatonic'&&!pentaPairs.some(w=>{const pair=w.pairs[s];return f===pair[0]||f===pair[1]}))continue;
-      const centerF=fretCenter(f,fretPos),centerS=visualStringPos(s),x=isP?centerS:centerF,y=isP?centerF:centerS;
+    if(pentatonic)PentatonicRenderer.renderGuides({svg,windows:visiblePentaPairs(maxFret,'all'),selected:featureValue(),colors:PENTA_POSITION_COLORS,layout:core,svgEl});
+    const visibleKeys=pentatonic?null:new Set(shapes.filter(shape=>shape.max===undefined||(shape.min>=startFret&&shape.max<=endFret)).flatMap(shape=>shape.notes.map(n=>n.string+':'+n.fret)));
+    const pairs=pentatonic?visiblePentaPairs(maxFret):[];
+    const scale=pentatonic?new Set(pentaPCs()):null;
+    for(let s=0;s<STRING_COUNT;s++)for(let f=startFret;f<=endFret;f++){
+      const pc=noteAt(s,f);
+      if(pentatonic&&(!scale.has(pc)||!pairs.some(window=>window.pairs[s].includes(f))))continue;
+      if(visibleKeys&&!visibleKeys.has(s+':'+f))continue;
+      const centerF=fretCenter(localFret(f),fretPos),centerS=visualStringPos(s),x=isP?centerS:centerF,y=isP?centerF:centerS;
       const d=degreeFor(pc);if(!d)continue;if(state.degreeFilter!=='all'&&d!==state.degreeFilter)continue;
-      if(ModeRegistry.kind(instrument,opt.mode)!=='pentatonic'&&visibleKeys&&!visibleKeys.has(s+':'+f))continue;
       const degreeColor=DEGREE_COLORS[d]||'#52606b';
-      appearance.note(svg,{x,y,isP,color:degreeColor,label:degreeLabel(pc),target:d==='root',attrs:{'data-string':s,'data-fret':f,'data-degree':d}});
+      appearance.note(svg,{x,y,isP,color:degreeColor,label:noteName(pc),target:d==='root',attrs:{'data-string':s,'data-fret':f,'data-degree':d}});
     }
   }
 
@@ -420,7 +440,7 @@
       return[Math.min(a,b),Math.max(a,b)];
     };
     // Quiz-only interaction layer: each hit zone covers the full string lane between two frets.
-    // Learn and Fretboard Map continue to use the shared core without this overlay.
+    // Fretboard features and Map continue to use the shared core without this overlay.
     for(let s=0;s<STRING_COUNT;s++)for(let f=startFret;f<=endFret;f++){
       const [fa,fb]=fretBounds(f),[sa,sb]=stringBounds(s),centerF=(fa+fb)/2,centerS=visualStringPos(s),x=isP?centerS:centerF,y=isP?centerF:centerS;
       const hit=isP
@@ -483,26 +503,8 @@
   FretboardModal.bindDismiss($('#resultModal'),exitQuizToHome);
   $('#introBackHome')?.addEventListener('click',exitQuizToHome);
   $('#resultBackHome')?.addEventListener('click',exitQuizToHome);
-  function quizShareUrl(){
-    // Use the public website even in native builds; never share the testing key.
-    let url;try{url=new URL(FRETBOARD_SITE_CONFIG.publicUrl||location.href);if(!['https:','http:'].includes(url.protocol))throw new Error('Invalid public URL')}catch{url=new URL(location.href)}
-    url.search='';url.hash='';
-    if(FRETBOARD_SITE_CONFIG.instrument!=='guitar')url.searchParams.set('instrument',FRETBOARD_SITE_CONFIG.instrument);
-    return url.href;
-  }
-  $('#shareScore').addEventListener('click',async()=>{const qz=state.quiz||{score:0,correct:0},{emoji,rank}=quizRank(qz.score);const text=`${emoji} I reached ${rank} with ${qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')} points and ${qz.correct} correct answers in ${quizSeconds()} seconds on ${product.name} ${product.shareEmoji||''}\nCan you beat my score? Try the free fretboard quiz!`,url=quizShareUrl();try{const localized=window.FretboardI18n?.text(text)||text;if(navigator.share)await navigator.share({title:product.name,text:localized,url});else{await navigator.clipboard.writeText(`${localized}\n${url}`);const shareLabel=$('#shareScore span');if(shareLabel){shareLabel.textContent='COPIED!';setTimeout(()=>shareLabel.textContent='SHARE MY SCORE',1400)}}}catch{}});
-  renderLearn();
-  // Public guides can open an existing exercise without accepting arbitrary
-  // selectors, changing access rights or overriding the learner's saved key.
-  const entry = new URLSearchParams(location.search);
-  const entryScreen = window.FretboardNavigation?.read() || entry.get('screen');
-  if (['learn','fretmap','routine','circle','quiz'].includes(entryScreen)) {
-    if (entryScreen === 'learn') {
-      const mode = ModeRegistry.list(instrument).find(item => item.id === entry.get('mode'));
-      if (mode && access.allows('mode', ModeRegistry.kind(instrument, mode.id))) {
-        $$('#modeControls button').find(button => button.dataset.mode === mode.id)?.click();
-      }
-    }
-    go(entryScreen,{history:false});
-  }
+  $('#shareScore').addEventListener('click',async()=>{const qz=state.quiz||{score:0,correct:0},{emoji,rank}=quizRank(qz.score);const text=`${emoji} I reached ${rank} with ${qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')} points and ${qz.correct} correct answers in ${quizSeconds()} seconds on ${product.name} ${product.shareEmoji||''}\nCan you beat my score? Try the free fretboard quiz!`,url=window.FretboardNavigation.publicURL('quiz');try{const localized=window.FretboardI18n?.text(text)||text;if(navigator.share)await navigator.share({title:product.name,text:localized,url});else{await navigator.clipboard.writeText(`${localized}\n${url}`);const shareLabel=$('#shareScore span');if(shareLabel){shareLabel.textContent='COPIED!';setTimeout(()=>shareLabel.textContent='SHARE MY SCORE',1400)}}}catch{}});
+  const entryScreen=window.FretboardNavigation.read();
+  // Tuner opens a modal over the home page when its module initializes.
+  if(entryScreen!=='home'&&entryScreen!=='tuner')go(entryScreen,{history:false});
 })();

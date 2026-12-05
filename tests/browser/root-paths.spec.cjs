@@ -47,7 +47,7 @@ test('Routine uses the Map toolbar and full-width neck across desktop, tablet an
     await page.locator('#routine [data-go=home]').click();
   }
 });
-test('Portrait ukulele neck keeps the same proportions in Map, Learn and Routine',async({page})=>{
+test('Portrait ukulele neck keeps the same proportions in Map, Penta and Routine',async({page})=>{
   await page.setViewportSize({width:393,height:770});
   await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
   await page.goto('/?instrument=ukulele&lang=en');await ready(page);
@@ -59,9 +59,9 @@ test('Portrait ukulele neck keeps the same proportions in Map, Learn and Routine
   }
   await openMenu(page,'fretmap');
   const expected=await neckRatio('fretmap');
-  await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'learn');
-  expect(await neckRatio('learn')).toBeCloseTo(expected,3);
-  await page.locator('#learn [data-go=home]').click();await openMenu(page,'routine');
+  await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'pentatonic');
+  expect(await neckRatio('featureBoard')).toBeCloseTo(expected,3);
+  await page.locator('#featureBoard [data-go=home]').click();await openMenu(page,'routine');
   for(const exercise of ['root','scale','penta','triads','chords']){
     await page.locator(`#routineSteps [data-exercise="${exercise}"]`).click();
     expect(await neckRatio('routine')).toBeCloseTo(expected,3);
@@ -105,7 +105,6 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   const outward=['0','2','5','5','7','10','12'];
   await expect(board(page).locator('[data-state=target] text')).toHaveText('La');
   await expect.poll(()=>positions(page)).toEqual(outward);
-  const footerTop=(await page.locator('#routineNext').boundingBox()).y;
   await board(page).focus();await page.keyboard.press('Enter');
   await expect(board(page).locator('[data-state=played] text')).toHaveText(['La']);
   await expect(page.locator('#routineNext')).toHaveAccessibleName('Exercice suivant');
@@ -132,9 +131,16 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   await expect(page.locator('#routineTransition')).toBeVisible();
   await page.clock.runFor(2800);
   await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
-  await page.locator('#routineSteps button').last().click();
-  await expect(page.locator('#routineHeadingTitle')).toHaveText('Pulsation');
-  const beatRows=()=>page.locator('#routineRhythmScore .rhythm-beat').evaluateAll(beats=>{
+  await page.locator('#routineSteps button').first().click();
+  await expect.poll(()=>positions(page)).toEqual(outward);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+test('Rhythm shows four beats per mobile row and keeps feedback and controls visible',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('fretboard-rhythm-microphone','off'));
+  await page.goto('/?instrument=guitar&lang=fr');await ready(page);await openMenu(page,'rhythm');
+  const footerTop=(await page.locator('#rhythmNext').boundingBox()).y;
+  await expect(page.locator('#rhythmHeadingTitle')).toHaveText('Pulsation');
+  const beatRows=()=>page.locator('#rhythmScore .rhythm-beat').evaluateAll(beats=>{
     const rows=new Map();
     for(const beat of beats){
       const y=beat.getAttribute('y');
@@ -144,24 +150,21 @@ test('Guitar roots remember played positions, clear the outward path and highlig
     return [...rows.values()];
   });
   expect(await beatRows()).toEqual([[1,2,3,4]]);
-  await expect(page.locator('#routineHint')).toHaveText('Main droite · Motif 1 / 3');
-  await expect(page.locator('#routineSummary')).toBeHidden();
-  await expect(page.locator('#routineRepeatCount')).toHaveText('0 / 3');
-  await expect(page.locator('#routineRepeatDots span')).toHaveCount(3);
+  await expect(page.locator('#rhythmHint')).toHaveText('Main droite · Motif 1 / 3');
+  await expect(page.locator('#rhythmRepeatCount')).toHaveText('0 / 3');
+  await expect(page.locator('#rhythmRepeatDots span')).toHaveCount(3);
   const guide=page.locator('.rhythm-guide summary');
-  await guide.click();await expect(page.locator('#routineLegend')).toBeVisible();await guide.click();
-  expect((await page.locator('#routineRepeatCount').boundingBox()).y).toBeGreaterThan((await page.locator('#routineRhythmTab').boundingBox()).y);
-  await page.locator('#routineNext').click();
-  await expect(page.locator('#routineHeadingTitle')).toHaveText('Folk simple');
-  await expect(page.locator('#routineHint')).toHaveText('Main droite · Motif 2 / 3');
-  expect(Math.abs((await page.locator('#routineNext').boundingBox()).y-footerTop)).toBeLessThan(2);
-  await page.locator('#routineNext').click();
-  await expect(page.locator('#routineHeadingTitle')).toHaveText('Folk sur huit temps');
-  await expect(page.locator('#routineRhythmScore .rhythm-pick')).toHaveCount(11);
+  await guide.click();await expect(page.locator('#rhythmLegend')).toBeVisible();await guide.click();
+  expect((await page.locator('#rhythmRepeatCount').boundingBox()).y).toBeGreaterThan((await page.locator('#rhythmTab').boundingBox()).y);
+  await page.locator('#rhythmNext').click();
+  await expect(page.locator('#rhythmHeadingTitle')).toHaveText('Folk simple');
+  await expect(page.locator('#rhythmHint')).toHaveText('Main droite · Motif 2 / 3');
+  expect(Math.abs((await page.locator('#rhythmNext').boundingBox()).y-footerTop)).toBeLessThan(2);
+  await page.locator('#rhythmNext').click();
+  await expect(page.locator('#rhythmHeadingTitle')).toHaveText('Folk sur huit temps');
+  await expect(page.locator('#rhythmScore .rhythm-pick')).toHaveCount(11);
   const compact=await page.evaluate(()=>FretboardControls.compactLayout.matches);
   expect(await beatRows()).toEqual(compact?[[1,2,3,4],[5,6,7,8]]:[[1,2,3,4,5,6,7,8]]);
-  await page.locator('#routineSteps button').first().click();
-  await expect.poll(()=>positions(page)).toEqual(outward);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('Pentatonic progress preserves the neck and its native badges, then triads light three strings together',async({page})=>{
@@ -196,19 +199,24 @@ for(const [instrument,frets] of [['bass-4',['0','2','5','7','12']],['ukulele',['
     await next(page);await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
   });
 }
-test('Changing the guitar key or quality recalculates the root positions from the nut',async({page})=>{
-  test.slow();
-  await start(page,{locale:'en',unlocked:true});
-  const tuning=[4,9,2,7,11,4];
-  for(const [pc,root] of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].entries()){
-    const frets=tuning.flatMap(open=>open===pc?[0,12]:[(pc-open+12)%12]).sort((a,b)=>a-b).map(String);
-    for(const quality of ['minor','major']){
-      await drawer(page,'routine',true);
-      await choose(page,'routineRootControls','data-value',root);await choose(page,'routineQualityControls','data-value',quality);
-      await drawer(page,'routine',false);
-      await expect(page.locator('#routineHeadingTitle')).toHaveText(`${root} ${quality}`);
-      await expect.poll(()=>positions(page)).toEqual(frets);
-      await expect(page.locator('#routineRootReveal')).toBeHidden();
+const chromaticRoots=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+for(let first=0;first<chromaticRoots.length;first+=3){
+  const group=chromaticRoots.slice(first,first+3);
+  test(`Changing the guitar key or quality recalculates root positions from the nut for ${group.join(', ')}`,async({page})=>{
+    test.slow();
+    await start(page,{locale:'en',unlocked:true});
+    const tuning=[4,9,2,7,11,4];
+    for(const root of group){
+      const pc=chromaticRoots.indexOf(root);
+      const frets=tuning.flatMap(open=>open===pc?[0,12]:[(pc-open+12)%12]).sort((a,b)=>a-b).map(String);
+      for(const quality of ['minor','major']){
+        await drawer(page,'routine',true);
+        await choose(page,'routineRootControls','data-value',root);await choose(page,'routineQualityControls','data-value',quality);
+        await drawer(page,'routine',false);
+        await expect(page.locator('#routineHeadingTitle')).toHaveText(`${root} ${quality}`);
+        await expect.poll(()=>positions(page)).toEqual(frets);
+        await expect(page.locator('#routineRootReveal')).toBeHidden();
+      }
     }
-  }
-});
+  });
+}
