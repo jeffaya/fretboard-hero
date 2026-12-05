@@ -29,6 +29,8 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     async function microphone(){
       if(stream)return stream;
       const destination=speaker.createMediaStreamDestination();
+      // A mono test mic preserves the injected packet gap when WebKit's stereo channels arrive a render quantum apart.
+      destination.channelCount=1;
       delay=speaker.createDelay(1);delay.delayTime.value=.175;delay.connect(destination);
       for(const kind of ['chord','muted']){
         if(recordings){
