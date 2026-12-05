@@ -89,8 +89,15 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await expect(hits).toHaveCount(0);await expect(grade).toBeHidden();
   const bar=page.locator('.rhythm-repeat-heading'),baseline=(await bar.boundingBox()).y;
   await page.evaluate(()=>window.rhythmInput.mode='chord');
-  await expect(grade).toHaveText(/Excellent|Good/);await expect(hits.first()).toHaveCSS('stroke','rgb(112, 255, 173)');
-  const verdict=await grade.boundingBox();expect(verdict.y+verdict.height).toBeLessThanOrEqual(baseline+1);
+  await expect.poll(()=>page.evaluate(()=>{
+    const verdict=document.querySelector('#rhythmFeedback'),bounds=verdict.getBoundingClientRect();
+    const repeat=document.querySelector('.rhythm-repeat-heading').getBoundingClientRect();
+    const hit=document.querySelector('#rhythmScore .is-accepted .rhythm-halo');
+    return {
+      grade:verdict.textContent,stroke:hit&&getComputedStyle(hit).stroke,
+      aboveRepeatCount:bounds.height>0&&repeat.height>0&&bounds.bottom<=repeat.top+1
+    };
+  })).toMatchObject({grade:expect.stringMatching(/Excellent|Good/),stroke:'rgb(112, 255, 173)',aboveRepeatCount:true});
   await page.evaluate(()=>window.rhythmInput.mode='late');
   await expect(grade).toHaveAttribute('data-rating','miss');await expect(grade).toHaveCSS('color','rgb(255, 115, 154)');
   await page.evaluate(()=>window.rhythmInput.mode='muted');

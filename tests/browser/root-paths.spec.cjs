@@ -9,12 +9,15 @@ const board=page=>page.locator('#routineBoard');
 async function positions(page){
   return board(page).locator('[data-state]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.fret)).sort((a,b)=>a-b).map(String));
 }
-test('Routine uses the Map toolbar and full-width neck across desktop, tablet and phone layouts',async({page})=>{
-  test.slow();
-  await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
-  await page.goto('/?instrument=guitar&lang=fr');await ready(page);
-  for(const [width,height,compact] of [[1920,1080,false],[1920,900,false],[1440,900,false],[1366,768,false],[1024,768,false],[820,1180,false],[768,1024,false],[932,430,true],[393,852,true]]){
+const routineLayouts=[
+  [1920,1080,false],[1920,900,false],[1440,900,false],[1366,768,false],[1024,768,false],
+  [820,1180,false],[768,1024,false],[932,430,true],[393,852,true]
+];
+for(const [width,height,compact] of routineLayouts){
+  test(`Routine uses the Map toolbar and full-width neck at ${width}×${height}`,async({page})=>{
     await page.setViewportSize({width,height});
+    await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
+    await page.goto('/?instrument=guitar&lang=fr');await ready(page);
     await openMenu(page,'fretmap');
     const map=page.locator('#mapFretboard'),mapWidth=(await map.locator('[data-neck-texture]').boundingBox()).width;
     await expect(page.locator('#mapMenuBtn')).toBeVisible({visible:compact});
@@ -45,8 +48,9 @@ test('Routine uses the Map toolbar and full-width neck across desktop, tablet an
     }
     await expect(page.locator('#routineNext')).toBeInViewport();
     await page.locator('#routine [data-go=home]').click();
-  }
-});
+    await expect(page.locator('#home')).toBeVisible();
+  });
+}
 test('Portrait ukulele neck keeps the same proportions in Map, Penta and Routine',async({page})=>{
   await page.setViewportSize({width:393,height:770});
   await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
