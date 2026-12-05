@@ -108,6 +108,25 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');r.choose('#qualityControls','quality','major');
   assert.equal(r.get('#featureTitle').textContent,'C MAJOR');assert.equal(r.c.opens,0);
  });
+ if(instrument!=='bass-4')test(`Every movable ${instrument} chord has a complete voicing in the mobile fret window`,()=>{
+  const feature=instrument==='guitar'?'caged':'chords';
+  const r=setup(instrument,true,feature);
+  for(const root of r.c.MusicTheory.NOTES){
+   r.choose('#rootControls','root',root);
+   for(const quality of ['minor','major']){
+    r.choose('#qualityControls','quality',quality);
+    for(const shape of r.profile.features[feature].options.filter(option=>option!=='all')){
+     r.choose('#featurePositionButtons','value',shape);
+     const notes=r.all('#featureFretboard .note').map(note=>note.textContent);
+     const tones=r.c.MusicTheory.chordTones(r.c.MusicTheory.PC[root],quality);
+     for(const pitch of Object.values(tones))assert.ok(notes.includes(r.c.MusicTheory.noteName(pitch)),`${root} ${quality} ${shape}: missing chord tone`);
+     const frets=r.get('#featureFretboard').children.filter(el=>el.getAttribute('data-fret-label')!==undefined).map(label=>Number(label.textContent));
+     assert.equal(frets.length,frets[0]===0?13:12);
+     assert.ok(Math.max(...frets)<=r.profile.maxFret);
+    }
+   }
+  }
+ });
  for(const unlocked of [false,true])test(`${unlocked?'Paid':'Free'} circle ${instrument}: all keys, arrows, keyboard and touch work without a purchase prompt`,()=>{
   const r=setup(instrument,unlocked);r.get('#openCircle').click();
   const wheel=r.get('#circleWheel');

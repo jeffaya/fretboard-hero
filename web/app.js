@@ -266,7 +266,7 @@
 
   function chordShapes(){
     const system=instrument.chords||instrument.caged;if(!system)return[];
-    return ChordEngine.templateShapes({engine,templates:system.templates,anchors:system.anchors,order:system.order,shape:featureValue(),rootPC:rootPC(),quality:state.quality,maxFret:state.maxFret});
+    return ChordEngine.templateShapes({engine,templates:system.templates,anchors:system.anchors,order:system.order,shape:featureValue(),rootPC:rootPC(),quality:state.quality,maxFret:featureValue()==='all'?state.maxFret:engine.maxFret});
   }
 
   function arpeggioShapes(){
@@ -320,18 +320,24 @@
   function renderFeatureBoard(svg){
     const maxFret=Math.min(engine.maxFret,state.maxFret);
     const pentatonic=state.screen==='pentatonic';
+    const shapes=pentatonic?[]:featureShapes();
+    // Some movable shapes cross fret 12 (e.g. a C major D shape). Keep the
+    // chosen number of frets and shift the window to fit the first complete voicing.
+    const endFret=Math.max(maxFret,shapes[0]?.max||0);
+    const startFret=endFret>maxFret?endFret-maxFret+1:0;
+    const {localFret}=FretboardLayout.fretWindow(startFret,endFret);
     svg.classList.toggle('has-position-guides',pentatonic);
-    const core=renderFretboardCore(svg,{prefix:'feature',maxFret,onSurface:pentatonic?ctx=>renderPentaSegments(svg,ctx):null});
+    const core=renderFretboardCore(svg,{prefix:'feature',maxFret,fretOffset:startFret,onSurface:pentatonic?ctx=>renderPentaSegments(svg,ctx):null});
     const {isP,fretPos,visualStringPos}=core;
     if(pentatonic)PentatonicRenderer.renderGuides({svg,windows:visiblePentaPairs(maxFret,'all'),selected:featureValue(),colors:PENTA_POSITION_COLORS,layout:core,svgEl});
-    const visibleKeys=pentatonic?null:new Set(featureShapes().flatMap(shape=>shape.notes.map(n=>n.string+':'+n.fret)));
+    const visibleKeys=pentatonic?null:new Set(shapes.filter(shape=>shape.max===undefined||(shape.min>=startFret&&shape.max<=endFret)).flatMap(shape=>shape.notes.map(n=>n.string+':'+n.fret)));
     const pairs=pentatonic?visiblePentaPairs(maxFret):[];
     const scale=pentatonic?new Set(pentaPCs()):null;
-    for(let s=0;s<STRING_COUNT;s++)for(let f=0;f<=maxFret;f++){
+    for(let s=0;s<STRING_COUNT;s++)for(let f=startFret;f<=endFret;f++){
       const pc=noteAt(s,f);
       if(pentatonic&&(!scale.has(pc)||!pairs.some(window=>window.pairs[s].includes(f))))continue;
       if(visibleKeys&&!visibleKeys.has(s+':'+f))continue;
-      const centerF=fretCenter(f,fretPos),centerS=visualStringPos(s),x=isP?centerS:centerF,y=isP?centerF:centerS;
+      const centerF=fretCenter(localFret(f),fretPos),centerS=visualStringPos(s),x=isP?centerS:centerF,y=isP?centerF:centerS;
       const d=degreeFor(pc);if(!d)continue;if(state.degreeFilter!=='all'&&d!==state.degreeFilter)continue;
       const degreeColor=DEGREE_COLORS[d]||'#52606b';
       appearance.note(svg,{x,y,isP,color:degreeColor,label:noteName(pc),target:d==='root',attrs:{'data-string':s,'data-fret':f,'data-degree':d}});
