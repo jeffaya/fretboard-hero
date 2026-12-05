@@ -170,10 +170,10 @@ jobs:
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
   browser:
-    name: Browser / ${{ matrix.project }}
+    name: Browser / ${{ matrix.label || matrix.project }}
     if: github.event_name == 'pull_request'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.shard && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +182,8 @@ jobs:
           - { project: desktop-firefox, engine: firefox, os: ubuntu-latest }
           - { project: android-chromium, engine: chromium, os: ubuntu-latest }
           # Use Apple's platform for WebKit's platform-dependent rendering.
-          - { project: iphone-webkit, engine: webkit, os: macos-latest }
+          - { project: iphone-webkit, engine: webkit, os: macos-latest, shard: '1/2', label: iphone-webkit-1-of-2 }
+          - { project: iphone-webkit, engine: webkit, os: macos-latest, shard: '2/2', label: iphone-webkit-2-of-2 }
           - { project: ipad-webkit, engine: webkit, os: macos-latest }
     defaults:
       run:
@@ -223,11 +224,11 @@ jobs:
               ;;
             *) echo "Unsupported audio runner: $RUNNER_OS" >&2; exit 1 ;;
           esac
-      - run: npm test -- --project=${{ matrix.project }}
+      - run: npm test -- --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0} --workers=1', matrix.shard) || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: browser-report-${{ matrix.project }}
+          name: browser-report-${{ matrix.label || matrix.project }}
           path: |
             tests/browser/playwright-report/
             tests/browser/test-results/

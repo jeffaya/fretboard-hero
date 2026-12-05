@@ -14,8 +14,10 @@ const routineLayouts=[
   [820,1180,false],[768,1024,false],[932,430,true],[393,852,true]
 ];
 for(const [width,height,compact] of routineLayouts){
-  test(`Routine uses the Map toolbar and full-width neck at ${width}×${height}`,async({page})=>{
+  test(`Routine uses the Map toolbar and full-width neck at ${width}×${height}`,async({page,hasTouch})=>{
     await page.setViewportSize({width,height});
+    // These assertions measure layout; the halo's animated and reduced-motion states have their own test.
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
     await page.goto('/?instrument=guitar&lang=fr');await ready(page);
     await openMenu(page,'fretmap');
@@ -47,8 +49,13 @@ for(const [width,height,compact] of routineLayouts){
       expect(wood.width).toBeGreaterThan(mapWidth*.95);
     }
     await expect(page.locator('#routineNext')).toBeInViewport();
-    await page.locator('#routine [data-go=home]').click();
+    const back=page.locator('#routine [data-go=home]');
+    await expect(back).toBeInViewport();
+    await expect(back).toBeEnabled();
+    if(hasTouch)await back.tap();
+    else await back.click();
     await expect(page.locator('#home')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-screen','home');
   });
 }
 test('Portrait ukulele neck keeps the same proportions in Map, Penta and Routine',async({page})=>{
