@@ -1,3 +1,5 @@
+import {homeFeature} from './feature-menu.js';
+
 // Shared by the browser, Worker and sitemap generator. Instrument IDs also
 // identify store builds; the public bass URL uses the shorter instrument name.
 const instrumentSlugs = Object.freeze({guitar:'guitar', 'bass-4':'bass', ukulele:'ukulele'});
@@ -12,9 +14,8 @@ const legacyPaths = new Map([
 ]);
 
 export function screensForInstrument(instrument) {
-  const harmony = instrument === 'bass-4' ? ['arpeggios','chords']
-    : instrument === 'ukulele' ? ['triads','chords'] : ['triads','caged'];
-  return ['pentatonic', ...harmony, 'fretmap', 'quiz', 'routine', 'rhythm', 'tuner', 'circle'];
+  return ['pentatonic', homeFeature('triads',instrument).screen, homeFeature('caged',instrument).screen,
+    'fretmap', 'quiz', 'routine', 'rhythm', 'tuner', 'circle'];
 }
 function supports(screen, instrument) {
   // Existing ukulele arpeggio bookmarks retain access to their seventh-chord settings.

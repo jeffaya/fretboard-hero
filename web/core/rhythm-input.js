@@ -55,4 +55,3 @@
   const api={createStrumGate};
   if(typeof module==='object')module.exports=api;else root.RhythmInput=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);
-

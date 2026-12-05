@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 
 test('Guide footer preserves its shared download dialog and article language routes',async()=>{
  for(const locale of ['en','fr']){
-  const menus=[{id:'learn'},{id:'routine'}],opened=[],calls={},events={};
+  const menus=[{id:'pentatonic'},{id:'routine'}],opened=[],calls={},events={};
   const node=()=>({children:[],events:{},append(...children){this.children.push(...children)},setAttribute(){},addEventListener(name,fn){this.events[name]=fn}});
   const privacy={href:'https://fretboard-hero.com/privacy?lang=fr'},footer=node();footer.querySelector=()=>privacy;
   const overlay={},host={querySelector:s=>s==='.home-footer'?footer:overlay},button=node();button.disabled=true;

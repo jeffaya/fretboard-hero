@@ -73,11 +73,13 @@ export function createNavigation() {
   function publicURL(target) {
     const url = new URL(appCanonical(target, instrument, requestedLocale(new URL(location.href))));
     const configured = window.FRETBOARD_SITE_CONFIG.publicUrl;
-    if (configured) {
+    if (!configured) return url.href;
+    try {
       const base = new URL(configured);
-      if (['https:','http:'].includes(base.protocol)) return new URL(url.pathname + url.search, base.origin).href;
+      return ['https:','http:'].includes(base.protocol) ? new URL(url.pathname + url.search, base.origin).href : url.href;
+    } catch {
+      return url.href;
     }
-    return url.href;
   }
   return {read: () => screen, write, canHandle, publicURL, subscribe: listener => listeners.add(listener)};
 }
