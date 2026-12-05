@@ -117,6 +117,7 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),rhythm=false,
 
  if(playback)c.RhythmAudio={create:()=>({open:async()=>true,close(){},stop(){},schedule(){c.scheduled=(c.scheduled||0)+1}})};
  if(rhythm){
+  c.window.FRETBOARD_SITE_CONFIG={instrument};
   vm.runInContext(fs.readFileSync(path.join(base,'core/rhythm-session.js'),'utf8'),c);
   const session=c.window.RhythmSession.create({root});
   return {c,session,nodes};
@@ -453,6 +454,29 @@ test('Rhythm preserves a pattern across microphone changes and navigation and ca
  assert.equal(r.nodes.get('#rhythmPractice').hidden,true);
  r.nodes.get('#rhythmReplay').click();assert.match(activePattern(r),/1 \/ 3/);
  assert.equal(r.nodes.get('#rhythmNext').hidden,false);
+});
+
+test('Daily exercises leave prior guitar Rhythm history intact and each instrument selects its own motifs',()=>{
+ const key='fretboard-rhythm-practice-v1';
+ const initial=JSON.stringify({round:2,stats:{pulse:{attempts:3,successes:2,last:1}}});
+ const storage=new Map([[key,initial]]);
+ const routine=sessionRuntime(true,false,{storage});
+ routine.session.enter();routine.next();routine.session.leave();
+ assert.equal(storage.get(key),initial);
+ for(const instrument of ['bass-4','ukulele']){
+  const r=sessionRuntime(true,false,{rhythm:true,storage,instrument});
+  r.session.enter();
+  assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Pulse');
+  assert.equal(JSON.parse(storage.get(key+'-'+instrument)).round,1);
+  assert.equal(storage.get(key),initial);
+  r.session.leave();
+ }
+ const r=sessionRuntime(true,false,{rhythm:true,storage,instrument:'guitar'});
+ r.session.enter();
+ assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Rock eighths');
+ assert.deepEqual(JSON.parse(storage.get(key)),{round:3,stats:{pulse:{attempts:3,successes:2,last:1}}});
+ r.session.leave();r.session.enter();
+ assert.equal(JSON.parse(storage.get(key)).round,3);
 });
 
 test('Ambient microphone input never displays a rhythm grade or advances progress after entering or changing tempo',async()=>{
