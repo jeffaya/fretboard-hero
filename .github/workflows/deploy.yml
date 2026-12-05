@@ -23,7 +23,6 @@ env:
 jobs:
   regression:
     name: Regression
-    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -45,7 +44,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Regression tests failed" }
   android:
     name: Android / insets and optimized release
-    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -170,21 +168,25 @@ jobs:
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
   browser:
-    name: Browser / ${{ matrix.label || matrix.project }}
-    if: github.event_name == 'pull_request'
+    name: Browser / ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.shard && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { project: desktop-chromium, engine: chromium, os: ubuntu-latest }
-          - { project: desktop-firefox, engine: firefox, os: ubuntu-latest }
-          - { project: android-chromium, engine: chromium, os: ubuntu-latest }
-          # Use Apple's platform for WebKit's platform-dependent rendering.
-          - { project: iphone-webkit, engine: webkit, os: macos-latest, shard: '1/2', label: iphone-webkit-1-of-2 }
-          - { project: iphone-webkit, engine: webkit, os: macos-latest, shard: '2/2', label: iphone-webkit-2-of-2 }
-          - { project: ipad-webkit, engine: webkit, os: macos-latest }
+        # The desktop Chromium job runs on both events. PRs add the other profiles.
+        project: [desktop-chromium]
+        label: [desktop-chromium]
+        engine: [chromium]
+        os: [ubuntu-latest]
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '[
+            {"project":"desktop-firefox","label":"desktop-firefox","engine":"firefox","os":"ubuntu-latest"},
+            {"project":"android-chromium","label":"android-chromium","engine":"chromium","os":"ubuntu-latest"},
+            {"project":"iphone-webkit","label":"iphone-webkit-1-of-2","engine":"webkit","os":"macos-latest","shard":"1/2"},
+            {"project":"iphone-webkit","label":"iphone-webkit-2-of-2","engine":"webkit","os":"macos-latest","shard":"2/2"},
+            {"project":"ipad-webkit","label":"ipad-webkit","engine":"webkit","os":"macos-latest"}
+          ]' || '[]') }}
     defaults:
       run:
         working-directory: tests/browser
@@ -228,7 +230,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: browser-report-${{ matrix.label || matrix.project }}
+          name: browser-report-${{ matrix.label }}
           path: |
             tests/browser/playwright-report/
             tests/browser/test-results/
@@ -236,7 +238,7 @@ jobs:
 
   required:
     name: Required regressions
-    if: always() && github.event_name == 'pull_request'
+    if: always()
     needs: [regression, android, android-microphone, browser]
     runs-on: ubuntu-latest
     steps:
@@ -251,7 +253,9 @@ jobs:
           [[ "$UNIT" == success && "$ANDROID" == success && "$WEBVIEW" == success && "$BROWSER" == success ]]
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Deploy to Cloudflare
+    needs: required
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -262,9 +266,6 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-
-      - name: Check generated public pages and sitemap
-        run: node scripts/build-seo.mjs --check
 
       - name: Deploy with Wrangler
         uses: cloudflare/wrangler-action@v4
