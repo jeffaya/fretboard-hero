@@ -95,3 +95,26 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   expect(Math.abs((await bar.boundingBox()).y-baseline)).toBeLessThan(1);
   await expect(page.locator('#rhythmNext')).toHaveAccessibleName('Next exercise');
 });
+
+test('Tuner history restores the current rhythm pattern, tempo and microphone choice',async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem('fretboard-rhythm-microphone','off');
+    localStorage.setItem('fretboard-tuner-microphone','off');
+  });
+  await page.goto('/ukulele/rhythm?lang=en');
+  const heading=page.locator('#rhythmHeadingTitle'),tempo=page.locator('#rhythmTempo');
+  await tempo.selectOption('100');
+  await page.locator('#rhythmNext').click();
+  await expect(heading).toHaveText('Simple folk');
+  const tuner=page.locator('.tuner-dialog');
+  await page.locator('#rhythmTuner').click();await expect(tuner).toBeVisible();
+  await page.goBack();await expect(tuner).toBeHidden();
+  await expect(heading).toBeVisible();await expect(heading).toHaveText('Simple folk');
+  await page.goForward();await expect(tuner).toBeVisible();
+  await tuner.locator('.ui-modal-close').click();await expect(tuner).toBeHidden();
+  await expect(heading).toBeVisible();await expect(heading).toHaveText('Simple folk');
+  await expect(page.locator('#rhythmTuner')).toBeFocused();
+  await expect(tempo).toHaveValue('100');
+  await expect(page.locator('#rhythmMic')).toHaveAttribute('aria-checked','false');
+  await expect(page).toHaveURL(/\/ukulele\/rhythm\?lang=en$/);
+});

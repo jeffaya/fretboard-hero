@@ -148,7 +148,7 @@
       await startPlayback();
     });
     function pauseForTuner(){if(clock){stopPlayback();clock.pause(performance.now());save();cancel();paint(performance.now())}}
-    $('#rhythmTuner').addEventListener('click',pauseForTuner);
+    document.addEventListener('fretboard:tuneropen',pauseForTuner);
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&clock){stopPlayback();clock.pause(performance.now());save();cancel();paint(performance.now())}
       else if(!document.hidden)resumePractice();

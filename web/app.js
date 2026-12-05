@@ -45,7 +45,11 @@
     if(b.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;
     event.preventDefault();go(b.dataset.go);
   }));
-  window.FretboardNavigation?.subscribe(screen=>go(screen==='tuner'?'home':screen,{history:false}));
+  window.FretboardNavigation?.subscribe(screen=>{
+    // The tuner overlays the current exercise. Closing it through browser
+    // history must preserve the session and its microphone choice.
+    if(screen!=='tuner'&&screen!==state.screen)go(screen,{history:false});
+  });
   // Shared controls live in core/controls.js.
   ['feature','map','routine'].forEach(name=>FretboardControls.bindDrawer({name}));
 

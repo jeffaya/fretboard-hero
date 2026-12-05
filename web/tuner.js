@@ -111,7 +111,9 @@
   let returnScreen='home';
   function open(trigger,{history=true}={}){
     if(dialog.open)return;
-    opener=trigger||button;returnScreen=document.body.dataset.screen||'home';
+    opener=trigger||document.querySelector('.screen.active [data-open-tuner]')||button;
+    returnScreen=document.body.dataset.screen||'home';
+    document.dispatchEvent(new Event('fretboard:tuneropen'));
     FretboardMicrophone.release();stop();dialog.showModal();
     if(micPreference.enabled)microphone.start();
     if(history)window.FretboardNavigation?.write('tuner');
@@ -126,6 +128,6 @@
     if(window.FretboardNavigation?.read()==='tuner')window.FretboardNavigation.write(returnScreen,{replace:true});
   });dialog.addEventListener('cancel',stop);
   stop();
-  window.FretboardNavigation?.subscribe(screen=>{if(screen==='tuner')open(button,{history:false});else if(dialog.open)dialog.close()});
-  if(window.FretboardNavigation?.read()==='tuner')open(button,{history:false});
+  window.FretboardNavigation?.subscribe(screen=>{if(screen==='tuner')open(null,{history:false});else if(dialog.open)dialog.close()});
+  if(window.FretboardNavigation?.read()==='tuner')open(null,{history:false});
 })();

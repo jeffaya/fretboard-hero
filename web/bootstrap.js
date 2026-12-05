@@ -56,7 +56,7 @@
       FretboardBilling.attach();
       FretboardI18n.mount();
       FretboardNavigation.write(FretboardNavigation.read(),{replace:true});
-      await load('./tuner.js?v=10.59.6');
+      await load('./tuner.js?v=10.61.0');
       if(!await artworkReady){
         logo.remove();
         document.querySelector('#home .hero-name').className='hero-logo-fallback';

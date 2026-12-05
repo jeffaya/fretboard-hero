@@ -64,7 +64,7 @@ test('Changing tempo during Listen keeps the example audible and preserves succe
  await r.click('#rhythmPreview');assert.equal(r.progress.clock.snapshot(3200).paused,false);
 });
 test('Background and tuner stop the example; returning resumes only visual practice after the tuner closes',async()=>{
- const r=runtime();await settle();r.setTime(1000);r.setTuner(true);r.click('#rhythmTuner');
+ const r=runtime();await settle();r.setTime(1000);r.setTuner(true);r.events['fretboard:tuneropen']();
  r.document.hidden=true;r.events.visibilitychange();r.setTime(10000);r.document.hidden=false;r.events.visibilitychange();
  assert.equal(r.progress.clock.snapshot(10000).paused,true);
  r.setTuner(false);r.events.close({target:{classList:{contains:()=>true}}});
