@@ -199,19 +199,24 @@ for(const [instrument,frets] of [['bass-4',['0','2','5','7','12']],['ukulele',['
     await next(page);await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
   });
 }
-test('Changing the guitar key or quality recalculates the root positions from the nut',async({page})=>{
-  test.slow();
-  await start(page,{locale:'en',unlocked:true});
-  const tuning=[4,9,2,7,11,4];
-  for(const [pc,root] of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].entries()){
-    const frets=tuning.flatMap(open=>open===pc?[0,12]:[(pc-open+12)%12]).sort((a,b)=>a-b).map(String);
-    for(const quality of ['minor','major']){
-      await drawer(page,'routine',true);
-      await choose(page,'routineRootControls','data-value',root);await choose(page,'routineQualityControls','data-value',quality);
-      await drawer(page,'routine',false);
-      await expect(page.locator('#routineHeadingTitle')).toHaveText(`${root} ${quality}`);
-      await expect.poll(()=>positions(page)).toEqual(frets);
-      await expect(page.locator('#routineRootReveal')).toBeHidden();
+const chromaticRoots=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+for(let first=0;first<chromaticRoots.length;first+=3){
+  const group=chromaticRoots.slice(first,first+3);
+  test(`Changing the guitar key or quality recalculates root positions from the nut for ${group.join(', ')}`,async({page})=>{
+    test.slow();
+    await start(page,{locale:'en',unlocked:true});
+    const tuning=[4,9,2,7,11,4];
+    for(const root of group){
+      const pc=chromaticRoots.indexOf(root);
+      const frets=tuning.flatMap(open=>open===pc?[0,12]:[(pc-open+12)%12]).sort((a,b)=>a-b).map(String);
+      for(const quality of ['minor','major']){
+        await drawer(page,'routine',true);
+        await choose(page,'routineRootControls','data-value',root);await choose(page,'routineQualityControls','data-value',quality);
+        await drawer(page,'routine',false);
+        await expect(page.locator('#routineHeadingTitle')).toHaveText(`${root} ${quality}`);
+        await expect.poll(()=>positions(page)).toEqual(frets);
+        await expect(page.locator('#routineRootReveal')).toBeHidden();
+      }
     }
-  }
-});
+  });
+}
