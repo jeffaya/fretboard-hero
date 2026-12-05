@@ -176,8 +176,8 @@ html[dir="rtl"] #home :is(.home-section-label,.hero-btn),
 html[dir="rtl"] .public-shell :is(p,li,th,td) { text-align: start; }
 html[dir="rtl"] #home .hero-btn { padding-inline: 0 16px; }
 html[dir="rtl"] #home .home-chevron { transform: scaleX(-1); }
-html[dir="rtl"] :is(.tab-grid,.tab-diagram,.orientation-diagram,.fret-code,#routineBoard,.routine-rhythm-tab,.neck-diagram svg,.chord-diagram svg,#learnFretboard,#mapFretboard,#quizFretboard,#circleWheel,code) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] :is(.tab-grid,.tab-diagram,.orientation-diagram,.fret-code,#routineBoard,.routine-rhythm-tab,.neck-diagram svg,.chord-diagram svg,#featureFretboard,#mapFretboard,#quizFretboard,#circleWheel,code) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] .tab-bar figcaption { direction: rtl; }
 html[dir="rtl"] #home :is(.tagline,.home-section-label) { letter-spacing: normal; }
 
-html:is(:lang(ar),:lang(bn),:lang(ru)) :is(.diagram,.tab-orientation,.tab-diagram,#routineBoard,#learnFretboard,#mapFretboard,#quizFretboard) text { font-family: var(--ui-font); }
+html:is(:lang(ar),:lang(bn),:lang(ru)) :is(.diagram,.tab-orientation,.tab-diagram,#routineBoard,#featureFretboard,#mapFretboard,#quizFretboard) text { font-family: var(--ui-font); }

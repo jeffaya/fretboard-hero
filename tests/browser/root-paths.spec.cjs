@@ -47,7 +47,7 @@ test('Routine uses the Map toolbar and full-width neck across desktop, tablet an
     await page.locator('#routine [data-go=home]').click();
   }
 });
-test('Portrait ukulele neck keeps the same proportions in Map, Learn and Routine',async({page})=>{
+test('Portrait ukulele neck keeps the same proportions in Map, Penta and Routine',async({page})=>{
   await page.setViewportSize({width:393,height:770});
   await page.addInitScript(()=>localStorage.setItem('fretboard-routine-microphone','off'));
   await page.goto('/?instrument=ukulele&lang=en');await ready(page);
@@ -59,9 +59,9 @@ test('Portrait ukulele neck keeps the same proportions in Map, Learn and Routine
   }
   await openMenu(page,'fretmap');
   const expected=await neckRatio('fretmap');
-  await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'learn');
-  expect(await neckRatio('learn')).toBeCloseTo(expected,3);
-  await page.locator('#learn [data-go=home]').click();await openMenu(page,'routine');
+  await page.locator('#fretmap [data-go=home]').click();await openMenu(page,'pentatonic');
+  expect(await neckRatio('featureBoard')).toBeCloseTo(expected,3);
+  await page.locator('#featureBoard [data-go=home]').click();await openMenu(page,'routine');
   for(const exercise of ['root','scale','penta','triads','chords']){
     await page.locator(`#routineSteps [data-exercise="${exercise}"]`).click();
     expect(await neckRatio('routine')).toBeCloseTo(expected,3);

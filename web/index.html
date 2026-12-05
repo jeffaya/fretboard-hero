@@ -44,8 +44,8 @@
   <link rel="apple-touch-icon" sizes="167x167" href="/assets/instruments/guitar/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/instruments/guitar/apple-touch-icon-180.png">
   <link rel="stylesheet" href="/styles.css?v=10.49.13">
-  <link rel="stylesheet" href="/controls.css?v=10.59.12">
-  <link rel="stylesheet" href="/fretboard.css?v=10.59.2">
+  <link rel="stylesheet" href="/controls.css?v=10.61.0">
+  <link rel="stylesheet" href="/fretboard.css?v=10.61.0">
   <link rel="stylesheet" href="/quiz.css?v=10.60.3">
   <link rel="stylesheet" href="/circle.css?v=10.31.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="/theme.css?v=10.60.3">
   <link rel="stylesheet" href="/routine.css?v=10.60.3">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
-  <link rel="stylesheet" href="/locales.css?v=10.59.1">
+  <link rel="stylesheet" href="/locales.css?v=10.61.0">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
   <link rel="stylesheet" href="/tuner.css?v=10.34.1">
 </head>
@@ -197,29 +197,28 @@
       </article>
     </section>
 
-    <section id="learn" class="screen learn-screen" aria-label="Learn">
+    <section id="featureBoard" class="screen feature-screen" aria-labelledby="featureFormula">
       <header class="topbar">
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
-        <div class="section-heading" aria-live="polite"><strong id="learnTitle">A MINOR</strong><small id="learnFormula" class="screen-context">PENTATONIC</small></div>
-        <button id="learnMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Open learn menu" aria-expanded="false"><span></span><span></span><span></span></button>
+        <div class="section-heading" aria-live="polite"><strong id="featureTitle">A MINOR</strong><small id="featureFormula" class="screen-context">PENTATONIC</small></div>
+        <button id="featureMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Fretboard settings" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
-      <div id="learnDrawer" class="responsive-drawer" aria-hidden="true">
-        <div class="drawer-head"><strong>LEARN SETUP</strong><button id="learnMenuClose" class="icon-btn" aria-label="Close menu">×</button></div>
+      <div id="featureDrawer" class="responsive-drawer" aria-hidden="true">
+        <div class="drawer-head"><strong id="featureSetupTitle">Penta</strong><button id="featureMenuClose" class="icon-btn" aria-label="Close menu">×</button></div>
       <section class="control-panel">
         <div class="control-group" data-control-group="root"><label>NOTE</label><div class="control-options" id="rootControls"></div><div class="control-select" data-select-for="rootControls"></div></div>
         <div class="control-group" data-control-group="quality"><label>KEY</label><div class="control-options" id="qualityControls"><button data-quality="major">MAJOR</button><button data-quality="minor" class="active">MINOR</button></div><div class="control-select" data-select-for="qualityControls"></div></div>
-        <div class="control-group" data-control-group="mode"><label>MODE</label><div class="control-options" id="modeControls"><button data-mode="penta" class="active">PENTATONIC</button><button data-mode="triad">TRIADS</button><button data-mode="chord">CHORDS</button></div><div class="control-select" data-select-for="modeControls"></div></div>
-      <div id="learnPositionControls" class="control-group" data-control-group="context"><label id="learnPositionLabel">POSITIONS</label><div id="learnPositionButtons" class="control-options"></div><div class="control-select" data-select-for="learnPositionButtons"></div></div>
+      <div id="featurePositionControls" class="control-group" data-control-group="context"><label id="featurePositionLabel">POSITIONS</label><div id="featurePositionButtons" class="control-options"></div><div class="control-select" data-select-for="featurePositionButtons"></div></div>
       <div id="fretCountControls" class="control-group" data-control-group="fretboard"><label>FRETBOARD</label><div class="control-options"><button data-frets="12">12 FT</button><button data-frets="15">15 FT</button><button data-frets="17">17 FT</button><button data-frets="21">21 FT</button></div><div class="control-select" data-select-for="fretCountControls"></div></div>
       </section>
       </div>
-      <div id="learnDrawerBackdrop" class="drawer-backdrop"></div>
+      <div id="featureDrawerBackdrop" class="drawer-backdrop"></div>
 
-      <div class="learn-learning-area">
-      <div class="fretboard-wrap fretboard-stage learn-board"><svg id="learnFretboard" role="img" aria-label="Interactive fretboard"></svg></div>
-      <div class="learn-legend-row">
-        <div id="learnHint" class="learn-hint">All 5 connected positions are visible. Select one to isolate it.</div>
-        <div class="legend-inline learn-legend" aria-label="Filter notes by degree">
+      <div class="feature-board-area">
+      <div class="fretboard-wrap fretboard-stage feature-board"><svg id="featureFretboard" role="img" aria-label="Interactive fretboard"></svg></div>
+      <div class="feature-legend-row">
+        <div id="featureHint" class="feature-hint">All 5 connected positions are visible. Select one to isolate it.</div>
+        <div class="legend-inline feature-legend" aria-label="Filter notes by degree">
           <button class="legend-filter" type="button" data-degree-filter="root" aria-pressed="false"><span class="legend root">R</span><small>Root</small></button>
           <button class="legend-filter" type="button" data-degree-filter="third" aria-pressed="false"><span class="legend third">3</span><small>3rd</small></button>
           <button id="legendFourth" class="legend-pair legend-filter" type="button" data-degree-filter="fourth" aria-pressed="false"><span class="legend fourth">4</span><small>4th</small></button>
@@ -234,11 +233,11 @@
     <section id="fretmap" class="screen fretmap-screen" aria-label="Fretboard Map">
       <header class="topbar">
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
-        <div class="section-heading"><strong>FRETBOARD MAP</strong><small class="screen-context">EVERY NOTE • ONE NECK</small></div>
+        <div class="section-heading"><strong>Map</strong><small class="screen-context">EVERY NOTE • ONE NECK</small></div>
         <button id="mapMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Open map menu" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
       <div id="mapDrawer" class="responsive-drawer" aria-hidden="true">
-        <div class="drawer-head"><strong>FRETBOARD MAP</strong><button id="mapMenuClose" class="icon-btn" aria-label="Close menu">×</button></div>
+        <div class="drawer-head"><strong>Map</strong><button id="mapMenuClose" class="icon-btn" aria-label="Close menu">×</button></div>
         <div class="control-panel">
           <div class="control-group" data-control-group="note" aria-label="Filter fretboard by note"><label>NOTE</label><div id="mapNoteControls" class="control-options"><button type="button" data-map-note="all" class="active">ALL</button></div><div class="control-select" data-select-for="mapNoteControls"></div></div>
           <div class="control-group" data-control-group="fretboard"><label>FRETBOARD</label><div id="mapFretControls" class="control-options"><button data-map-frets="12">12 FT</button><button data-map-frets="15">15 FT</button><button data-map-frets="17">17 FT</button><button data-map-frets="21">21 FT</button></div><div class="control-select" data-select-for="mapFretControls"></div></div>
@@ -324,7 +323,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.60.5" defer></script>
+  <script src="/bootstrap.js?v=10.61.0" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

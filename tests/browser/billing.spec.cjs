@@ -7,9 +7,9 @@ test('Verified purchase unlocks immediately, survives reload and allows another 
   await paywall(page);await buy(page).click();await expect(page.locator('.premium-overlay')).toHaveCount(0);await ready(page);
   await page.reload();await ready(page);await expect(page.locator('.premium-overlay')).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>window.__store.calls)).toBe(1);
-  await page.locator('[data-home-instrument="bass-4"]').click();await ready(page);await openMenu(page,'learn');
-  await drawer(page,'learn',true);await choose(page,'rootControls','data-root','C');await drawer(page,'learn',false);
-  await expect(page.locator('#learnTitle')).toHaveText('C MINOR');await visibleDrawing(page,'#learnFretboard',{strings:4});
+  await page.locator('[data-home-instrument="bass-4"]').click();await ready(page);await openMenu(page,'pentatonic');
+  await drawer(page,'feature',true);await choose(page,'rootControls','data-root','C');await drawer(page,'feature',false);
+  await expect(page.locator('#featureTitle')).toHaveText('C MINOR');await visibleDrawing(page,'#featureFretboard',{strings:4});
 });
 test('Cancelled and pending purchases keep access locked; a verified update unlocks',async({page})=>{
   await paywall(page);

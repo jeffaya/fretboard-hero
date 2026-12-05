@@ -86,7 +86,7 @@ test('Pentatonic root cues localize the selected note as well as the sustain ins
 });
 
 test('Download and lifetime access explanations translate in every supported language',async()=>{
- const keys=['Contact us','Get the app','Get it free on','Download for free on the','One payment.','Lifetime access.','No subscription.','Guitar, bass & ukulele.','All notes, keys and modes.','Unlock for life','Restore your access','Already purchased on another phone? Restore your access with the same account, without paying again.','Could not read purchase status. Please restore your access.'];
+ const keys=['Contact us','Get the app','Get it free on','Download for free on the','One payment.','Lifetime access.','No subscription.','Guitar, bass & ukulele.','All notes and keys.','Unlock for life','Restore your access','Already purchased on another phone? Restore your access with the same account, without paying again.','Could not read purchase status. Please restore your access.'];
  for(const locale of locales){const t=(await create({languages:[locale]})).text;for(const key of keys){assert.equal(t(key),catalogs[locale][key]);if(locale!=='en')assert.notEqual(t(key),key,`${locale}: ${key}`)}}
  const fr=await create({languages:['fr']});assert.equal(fr.text('Restore your access'),'Récupérer votre accès');assert.equal(fr.text(keys.at(-2)),'Déjà acheté sur un autre téléphone ? Récupérez votre accès avec le même compte, sans repayer.');
 });

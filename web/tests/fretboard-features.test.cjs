@@ -39,20 +39,22 @@ class Element {
  click(){for(let node=this;node;node=node.parentElement)node.emit('click',{target:this})}
 }
 
-function setup(instrument,unlocked=false,search=''){
+function setup(instrument,unlocked=false,entry='home'){
  const body=new Element('body'),add=(id,parent=body,tag='div')=>{const node=new Element(tag);node.id=id;parent.append(node);return node};
- for(const id of ['home','learn','circle','rootControls','modeControls','qualityControls','fretCountControls','learnPositionButtons','learnPositionLabel','learnTitle','learnFormula','learnHint','legendFourth','legendSeventh','circlePrevious','circleNext','circleWheel','circleKeyTitle','circleRelative','circleSignature','circleProgressions','resultModal','replayQuiz','shareScore'])add(id);
- const screen=body.querySelector('#learn');screen.classList.add('screen');body.querySelector('#home').classList.add('screen');
- const open=add('openLearn',body,'button');open.dataset.go='learn';
+ for(const id of ['home','featureBoard','circle','rootControls','featureSetupTitle','qualityControls','fretCountControls','featurePositionButtons','featurePositionLabel','featureTitle','featureFormula','featureHint','legendFourth','legendSeventh','circlePrevious','circleNext','circleWheel','circleKeyTitle','circleRelative','circleSignature','circleProgressions','resultModal','replayQuiz','shareScore'])add(id);
+ const screen=body.querySelector('#featureBoard');screen.classList.add('screen');body.querySelector('#home').classList.add('screen');
+ for(const feature of ['pentatonic','triads','arpeggios','caged','chords']){
+  const open=add('open-'+feature,body,'button');open.dataset.go=feature;
+ }
  const openCircle=add('openCircle',body,'button');openCircle.dataset.go='circle';body.querySelector('#circle').classList.add('screen');
  const navigation=add('circleNavigation');navigation.classList.add('circle-navigation');navigation.append(new Element('p'));
- add('learnFretboard',add('stage',screen),'svg');
+ add('featureFretboard',add('stage',screen),'svg');
  for(const quality of ['minor','major']){const b=add(quality,body.querySelector('#qualityControls'),'button');b.dataset.quality=quality}
- const c=vm.createContext({URLSearchParams,location:{search},document:{body,querySelector:s=>body.querySelector(s),querySelectorAll:s=>body.querySelectorAll(s),createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t),addEventListener(){}},
+ const c=vm.createContext({URLSearchParams,location:{search:''},FretboardNavigation:{read:()=>entry,write(){},subscribe(){}},document:{body,getElementById:id=>body.querySelector('#'+id),querySelector:s=>body.querySelector(s),querySelectorAll:s=>body.querySelectorAll(s),createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t),addEventListener(){}},
   navigator:{maxTouchPoints:1},innerWidth:390,matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){},requestAnimationFrame:fn=>{fn(0);return 1},cancelAnimationFrame(){},performance:{now:()=>0},ResizeObserver:class{observe(){}},
-  RoutineSession:{create:()=>({enter(){},leave(){},resize(){}})},FretboardModal:{bindDismiss(){}},FRETBOARD_SITE_CONFIG:{},opens:0});c.window=c;
+  RhythmSession:{create:()=>({enter(){},leave(){}})},RoutineSession:{create:()=>({enter(){},leave(){},resize(){}})},FretboardModal:{bindDismiss(){}},FRETBOARD_SITE_CONFIG:{},opens:0});c.window=c;
  const load=file=>vm.runInContext(fs.readFileSync(`web/${file}.js`,'utf8'),c,{filename:file});
- for(const file of ['core/music-theory','core/access','core/circle-of-fifths','core/circle-renderer','core/mode-registry','modes/pentatonic','modes/triads','modes/chords','modes/arpeggios','instruments/'+instrument,'core/fretboard-engine','core/fretboard-layout','core/pentatonic-renderer','core/triad-engine','core/chord-engine','core/arpeggio-engine','core/quiz-engine','core/controls','core/fretboard-map'])load(file);
+ for(const file of ['core/music-theory','core/access','core/circle-of-fifths','core/circle-renderer','instruments/'+instrument,'core/fretboard-engine','core/fretboard-layout','core/pentatonic-renderer','core/triad-engine','core/chord-engine','core/arpeggio-engine','core/quiz-engine','core/controls','core/fretboard-map'])load(file);
  const profile=Object.values(c.FRETBOARD_INSTRUMENTS)[0],key=Object.keys(c.FRETBOARD_INSTRUMENTS)[0];
  c.FRETBOARD_ACTIVE_PRODUCT={instrument:key};c.FRETBOARD_ACCESS=c.FretboardAccess.create(unlocked);
  c.FretboardAccess={...c.FretboardAccess,mount:()=>({open(){c.opens++},mark(button,feature,value){if(button)button.dataset.premiumLocked=String(!c.FRETBOARD_ACCESS.allows(feature,value))}})};
@@ -63,44 +65,48 @@ function setup(instrument,unlocked=false,search=''){
 }
 
 for(const instrument of ['guitar','bass-4','ukulele']){
- test(`Public Learn link ${instrument}: selects the requested mode with demo access intact`,()=>{
-  const r=setup(instrument,false,'?screen=learn&mode=triad&unlocked=true');
-  assert.equal(r.get('#learn').classList.contains('active'),true);
-  assert.equal(r.all('#modeControls button').find(b=>b.classList.contains('active')).dataset.mode,'triad');
-  assert.equal(r.c.FRETBOARD_ACCESS.unlocked,false);
-  r.choose('#rootControls','root','C');assert.equal(r.c.opens,1);
+ const expected={guitar:['pentatonic','triads','caged'],'bass-4':['pentatonic','arpeggios','chords'],ukulele:['pentatonic','triads','chords','arpeggios']}[instrument];
+ test(`Direct fretboard pages on ${instrument} open the right settings and retain demo access`,()=>{
+  for(const feature of expected){
+   const r=setup(instrument,false,feature);
+   assert.equal(r.get('#featureBoard').classList.contains('active'),true);
+   assert.equal(r.c.document.body.dataset.screen,feature);
+   const config=r.profile.features[feature];
+   assert.equal(r.get('#featureFormula').textContent,config.label);
+   assert.equal(r.get('#featurePositionLabel').textContent,config.control);
+   assert.equal(r.all('#featurePositionButtons button').find(b=>b.classList.contains('active')).dataset.value,config.initial);
+   assert.equal(r.c.FRETBOARD_ACCESS.unlocked,false);
+   r.choose('#rootControls','root','C');assert.equal(r.c.opens,1);
+  }
  });
- test(`Unknown public route ${instrument}: keeps the home screen and default mode`,()=>{
-  const r=setup(instrument,false,'?screen=%23resultModal&mode=unknown');
+ test(`Unknown public route on ${instrument} leaves the home screen selected`,()=>{
+  const r=setup(instrument,false,'resultModal');
   assert.equal(r.c.document.body.dataset.screen,'home');
   assert.equal(r.c.opens,0);
  });
- test(`Free Learn ${instrument}: every mode, quality and context is usable without a purchase`,()=>{
-  const r=setup(instrument);r.get('#openLearn').click();
-  assert.equal(r.get('#learnTitle').textContent,'A MINOR');
-  assert.equal(r.all('#learnPositionButtons button').find(b=>b.classList.contains('active')).dataset.value,'all');
-  for(const quality of ['major','minor']){
-   r.choose('#qualityControls','quality',quality);assert.equal(r.get('#learnTitle').textContent,`A ${quality.toUpperCase()}`);
-   for(const [mode,config] of Object.entries(r.profile.modes)){
-    r.choose('#modeControls','mode',mode);assert.equal(r.get('#learnFormula').textContent,config.label);
-    for(const value of config.context.values){
-     r.choose('#learnPositionButtons','value',value);
-     const selected=r.all('#learnPositionButtons button').find(b=>b.classList.contains('active'));
+ test(`Free fretboard features on ${instrument} draw every quality and setting`,()=>{
+  const r=setup(instrument);
+  assert.deepEqual(Object.keys(r.profile.features).sort(),[...expected].sort());
+  for(const feature of expected){
+   r.get('#open-'+feature).click();
+   const config=r.profile.features[feature];
+   for(const quality of ['major','minor']){
+    r.choose('#qualityControls','quality',quality);assert.equal(r.get('#featureTitle').textContent,`A ${quality.toUpperCase()}`);
+    for(const value of config.options){
+     r.choose('#featurePositionButtons','value',value);
+     const selected=r.all('#featurePositionButtons button').find(b=>b.classList.contains('active'));
      assert.equal(selected.dataset.value,value);assert.notEqual(selected.dataset.premiumLocked,'true');
-     assert.ok(r.all('#learnFretboard .note').length>0,`${mode}/${quality}/${value}: rendered notes`);
-     assert.doesNotMatch(r.get('#learnHint').textContent,/unlock/i);
+     assert.ok(r.all('#featureFretboard .note').length>0,`${feature}/${quality}/${value}: rendered notes`);
     }
    }
   }
-  for(const button of r.all('#modeControls button').concat(r.all('#qualityControls button')))assert.equal(button.dataset.premiumLocked,'false');
-  r.choose('#modeControls','mode','penta');
-  assert.equal(r.all('#learnPositionButtons button').find(b=>b.classList.contains('active')).dataset.value,'all');
+  r.get('#open-pentatonic').click();
+  assert.equal(r.all('#featurePositionButtons button').find(b=>b.classList.contains('active')).dataset.value,'5');
   assert.equal(r.c.opens,0);
-  r.choose('#rootControls','root','C');assert.equal(r.c.opens,1);assert.equal(r.get('#learnTitle').textContent,'A MINOR');
  });
- test(`Paid Learn ${instrument} still allows other roots`,()=>{
-  const r=setup(instrument,true);r.choose('#rootControls','root','C');r.choose('#qualityControls','quality','major');
-  assert.equal(r.get('#learnTitle').textContent,'C MAJOR');assert.equal(r.c.opens,0);
+ test(`Lifetime access on ${instrument} still allows other roots`,()=>{
+  const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');r.choose('#qualityControls','quality','major');
+  assert.equal(r.get('#featureTitle').textContent,'C MAJOR');assert.equal(r.c.opens,0);
  });
  for(const unlocked of [false,true])test(`${unlocked?'Paid':'Free'} circle ${instrument}: all keys, arrows, keyboard and touch work without a purchase prompt`,()=>{
   const r=setup(instrument,unlocked);r.get('#openCircle').click();
@@ -131,6 +137,6 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   for(const id of ['circlePrevious','circleNext'])assert.equal(r.get('#'+id).dataset.premiumLocked,'false');
   assert.doesNotMatch(wheel.getAttribute('aria-label')||'',/preview|unlock/i);
   assert.doesNotMatch(r.get('.circle-navigation p').textContent,/preview|unlock/i);
-  r.get('#openLearn').click();r.get('#openCircle').click();assertKey(1);
+  r.get('#open-pentatonic').click();r.get('#openCircle').click();assertKey(1);
  });
 }
