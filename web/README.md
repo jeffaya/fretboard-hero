@@ -6,7 +6,7 @@ The stylesheet order is explicit in `index.html`. Layout rules are split by resp
 | --- | --- |
 | `styles.css` | Shared tokens, reset and application shell |
 | `controls.css` | Navigation, adaptive toolbars, selects and drawers |
-| `fretboard.css` | Shared neck layout and Learn legend |
+| `fretboard.css` | Shared neck layout and exercise legend |
 | `quiz.css` | Quiz HUD, feedback, result dialogs and rank ladder |
 | `circle.css` | Circle of fifths layout |
 | `home.css` | Home composition and instrument selection |
@@ -14,15 +14,15 @@ The stylesheet order is explicit in `index.html`. Layout rules are split by resp
 | `theme.css` | Shared typography, surfaces and button variants |
 | `routine.css`, `premium.css`, `locales.css`, `tuner.css` | Feature-specific presentation |
 
-Home keeps branding on the left and activities on the right in landscape, with the same blocks stacked in portrait. Instrument selection lives below the brand; language selection shares the footer with Privacy policy and the web demo's Get the app link. Secondary home actions belong in this shared footer, not in an extra menu row; Get the app opens the existing download dialog and stays absent from native apps and unlocked previews. The bottoms of both landscape columns align; the whole composition stays vertically centered when it fits. At 1000 px wide and 740 px high or above in landscape, all six menu cards use full-width rows and the instrument selector anchors the bottom of the brand column. Shorter landscape screens retain the compact card grid and a smaller logo. The tuner has a dedicated first card; Practice groups Daily Routine, Learn and Quiz, while Explore groups the map and circle. Home layout and instrument selection belong in `home.css`; shared footer links belong in `footer.css`; the upward language popover belongs in `locales.css` and `core/i18n.js`. The tuner binds the static `data-open-tuner` card and the existing routine shortcut. Language controls stay in the footer at every breakpoint.
+Home groups ten links under Fretboard, Training and Music Theory. Fretboard opens Penta, Triads, CAGED and Map on guitar. Bass uses Arpeggios and Chords, and ukulele uses Triads and Chords. Training opens Quiz, Daily Routine, Rhythm and Tuner. Music Theory opens Circle of Fifths and Fundamentals. The instrument selector sits alongside the brand on desktop and above the groups on mobile. Language, privacy, contact and platform-specific store actions appear in the footer.
 
 Edit the owning component and its responsive rule instead of appending a new versioned override to the global stylesheet. Keep intentional state selectors (active, locked, hidden, focus, reduced motion) explicit. The remaining `!important` declarations protect typography, hidden content and reduced-motion preferences; avoid adding them to layout rules.
 
-The shared access modal adapts to its platform: the website keeps the motivational pitch below the heading and states that downloading is free directly on each store button, without a separate badge or purchase copy. The native app shows the price, purchase/restore actions and the full-access purchase scope. Both store-button captions are translated in all eleven interface languages; they describe the download, not full access.
+The shared access modal adapts to its platform: the website keeps the motivational pitch below the heading and states that downloading is free directly on each store button, without a separate badge or purchase copy. The native app shows the price, purchase/restore actions and the full-access purchase scope. Both store-button captions are translated in all fourteen interface languages; they describe the download, not full access.
 
 The compact drawer and inline toolbar breakpoints are shared with `core/controls.js` and `app.js`. Preserve their behavior when changing CSS. Android applies real system/keyboard insets outside the WebView; `data-native-insets="android"` scopes the remaining content spacing and is stamped by `scripts/sync-web.ps1` before first paint. The website and iOS keep the existing spacing. The script copies every stylesheet into native builds; generated `app/www` must not be edited.
 
-For CSS changes, compare Home, Learn/Map controls, Daily Routine completion/replay, Circle, Quiz/results, Premium, language menu and Tuner on portrait and landscape viewports. Include all three instruments and a non-Latin locale. Refresh changed CSS URLs in `index.html`; refresh the bootstrap/app URL when JavaScript changes.
+For CSS changes, compare Home, fretboard exercise controls, Map, Daily Routine completion/replay, Circle, Quiz/results, Premium, language menu and Tuner on portrait and landscape viewports. Include all three instruments and a non-Latin locale. Refresh changed CSS URLs in `index.html`; refresh the bootstrap/app URL when JavaScript changes.
 
 Pentatonic position guides are owned by `core/pentatonic-renderer.js` and `fretboard.css`. They form one linear strip below the horizontal neck or beside the vertical neck. Shared fret space is divided between neighbouring positions, with a small gap between each closing/opening bracket. The strip is computed before filtering so isolated positions stay in the same place. Note geometry remains unchanged. The SVG reserves room for the guides while keeping badge text at a readable screen size. Short landscape phones scroll vertically to preserve neck size. The stage resize observer updates the guide layout when controls or orientation change.
 
@@ -234,7 +234,7 @@ The product names remain Guitar Fretboard Hero, Bass Fretboard Hero and Ukulele 
 ### V10.49.9 — Diagnose Google Play connection failures
 
 - Keep the SDK error code and message in an optional Error details section,
-  translated in all eleven interface languages. Support text is rendered as text.
+  translated in all fourteen interface languages. Support text is rendered as text.
 - Retry transient Android setup/catalog errors at most twice before opening payment;
   do not replay billing refusals, payment callbacks or the payment sheet itself.
 - Fetch a missing catalog and continue buying on the same click, with duplicate taps
@@ -413,14 +413,9 @@ execute client JavaScript. Wrangler's `ASSETS` binding serves all other files.
 Deploy through the existing main-branch Cloudflare workflow; a plain static
 server only provides the default guitar metadata until JavaScript runs.
 
-### Learn menu (10.23)
+### Home feature variants
 
-The former Practice section is now Learn throughout its screen IDs, navigation,
-JavaScript helpers and CSS selectors. `assets/home/learn.svg` is the shared pink
-neon graduation cap. The locked-mode dialog copies this icon and the Learn label
-from the home menu through `FretboardAccess.mount`; no duplicate menu list exists.
-The current OG bitmap artwork also uses Learn. The generic practice wording
-inside Play and Circle of Fifths is independent of the renamed section.
+The `data-feature-slot` attributes in `index.html` define the home order. `core/feature-menu.js` selects each instrument’s label and artwork for those slots. The Worker uses the same mapping for crawlable links and the public pages use it for the download dialog. Shared family colors are defined in `theme.css`.
 
 Shared OG/store graphics use `og.png` in each instrument asset directory. Rebuild all three and their exact store copies with `node stores/tools/export-og.cjs`. Native preparation copies these assets with the rest of `web/`. See [the export guide](../tools/assets/og/README.md).
 

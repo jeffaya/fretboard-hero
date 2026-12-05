@@ -36,7 +36,7 @@ export function createNavigation() {
     const structured = document.querySelector('#productStructuredData');
     if (structured) {
       const data = JSON.parse(structured.textContent); data.inLanguage = locale; data.url = canonical; data.description = description;
-      data.featureList = screensForInstrument(instrument).map(id => routeLocales[locale][id][0]);
+      data.featureList = [...screensForInstrument(instrument).map(id => routeLocales[locale][id][0]), window.FretboardI18n.text('Fundamentals')];
       structured.textContent = JSON.stringify(data);
     }
   }
