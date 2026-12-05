@@ -40,3 +40,26 @@ test('A granted microphone captures in the tuner and routine and releases both t
   await page.locator('#routineMic').click();
   await expect.poll(tracks).toEqual(['ended','ended']);
 });
+
+test('Rhythm plays a full bar while the browser microphone is capturing',async({browserName,context,page,baseURL})=>{
+  if(browserName!=='firefox')await context.grantPermissions(['microphone'],{origin:baseURL});
+  await page.addInitScript(()=>{
+    const start=AudioBufferSourceNode.prototype.start;
+    let speaker,played=0;
+    window.guideOutput=()=>({
+      fullBar:played>=4,played,state:speaker?.state,renderTime:speaker?.currentTime,
+      outputTimestamp:speaker?.getOutputTimestamp?.(),pageTime:performance.now()
+    });
+    AudioBufferSourceNode.prototype.start=function(...args){
+      speaker=this.context;
+      this.addEventListener('ended',()=>{played++},{once:true});
+      return start.apply(this,args);
+    };
+  });
+  await page.goto('/?instrument=guitar&lang=en');await ready(page);
+  await openMenu(page,'rhythm');
+  await expect(page.locator('#rhythmMicStatus')).toHaveText('Listening…');
+  await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>page.evaluate(()=>window.guideOutput())).toMatchObject({fullBar:true});
+  await expect(page.locator('#rhythmMicStatus')).toHaveText('Listening…');
+});
