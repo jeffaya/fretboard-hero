@@ -65,7 +65,7 @@ test('build output preserves reviewed notes and generates 14 usable notes for la
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'play-build-notes-'));
   t.after(() => fs.rmSync(directory,{recursive:true,force:true}));
   const initial = readNotes('1.1.1','all');
-  const changed = ['web/core/routine-exercises.js','web/fr/bass/triads/index.html','app/tests/android-images.test.cjs'];
+  const changed = ['web/core/routine-exercises.js','web/core/rhythm-player.js','web/fr/bass/triads/index.html','app/tests/android-images.test.cjs'];
   for (const [instrument, records] of Object.entries(initial)) {
     const reviewed = prepare({version:'1.1.1',instrument,directory,changes:() => assert.fail('Reviewed note must win')});
     assert.deepEqual(reviewed,records);
@@ -76,6 +76,7 @@ test('build output preserves reviewed notes and generates 14 usable notes for la
     assert.deepEqual(readNotes('1.1.2',instrument,directory)[instrument],generated);
     const french = generated.find(n => n.language === 'fr-FR').text;
     assert.match(french,/Routine quotidienne/);
+    assert.match(french,/Rythme/);
     assert.equal(french.includes('Théorie musicale'),instrument === 'bass-4');
   }
   const neutral = generateNotes('1.1.3',['.github/workflows/deploy.yml'],'guitar');
