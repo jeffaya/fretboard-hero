@@ -28,11 +28,6 @@ ${table ? `<div class="table-wrap"><table><caption>${escape(section.title)}</cap
 </section>`;
 }
 
-export function renderFAQ(title,questions) {
-  if (!questions.length) return '';
-  return `<section class="content-section faq"><h2>${escape(title)}</h2>${questions.map(([q,a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n')}</section>`;
-}
-
 export function renderRelated(title,pages) {
   return `<section class="related-pages"><h2>${escape(title)}</h2><div class="cards">${pages.map(page => `<a class="card" href="${escape(page.href)}"><h3>${escape(page.label)} <span aria-hidden="true">↗</span></h3><p>${escape(page.description)}</p></a>`).join('')}</div></section>`;
 }
@@ -56,7 +51,7 @@ ${scripts.map(src => `<script src="${escape(src)}" defer></script>`).join('\n')}
 <div class="app-stage" aria-hidden="true"></div>
 <div class="public-shell">
 <a class="skip-link" href="#${mainId}">${escape(skipLabel)}</a>
-${renderHeader({...header,locale,assetBase})}
+${renderHeader({...header,assetBase})}
 ${navigation}
 <main id="${mainId}" class="page-content page-content--${layout}" tabindex="-1">
 ${body}</main>

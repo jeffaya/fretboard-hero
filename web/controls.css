@@ -399,8 +399,6 @@
   cursor: pointer;
 }
 
-.control-select .select-trigger b { font-weight: 900; }
-
 .control-select .select-popover {
   display: none;
   position: absolute;
@@ -568,8 +566,6 @@
 
 .icon-btn[data-go="home"] { font-size: clamp(22px,2vw,32px); padding-bottom: 2px; }
 
-.quiz-screen .mobile-menu-btn { display: none; }
-
 @media (min-width:768px) and (max-width:1199px) and (orientation:portrait) {
   .responsive-drawer .drawer-head,
   .responsive-drawer .control-options { display: none; }
@@ -705,8 +701,6 @@
     padding: 0 6px;
     font-size: 15px;
   }
-
-  .quiz-screen .mobile-menu-btn { display: none; }
 }
 
 @media (min-width:768px) and (max-width:1199px) and (orientation:landscape) {
@@ -817,8 +811,6 @@
     align-items: stretch;
     gap: var(--ui-group-gap);
   }
-
-  .responsive-drawer>.control-group { margin-top: var(--ui-group-gap); }
 
   .responsive-drawer .control-options {
     display: grid;

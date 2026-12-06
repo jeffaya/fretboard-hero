@@ -15,9 +15,7 @@ export const languages={
         "label": "About",
         "title": "About the app and its creator",
         "heading": "Built around understanding the fretboard.",
-        "description": "Learn what Fretboard Hero offers, who creates it, how to contact the project and where to find its guitar practice app and privacy information.",
         "intro": "Fretboard Hero brings visual fretboard tools and guided practice into one application for guitar, bass and ukulele.",
-        "screen": "home",
         "sections": [
           {
             "title": "The project",
@@ -40,8 +38,7 @@ export const languages={
               "These pages describe the features available when reviewed. Store availability and features can change; the application and official store listing remain the places to check before purchasing."
             ]
           }
-        ],
-        "faq": []
+        ]
       }
     ]
   },
@@ -52,10 +49,8 @@ export const languages={
         "id": "about",
         "label": "À propos",
         "title": "À propos de l’application et de son créateur",
-        "description": "Découvre les outils Fretboard Hero, leur créateur, les moyens de contact et les liens vers l’application de guitare et sa politique de confidentialité.",
         "heading": "Comprendre le manche, exercice après exercice.",
         "intro": "Fretboard Hero réunit des outils visuels et des exercices guidés pour la guitare, la basse et le ukulélé.",
-        "screen": "home",
         "sections": [
           {
             "title": "Le projet",
@@ -78,8 +73,7 @@ export const languages={
               "Ces pages décrivent les fonctions disponibles lors de leur vérification. Les fonctionnalités et la disponibilité sur les stores peuvent évoluer ; consulte l’application et sa fiche officielle avant un achat."
             ]
           }
-        ],
-        "faq": []
+        ]
       }
     ]
   }

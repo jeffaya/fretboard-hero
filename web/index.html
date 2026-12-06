@@ -269,7 +269,7 @@
 
     <section id="featureBoard" class="screen feature-screen" aria-labelledby="featureFormula">
       <header class="topbar">
-        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
+        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <div class="section-heading" aria-live="polite"><strong id="featureTitle">A MINOR</strong><small id="featureFormula" class="screen-context">PENTATONIC</small></div>
         <button id="featureMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Fretboard settings" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
@@ -278,7 +278,7 @@
       <section class="control-panel">
         <div class="control-group" data-control-group="root"><label>NOTE</label><div class="control-options" id="rootControls"></div><div class="control-select" data-select-for="rootControls"></div></div>
         <div class="control-group" data-control-group="quality"><label>KEY</label><div class="control-options" id="qualityControls"><button data-quality="major">MAJOR</button><button data-quality="minor" class="active">MINOR</button></div><div class="control-select" data-select-for="qualityControls"></div></div>
-      <div id="featurePositionControls" class="control-group" data-control-group="context"><label id="featurePositionLabel">POSITIONS</label><div id="featurePositionButtons" class="control-options"></div><div class="control-select" data-select-for="featurePositionButtons"></div></div>
+      <div class="control-group" data-control-group="context"><label id="featurePositionLabel">POSITIONS</label><div id="featurePositionButtons" class="control-options"></div><div class="control-select" data-select-for="featurePositionButtons"></div></div>
       <div id="fretCountControls" class="control-group" data-control-group="fretboard"><label>FRETBOARD</label><div class="control-options"><button data-frets="12">12 FT</button><button data-frets="15">15 FT</button><button data-frets="17">17 FT</button><button data-frets="21">21 FT</button></div><div class="control-select" data-select-for="fretCountControls"></div></div>
       </section>
       </div>
@@ -302,7 +302,7 @@
 
     <section id="fretmap" class="screen fretmap-screen" aria-label="Fretboard Map">
       <header class="topbar">
-        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
+        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <div class="section-heading"><strong>Map</strong><small class="screen-context">EVERY NOTE • ONE NECK</small></div>
         <button id="mapMenuBtn" class="icon-btn mobile-menu-btn" aria-label="Open map menu" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
@@ -320,7 +320,7 @@
 
     <section id="circle" class="screen circle-screen" aria-label="Circle of Fifths">
       <header class="topbar">
-        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
+        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <div class="section-heading"><strong>CIRCLE OF FIFTHS</strong><small class="screen-context">KEYS • CHORDS • HARMONY</small></div>
         <span class="topbar-spacer" aria-hidden="true"></span>
       </header>
@@ -331,10 +331,10 @@
         </section>
         <section id="circleHarmony" class="circle-info-panel fh-module" aria-labelledby="circleKeyTitle">
           <header class="fh-head">
-            <div class="fh-heading">
+            <div>
               <span class="fh-kicker">Chords in this key</span>
               <h2 id="circleKeyTitle" data-key data-no-i18n></h2>
-              <p><span>Relative minor</span> <span id="circleRelative" class="fh-relative" data-relative data-no-i18n></span></p>
+              <p><span>Relative minor</span> <span class="fh-relative" data-relative data-no-i18n></span></p>
               <p id="circleSignature"></p>
             </div>
             <div class="fh-navigator">
@@ -374,7 +374,7 @@
                 <span aria-hidden="true">⌄</span>
               </label>
             </div>
-            <div id="circleProgressions" class="fh-track" role="group" aria-labelledby="circleProgressionTitle"></div>
+            <div class="fh-track" role="group" aria-labelledby="circleProgressionTitle"></div>
             <div class="fh-transport">
               <button type="button" class="fh-play" data-play><span data-play-icon aria-hidden="true"></span><span data-play-label>Play progression</span></button>
               <span class="fh-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -388,7 +388,7 @@
 
     <section id="quiz" class="screen quiz-screen" aria-label="Quiz">
       <header class="topbar">
-        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon icon-arrow-left" aria-hidden="true">←</span></button>
+        <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <div class="section-heading"><strong>FRETBOARD QUIZ</strong><small class="screen-context">KNOW THE NECK • OWN THE NECK</small></div>
         <span class="topbar-spacer" aria-hidden="true"></span>
 </header>
