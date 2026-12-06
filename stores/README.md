@@ -41,3 +41,27 @@ English feature graphics are exact copies of the shared `web/assets/instruments/
 
 The common Android specifications live in `google-play/requirements.json`. Each locale’s `validation.json` is a generated inventory of its current files, not an input to the validator.
 
+
+## Publish listing images
+
+Merging final artwork to `main` synchronizes the affected galleries after the required checks pass. A change to one image selects its device gallery, in filename order, for that app and locale. Reordering the files changes the store order. Use numeric prefixes such as `01-map.png` and `02-penta.png`. New localized sets can be added in the same change.
+
+| Store | Tracked exports (relative to this directory) |
+| --- | --- |
+| Google Play | `google-play/<instrument>/<Play locale>/phone/`, `tablet-7/`, `tablet-10/`, and `icon/feature-graphic-1024x500.png` |
+| App Store | `apple-app-store/<instrument>/<Apple locale>/iphone/` and `ipad/`, using captures of the corresponding iOS build |
+
+The instrument folders are `guitar`, `bass`, and `ukulele`. For example, commit a French iPhone series at `apple-app-store/guitar/fr-FR/iphone/01-map.png` and a Japanese one at `apple-app-store/guitar/ja/iphone/01-map.png`. The inventory validates the file contents, dimensions, order and group size. App Store presets include 1320 × 2868 for iPhone and 2064 × 2752 for iPad, in either orientation. For Play, the desktop and XR output folders are outside the supported image types of the publishing API.
+
+### First sync or retry
+
+Open **Actions → Deploy → Run workflow** on `main`. Choose **publish** and a store, instrument and language, or use **all** to reconcile every prepared set. **Preview** lists the selected local galleries and counts without store credentials. The manual run only handles listing images. To preview locally, run `npm ci --prefix stores/tools`, then `node stores/tools/publish/run.mjs plan`. The optional filters are `STORE_PROVIDER`, `STORE_INSTRUMENT` and `STORE_LOCALE`.
+
+Each store and app gets its own job. A failed upload can be retried using **Re-run failed jobs**. Retries read current artwork on `main`; an empty folder leaves its remote gallery in place. Google checks ordered image hashes and commits all changed groups for an app together. If changes are already in review, Google preserves that review. Retry after it completes. Apple waits for the uploaded assets to finish processing and places them on the editable iOS version. App Review and the version's release settings determine when customers see them.
+
+### Store access
+
+- **Google Play.** The job uses the existing `google-play-<instrument>` GitHub environment, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`. Grant that service account **Manage store presence** on the target apps and set up their listing languages in Play Console.
+- **App Store Connect.** Use a team API key with the **App Manager** role or an existing suitable key. Set `ASC_ISSUER_ID`, `ASC_KEY_ID` and `ASC_PRIVATE_KEY` (the full multiline contents of the .p8 file) in GitHub Actions secrets. Repository secrets can cover all three apps, or scope credentials to `app-store-guitar`, `app-store-bass` and `app-store-ukulele`. The App Store Connect app, editable iOS version and target language localizations must exist before the upload.
+
+[Google Play listing images API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images) · [App Store Connect asset placements](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces)

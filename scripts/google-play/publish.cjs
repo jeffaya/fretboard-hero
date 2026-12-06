@@ -19,10 +19,10 @@ const states = {
 };
 
 function playClient(token) {
-  return async (method, endpoint, body) => {
+  return async (method, endpoint, body, mediaType = 'application/octet-stream') => {
     const binary = Buffer.isBuffer(body);
     const headers = { Authorization: 'Bearer ' + token };
-    if (body !== undefined) headers['Content-Type'] = binary ? 'application/octet-stream' : 'application/json';
+    if (body !== undefined) headers['Content-Type'] = binary ? mediaType : 'application/json';
     const response = await fetch(api + endpoint, {
       method, headers, body: binary ? body : JSON.stringify(body),
       redirect: 'error', signal: AbortSignal.timeout(binary ? 600_000 : 60_000)

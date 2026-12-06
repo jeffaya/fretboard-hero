@@ -189,6 +189,9 @@ jobs:
             dist/*-mapping.txt
 
   distribution:
+    concurrency:
+      group: ${{ matrix.environment }}
+      queue: max
     name: "Notes & Play · ${{ matrix.instrument }} · ${{ inputs.publish }}"
     needs: [version, build]
     strategy:
