@@ -24,6 +24,7 @@
     const isFeature=Object.hasOwn(features,screen);
     const panel=isFeature?$('#featureBoard'):document.getElementById(screen);
     if(!panel?.classList.contains('screen'))return;
+    if(state.screen==='circle'&&screen!=='circle')circleHarmony.stop();
     if(state.screen==='rhythm'&&screen!=='rhythm')rhythmSession.leave();
     if(state.screen==='routine'&&screen!=='routine')routineSession.leave();
     if(state.screen==='quiz'&&screen!=='quiz'){
@@ -177,6 +178,7 @@
     FretboardMap.render({svg,engine,appearance,maxFret,selectedNote:state.mapNote,allowedNotes:access.notes,renderCore:renderFretboardCore,noteName});
   }
 
+  let circleHarmony;
   $('#circlePrevious').addEventListener('click',()=>selectCircleKey(state.circleKey-1));
   $('#circleNext').addEventListener('click',()=>selectCircleKey(state.circleKey+1));
   function selectCircleKey(index){if(!access.allows('circle')){premium.open();return}state.circleKey=((index%12)+12)%12;renderCircle()}
@@ -184,12 +186,8 @@
     const wheel=$('#circleWheel');if(!wheel)return;
     const key=CircleOfFifths.getKey(state.circleKey);
     CircleRenderer.render({svg:wheel,selected:state.circleKey,onSelect:selectCircleKey,interactive:access.allows('circle')});
-    $('#circleKeyTitle').textContent=`${key.name} MAJOR`;
-    $('#circleRelative').textContent=`Relative minor • ${key.minor}`;
-    $('#circleSignature').textContent=key.accidentals;
-    const degreeChord=(degree,name)=>`<div class="degree-chord"><small>${degree}</small><strong>${name}</strong></div>`;
-    const degreeToChord=new Map(key.chords.map(c=>[c.degree,c.name]));
-    $('#circleProgressions').innerHTML=key.progressions.map(p=>`<div>${p.map(d=>degreeChord(d,degreeToChord.get(d))).join('<b aria-hidden="true">→</b>')}</div>`).join('');
+    circleHarmony ??= CircleHarmony.create($('#circleHarmony'),{instrument,selectKey:selectCircleKey,svgEl});
+    circleHarmony.setKey(key);
   }
 
 

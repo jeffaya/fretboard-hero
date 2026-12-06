@@ -5,12 +5,16 @@ const {ready,openMenu}=require('./fixtures.cjs');
 async function check(origin){
   const [device]=await _android.devices();
   if(!device)throw Error('An Android device with Chrome is required');
-  device.setDefaultTimeout(45000);
+  const deviceTimeout=45000;
+  device.setDefaultTimeout(deviceTimeout);
   try{
     const browser=await device.launchBrowser({args:['--use-fake-device-for-media-stream'],permissions:[]});
     const page=await browser.newPage();
     await browser.grantPermissions([],{origin});
-    await page.goto(origin+'/?lang=en');await ready(page);
+    await page.goto(origin+'/?lang=en');
+    // Standalone Playwright assertions have their own 5 s timeout. Allow the
+    // same cold-start budget as the emulator while Chrome loads the app.
+    await ready(page,{timeout:deviceTimeout});
     await page.locator('#homeTuner').click();
     const status=page.locator('.tuner-status');
     await expect(status).toContainText(/denied|site or app settings/i);

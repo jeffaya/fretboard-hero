@@ -11,7 +11,8 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.addInitScript(recordings=>{
     const Context=window.AudioContext||window.webkitAudioContext;
     let speaker,stream,delay;
-    // One virtual audio device renders both the speaker and the input stream.
+    let opening;
+    // The guide and synthetic input use the same native Web Audio render clock.
     // The 175 ms acoustic delay is measured on this device's sample clock.
     class DeviceContext extends Context{
       constructor(...args){
@@ -19,19 +20,66 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
         super(...args);
         speaker=this;
       }
+
+      createMediaStreamSource(captured){
+        // Feed the virtual device to the native analyser on the guide's render
+        // clock, without a second trip through the host's media stream backend.
+        if(stream && captured===stream)return delay;
+        return super.createMediaStreamSource(captured);
+      }
+
+      resume(){
+        // Capture and preview open the same virtual device in the same gesture.
+        // Share its startup so neither graph races a second native resume.
+        opening??=this.openDevice().finally(()=>{opening=null});
+        return opening;
+      }
+
+      async openDevice(){
+        await super.resume();
+        if(this.currentTime>0)return;
+        const waitForClock=async()=>{
+          const probe=this.createBufferSource();
+          probe.buffer=this.createBuffer(1,128,this.sampleRate);
+          probe.connect(this.destination);
+          nativeStart.call(probe);
+          const deadline=performance.now()+1000;
+          while(this.currentTime===0&&performance.now()<deadline){
+            await new Promise(resolve=>setTimeout(resolve,25));
+          }
+          probe.disconnect();
+          return this.currentTime>0;
+        };
+        // A macOS WebKit output can report running before rendering its first
+        // sample. Reopen that output once if its hardware clock stays at zero.
+        if(await waitForClock())return;
+        await super.suspend();
+        await super.resume();
+        if(!await waitForClock())throw new Error('Virtual audio device failed to render after reopening');
+      }
     }
     if(window.AudioContext)window.AudioContext=DeviceContext;else window.webkitAudioContext=DeviceContext;
-    const clips={},state=window.rhythmInput={mode:'guide',scheduled:[]};
+    const clips={},state=window.rhythmInput={mode:'guide',scheduled:[],guideReceived:false};
+    const readSamples=AnalyserNode.prototype.getFloatTimeDomainData;
+    AnalyserNode.prototype.getFloatTimeDomainData=function(samples){
+      const result=readSamples.call(this,samples);
+      if(this.context===speaker && state.mode==='guide' && !state.guideReceived){
+        state.guideReceived=samples.some(sample=>Math.abs(sample)>.001);
+      }
+      return result;
+    };
     state.output=()=>({
-      ready:state.scheduled.length>=5,scheduled:state.scheduled,state:speaker?.state,
+      ready:state.scheduled.length>=5,guideReceived:state.guideReceived,
+      trackState:stream?.getAudioTracks()[0]?.readyState,scheduled:state.scheduled,state:speaker?.state,
       renderTime:speaker?.currentTime,outputTimestamp:speaker?.getOutputTimestamp?.(),pageTime:performance.now()
     });
     async function microphone(){
       if(stream)return stream;
-      const destination=speaker.createMediaStreamDestination();
-      // A mono test mic preserves the injected packet gap when WebKit's stereo channels arrive a render quantum apart.
-      destination.channelCount=1;
-      delay=speaker.createDelay(1);delay.delayTime.value=.175;delay.connect(destination);
+      await speaker.resume();
+      delay=speaker.createDelay(1);
+      delay.channelCount=1;
+      delay.channelCountMode='explicit';
+      delay.delayTime.value=.175;
       for(const kind of ['chord','muted']){
         if(recordings){
           const bytes=Uint8Array.from(atob(recordings[kind]),c=>c.charCodeAt(0));
@@ -47,6 +95,11 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
           clips[kind]=buffer;
         }
       }
+      // The virtual microphone also exposes a live mono track carrying the same
+      // samples for stream settings, constraints and track lifecycle checks.
+      const destination=speaker.createMediaStreamDestination();
+      destination.channelCount=1;
+      delay.connect(destination);
       stream=destination.stream;
       const track=stream.getAudioTracks()[0],settings=track.getSettings.bind(track);
       track.getSettings=()=>{const result=settings();delete result.latency;return result};
@@ -79,7 +132,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.locator('#home [data-go="rhythm"]').click();
   await expect(page.locator('#rhythmMic')).toHaveAttribute('aria-busy','false');
   await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
-  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.output())).toMatchObject({ready:true});
+  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.output())).toMatchObject({ready:true,guideReceived:true,trackState:'live'});
   const intervals=await page.evaluate(()=>{
     const times=window.rhythmInput.scheduled;
     return times.slice(1).map((at,i)=>at-times[i]).sort((a,b)=>a-b);

@@ -41,7 +41,7 @@ class Element {
 
 function setup(instrument,unlocked=false,entry='home'){
  const body=new Element('body'),add=(id,parent=body,tag='div')=>{const node=new Element(tag);node.id=id;parent.append(node);return node};
- for(const id of ['home','featureBoard','circle','rootControls','featureSetupTitle','qualityControls','fretCountControls','featurePositionButtons','featurePositionLabel','featureTitle','featureFormula','featureHint','legendFourth','legendSeventh','circlePrevious','circleNext','circleWheel','circleKeyTitle','circleRelative','circleSignature','circleProgressions','resultModal','replayQuiz','shareScore'])add(id);
+ for(const id of ['home','featureBoard','circle','rootControls','featureSetupTitle','qualityControls','fretCountControls','featurePositionButtons','featurePositionLabel','featureTitle','featureFormula','featureHint','legendFourth','legendSeventh','circlePrevious','circleNext','circleWheel','circleHarmony','resultModal','replayQuiz','shareScore'])add(id);
  const screen=body.querySelector('#featureBoard');screen.classList.add('screen');body.querySelector('#home').classList.add('screen');
  for(const feature of ['pentatonic','triads','arpeggios','caged','chords']){
   const open=add('open-'+feature,body,'button');open.dataset.go=feature;
@@ -52,6 +52,7 @@ function setup(instrument,unlocked=false,entry='home'){
  for(const quality of ['minor','major']){const b=add(quality,body.querySelector('#qualityControls'),'button');b.dataset.quality=quality}
  const c=vm.createContext({URLSearchParams,location:{search:''},FretboardNavigation:{read:()=>entry,write(){},subscribe(){}},document:{body,getElementById:id=>body.querySelector('#'+id),querySelector:s=>body.querySelector(s),querySelectorAll:s=>body.querySelectorAll(s),createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t),addEventListener(){}},
   navigator:{maxTouchPoints:1},innerWidth:390,matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){},requestAnimationFrame:fn=>{fn(0);return 1},cancelAnimationFrame(){},performance:{now:()=>0},ResizeObserver:class{observe(){}},
+  CircleHarmony:{create:()=>({setKey(key){c.panelKey=key},stop(){}})},
   RhythmSession:{create:()=>({enter(){},leave(){}})},RoutineSession:{create:()=>({enter(){},leave(){},resize(){}})},FretboardModal:{bindDismiss(){}},FRETBOARD_SITE_CONFIG:{},opens:0});c.window=c;
  const load=file=>vm.runInContext(fs.readFileSync(`web/${file}.js`,'utf8'),c,{filename:file});
  for(const file of ['core/music-theory','core/access','core/circle-of-fifths','core/circle-renderer','instruments/'+instrument,'core/fretboard-engine','core/fretboard-layout','core/pentatonic-renderer','core/triad-engine','core/chord-engine','core/arpeggio-engine','core/quiz-engine','core/controls','core/fretboard-map'])load(file);
@@ -132,14 +133,8 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   const wheel=r.get('#circleWheel');
   const assertKey=index=>{
    const key=r.c.CircleOfFifths.getKey(index);
-   assert.equal(r.get('#circleKeyTitle').textContent,`${key.name} MAJOR`);
-   assert.equal(r.get('#circleRelative').textContent,`Relative minor • ${key.minor}`);
-   assert.equal(r.get('#circleSignature').textContent,key.accidentals);
+   assert.equal(r.c.panelKey.name,key.name,'wheel and chord panel receive the same key');
    assert.ok(wheel.children.some(n=>n.textContent===key.name),'selected key is rendered on the wheel');
-   for(const degree of new Set(key.progressions.flat())){
-    const chord=key.chords.find(c=>c.degree===degree);
-    assert.ok(r.get('#circleProgressions').innerHTML.includes(`<small>${degree}</small><strong>${chord.name}</strong>`));
-   }
    assert.equal(r.c.opens,0);
   };
   assertKey(0);

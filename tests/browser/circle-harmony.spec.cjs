@@ -1,0 +1,81 @@
+const {test, expect, home} = require('./fixtures.cjs');
+
+for (const [route, tuning] of [
+  ['guitar', ['E', 'A', 'D', 'G', 'B', 'E']],
+  ['bass', ['E', 'A', 'D', 'G']],
+  ['ukulele', ['G', 'C', 'E', 'A']]
+]) {
+  test(`Circle chord selection, diagram and transposition on ${route}`, async ({page}) => {
+    await page.goto(`/${route}/circle-of-fifths?lang=en`);
+    const panel = page.locator('#circleHarmony');
+    const family = panel.locator('.fh-family button');
+    await expect(family.locator('strong')).toHaveText(['C', 'Dm', 'Em', 'F', 'G', 'Am', 'B°']);
+    await expect(family.nth(5)).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.fh-tones span')).toHaveText(['A', 'C', 'E']);
+    const diagram = panel.locator('[data-diagram]');
+    await expect(diagram).toBeVisible();
+    await expect(diagram.locator('text').filter({hasText: /^[A-G]$/})).toHaveText(tuning);
+
+    await family.first().click();
+    await expect(family.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('[data-chord-name]')).toHaveText(/^C major$/i);
+    await expect(panel.locator('.fh-tones span')).toHaveText(['C', 'E', 'G']);
+    await expect(panel.locator('[data-shared]')).toContainText('Am');
+
+    await panel.locator('[data-next]').click();
+    await expect(panel.locator('[data-key]')).toHaveText(/^G major$/i);
+    await expect(family.locator('strong')).toHaveText(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F♯°']);
+    await family.last().click();
+    await expect(panel.locator('.fh-tones span')).toHaveText(['F♯', 'A', 'C']);
+    await page.locator('#circleWheel').press('ArrowLeft');
+    await expect(panel.locator('[data-key]')).toHaveText(/^C major$/i);
+    await expect(panel.locator('.fh-tones span')).toHaveText(['B', 'D', 'F']);
+    const overflow = await panel.evaluate(node => node.scrollWidth - node.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+
+test('Circle plays the selected voicing, advances through a cadence and cancels playback on exit', async ({page}) => {
+  await page.addInitScript(() => {
+    window.circleNotesStarted = 0;
+    for (const Type of [OscillatorNode, AudioBufferSourceNode]) {
+      const start = Type.prototype.start;
+      Type.prototype.start = function(...args) {
+        window.circleNotesStarted++;
+        return start.apply(this, args);
+      };
+    }
+  });
+  await page.goto('/guitar/circle-of-fifths?lang=en');
+  const panel = page.locator('#circleHarmony');
+  const track = panel.locator('.fh-track button');
+  const play = panel.locator('[data-play]');
+  await expect(panel.locator('[data-key]')).toHaveText(/^C major$/i);
+  await panel.locator('[data-listen]').click();
+  await expect.poll(() => page.evaluate(() => window.circleNotesStarted)).toBeGreaterThan(0);
+  await panel.locator('[data-pattern]').selectOption('1');
+  await expect(track.locator('small')).toHaveText(['I', 'IV', 'V', 'I']);
+  await expect(track.locator('strong')).toHaveText(['C', 'F', 'G', 'C']);
+  await track.last().click();
+  await expect(track.last()).toHaveAttribute('aria-current', 'step');
+  await expect(track.first()).not.toHaveAttribute('aria-current', 'step');
+  await page.clock.install();
+  await play.click();
+  await expect(track.first()).toHaveAttribute('aria-current', 'step');
+  await page.clock.runFor(1250);
+  await expect(track.nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(panel.locator('.fh-tones span')).toHaveText(['F', 'A', 'C']);
+  await page.clock.runFor(3600);
+  await expect(track.last()).toHaveAttribute('aria-current', 'step');
+  await expect(play).toHaveText(/Play progression/i);
+
+  await play.click();
+  await panel.locator('[data-next]').click();
+  await expect(play).toHaveText(/Play progression/i);
+  await expect(track.locator('strong')).toHaveText(['G', 'C', 'D', 'G']);
+  await play.click();
+  await home(page, 'circle');
+  const notesAtExit = await page.evaluate(() => window.circleNotesStarted);
+  await page.clock.runFor(5200);
+  expect(await page.evaluate(() => window.circleNotesStarted)).toBe(notesAtExit);
+});
