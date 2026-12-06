@@ -137,13 +137,6 @@
   .feature-legend::-webkit-scrollbar { display: none; }
 }
 
-.map-note svg {
-  width: 42px;
-  height: 42px;
-  overflow: visible;
-  filter: drop-shadow(0 0 8px currentColor);
-}
-
 .fretmap-screen { flex-direction: column; height: 100dvh; overflow: hidden; }
 
 .full-width-board { margin-bottom: 0; }

@@ -77,14 +77,6 @@
   cursor: pointer;
 }
 
-.result-modal a {
-  display: block;
-  color: #7f9aad;
-  text-decoration: none;
-  font-size: 12px;
-  margin-top: 12px;
-}
-
 @media (min-width:801px) {
   .quiz-screen .fretboard-wrap { max-height: 60vh; }
 }

@@ -1,7 +1,7 @@
 (() => {'use strict';
 const pc=n=>window.MusicTheory.PC[n];
 const courses=[['G',67],['C',60],['E',64],['A',69]].map(([name,midi])=>({name,pc:pc(name),midi}));
-const profile={id:'ukulele',family:'ukulele',label:'Ukulele',reentrant:true,courses,fretOptions:[12,15,17],maxFret:17,woundStrings:0,
+const profile={id:'ukulele',family:'ukulele',label:'Ukulele',courses,fretOptions:[12,15,17],maxFret:17,woundStrings:0,
 features:{
     pentatonic: {label:'Penta', control:'POSITIONS', options:['all','1','2','3','4','5'], initial:'all'},
     triads: {label:'Triads', control:'STRINGS', options:['all','GCE','CEA'], initial:'CEA'},

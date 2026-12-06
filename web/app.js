@@ -224,19 +224,20 @@
     const stage=svg.parentElement;
     const stageRatio=stage.classList.contains('full-width-board')&&stage.clientHeight?stage.clientWidth/stage.clientHeight:0;
     const layout=FretboardLayout.create({portrait:portrait(),stringCount:STRING_COUNT,maxFret,stageRatio});
-    const {isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos}=layout;
+    const {isP,W,H,fretStart,fretEnd,fretPos,stringPos}=layout;
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML='';
     svg.dataset.noteRadius=String(Math.min(isP?26:24,(fretPos(1)-fretPos(0)-20)/2));
     const visualStringPos=s=>stringPos(engine.visualStringIndex(s,isP));
     premiumSurface(svg,isP,W,H,prefix,fretStart);
-    if(onSurface)onSurface({svg,isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos,visualStringPos,maxFret});
+    const geometry={isP,W,H,fretPos,visualStringPos,maxFret};
+    onSurface?.(geometry);
     for(let f=0;f<=maxFret;f++){
       const p=fretPos(f),isNut=f===0&&fretOffset===0;premiumFret(svg,isP,p,W,H,isNut,prefix);
       const actualFret=fretOffset===0?f:(fretOffset+f-1);
       if(fretOffset===0||f>0){
         const lp=f===0?FretboardLayout.OPEN_CENTER:(fretPos(f-1)+fretPos(f))/2;
         const landmark=[3,5,7,9,12,15,17,19,21].includes(actualFret);
-        svg.append(svgEl('text',{x:isP?22:lp,y:isP?lp:42,fill:landmark?'#f5edff':'#b5b8cf','font-size':isP?24:24,'font-weight':landmark?800:500,'text-anchor':'middle','dominant-baseline':'central','data-fret-label':actualFret},String(actualFret)));
+        svg.append(svgEl('text',{x:isP?22:lp,y:isP?lp:42,fill:landmark?'#f5edff':'#b5b8cf','font-size':24,'font-weight':landmark?800:500,'text-anchor':'middle','dominant-baseline':'central','data-fret-label':actualFret},String(actualFret)));
       }
     }
     // Standard markers: singles are centred between D/G. At fret 12, the two markers
@@ -262,7 +263,7 @@
       premiumString(svg,isP,p,fretStart,fretEnd,s,prefix);
       appearance.tuning(svg,{x:isP?p:35,y:isP?35:p,label:st.name,string:s});
     });
-    return {svg,isP,W,H,fretStart,fretEnd,stringStart,stringEnd,fretPos,stringPos,visualStringPos,maxFret};
+    return geometry;
   }
 
   function triadShapes(){return TriadEngine.findShapes({engine,rootPC:rootPC(),quality:state.quality,maxFret:state.maxFret,set:featureValue()})}
@@ -362,7 +363,7 @@
   }
   function prepareQuiz(){
     if(state.quiz?.timer)clearInterval(state.quiz.timer);
-    state.quiz={correct:0,multiplier:1,score:0,current:null,locked:true,inputEnabledAt:Infinity,questionId:0,timer:null,endsAt:null,finished:false,started:false};
+    state.quiz={correct:0,multiplier:1,score:0,current:null,locked:true,inputEnabledAt:Infinity,questionId:0,timer:null,endsAt:null,finished:false};
     state.quizReveal=null;resetQuizHud();
     $('#quizChord').textContent=FretboardI18n.text('READY?');$('#quizPrompt').innerHTML='Find the <strong>NOTE</strong>';$('#quizFeedback').textContent='The clock starts when you press START QUIZ.';
     const board=$('#quizFretboard');if(board)board.replaceChildren();
@@ -376,7 +377,7 @@
   function startQuiz(){
     if(state.quiz?.timer)clearInterval(state.quiz.timer);
     const now=performance.now();
-    state.quiz={correct:0,multiplier:1,score:0,current:null,locked:false,inputEnabledAt:0,questionId:0,timer:null,endsAt:now+QUIZ_DURATION_MS,finished:false,started:true};
+    state.quiz={correct:0,multiplier:1,score:0,current:null,locked:false,inputEnabledAt:0,questionId:0,timer:null,endsAt:now+QUIZ_DURATION_MS,finished:false};
     state.quizReveal=null;resetQuizHud();$('#resultModal').classList.remove('show');$('#resultModal').setAttribute('aria-hidden','true');
     $('#quizIntroView').hidden=true;$('#rankLadderView').hidden=true;$('#quizResultView').hidden=false;
     nextQuestion();updateQuizTimer();state.quiz.timer=setInterval(updateQuizTimer,100);
@@ -391,7 +392,9 @@
   function targetPC(q){return QuizEngine.targetPC({rootPC:PC[q.root],quality:q.quality,target:q.target,mod})}
   function nextQuestion(){
     const qz=state.quiz;if(!qz||qz.finished)return;if(performance.now()>=qz.endsAt){finishQuiz();return}
-    const questionMultiplier=Math.max(1,Math.min(QUIZ_MAX_MULTIPLIER,Number(qz.multiplier)||1));qz.current=randomQuestion(questionMultiplier);if(questionMultiplier<3)qz.current.target='root';qz.current.multiplierAtStart=questionMultiplier;qz.current.window=pickQuizWindow(qz.correct);qz.questionId++;qz.locked=false;qz.inputEnabledAt=performance.now()+120;
+    const questionMultiplier=Math.max(1,Math.min(QUIZ_MAX_MULTIPLIER,Number(qz.multiplier)||1));
+    qz.current=randomQuestion(questionMultiplier);
+    qz.current.window=pickQuizWindow(qz.correct);qz.questionId++;qz.locked=false;qz.inputEnabledAt=performance.now()+120;
     const chordEl=$('#quizChord');chordEl.textContent=FretboardI18n.keyName(qz.current.root,qz.current.quality);
     const lab=qz.current.target==='root'?'ROOT':qz.current.target==='third'?(qz.current.quality==='minor'?'♭3RD':'3RD'):'5TH';
     $('#quizPrompt').innerHTML=`Find the <strong>${lab}</strong>`;const targetEl=$('#quizPrompt strong');
@@ -423,9 +426,11 @@
     if(rankChanged){animateHud($('.hud-rank'),'hud-rank-card-up',900);animateHud(rank,'hud-rank-up',900);animateHud(hud,'hud-rank-flash',900)}
     hud?.classList.toggle('hud-hot',qz.multiplier===4);hud?.classList.toggle('hud-on-fire',qz.multiplier>=5);
   }
-  function renderQuizBoard(){const svg=$('#quizFretboard');const q=state.quiz?.current;if(!q)return;const prev={root:state.root,quality:state.quality};state.root=q.root;state.quality=q.quality||'major';renderFretboardQuiz(svg,q);state.root=prev.root;state.quality=prev.quality}
-  function renderFretboardQuiz(svg,q){
-    const [startFret,endFret]=q.window||[0,6],hasOpen=startFret===0;
+  function renderQuizBoard(){
+    const question=state.quiz?.current;
+    if(!question)return;
+    const svg=$('#quizFretboard');
+    const [startFret,endFret]=question.window||[0,6],hasOpen=startFret===0;
     const {maxFret:localMax,localFret:localForFret}=FretboardLayout.fretWindow(startFret,endFret);
     const {isP,fretPos,visualStringPos}=renderFretboardCore(svg,{prefix:'quiz',maxFret:localMax,fretOffset:startFret});
     const defs=svg.querySelector('defs');const glow=svgEl('filter',{id:'qglow',x:'-50%',y:'-50%',width:'200%',height:'200%'});glow.append(svgEl('feGaussianBlur',{stdDeviation:'6',result:'b'}));const merge=svgEl('feMerge');merge.append(svgEl('feMergeNode',{in:'b'}),svgEl('feMergeNode',{in:'SourceGraphic'}));glow.append(merge);defs?.append(glow);
@@ -474,7 +479,7 @@
     summary.hidden=preview;summary.innerHTML=preview?'':`<span>YOUR RANK</span><strong>${qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')} PTS</strong><b>${current.emoji} ${current.rank}</b><em>${qz.correct.toLocaleString(window.FretboardI18n?.locale||'en-US')} CORRECT ANSWERS</em>`;
     list.innerHTML='';
     QUIZ_RANKS.forEach((row,index)=>{
-      const item=document.createElement('div');item.className=`rank-ladder-item${!preview&&index===currentIndex?' is-current':''}`;item.setAttribute('role','listitem');item.dataset.rankIndex=index;
+      const item=document.createElement('div');item.className=`rank-ladder-item${!preview&&index===currentIndex?' is-current':''}`;item.setAttribute('role','listitem');
       const position=index+1,threshold=row[0].toLocaleString(window.FretboardI18n?.locale||'en-US');
       item.innerHTML=`<span class="rank-ladder-position">${String(position).padStart(2,'0')}</span><span class="rank-ladder-name"><b>${row[1]} ${row[2]}</b></span><span class="rank-ladder-threshold">${threshold}</span>`;
       list.append(item);

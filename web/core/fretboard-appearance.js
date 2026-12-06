@@ -2,7 +2,6 @@
   'use strict';
   // One visual language for the neck, note badges and their HTML legends.
   const DEGREE_COLORS=Object.freeze({root:'#27d7ff',third:'#ff3ec9',fourth:'#ff8b3d',fifth:'#ffd14f',seventh:'#5cffb2',second:'#9b6cff',sixth:'#35d1b0'});
-  const SCALE_COLORS=Object.freeze(['#27d7ff','#5cffb2','#ff3ec9','#ff9d3f','#ffd14f','#9b6cff','#35d1b0']);
   function create({svgEl,stringCount,instrument}){
     const metrics=new Map(),measure=document.createElement('canvas').getContext('2d');
     function centeredLabel({x,y,label,size,color='#f4f3ff'}){
@@ -16,7 +15,7 @@
       let m=metrics.get(key);
       if(m.width>maxWidth){size*=maxWidth/m.width;measure.font=`800 ${size}px ${family}`;m=measure.measureText(label)}
       // Center the visible glyph ink, not the font's em box or advance width.
-      return svgEl('text',{x:x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y:y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,fill:color,'font-size':size,'font-weight':800,'text-anchor':'start','dominant-baseline':'alphabetic','pointer-events':'none','data-no-i18n':'','data-label-center-x':x,'data-label-center-y':y},label);
+      return svgEl('text',{x:x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y:y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,fill:color,'font-size':size,'font-weight':800,'text-anchor':'start','dominant-baseline':'alphabetic','pointer-events':'none','data-no-i18n':''},label);
     }
     function gradient(defs,id,stops,radial=false,isP=false){
       const node=svgEl(radial?'radialGradient':'linearGradient',radial?{id,cx:'32%',cy:'22%',r:'85%'}:{id,x1:'0%',y1:'0%',x2:isP?'100%':'0%',y2:isP?'0%':'100%'});
@@ -77,7 +76,7 @@
     function note(svg,{x,y,isP,color,label,target=false,attrs={}}){
       const r=Number(svg.dataset.noteRadius)||(isP?26:24),prefix=svg.dataset.neckPrefix;
       if(Number(attrs['data-fret'])===0)svg.querySelector(`.neck-tuning[data-string="${attrs['data-string']}"]`)?.remove();
-      const group=svgEl('g',{class:'neck-note','data-note-color':color,'data-note-ink':'#f4f3ff',...attrs});
+      const group=svgEl('g',{class:'neck-note',...attrs});
       group.append(svgEl('circle',{cx:x+1,cy:y+3,r:r+1,fill:'#000',opacity:.65}));
       group.append(svgEl('circle',{class:'neck-note-halo',cx:x,cy:y,r:r+4,fill:'none',stroke:color,'stroke-width':5,opacity:target?.22:.12}));
       group.append(svgEl('circle',{cx:x,cy:y,r,fill:`url(#${prefix}NoteGlass)`,stroke:color,'stroke-width':target?3.4:2.8}));
@@ -87,7 +86,7 @@
     function pill(host,label){
       const svg=svgEl('svg',{viewBox:'0 0 28 28',width:28,height:28,'aria-hidden':'true',class:'neck-pill-label'});
       svg.append(centeredLabel({x:14,y:14,label,size:16,color:'#f4f3ff'}));
-      host.replaceChildren(svg);host.dataset.noteInk='#f4f3ff';host.setAttribute('aria-label',window.FretboardI18n?.note(label)||label);
+      host.replaceChildren(svg);host.setAttribute('aria-label',window.FretboardI18n?.note(label)||label);
     }
     function tuning(svg,{x,y,label,string}){
       const group=svgEl('g',{class:'neck-tuning','data-string':string,'pointer-events':'none'});
@@ -97,5 +96,5 @@
     }
     return {surface,fret,string,note,tuning,inlay,pill};
   }
-  window.FretboardAppearance={create,DEGREE_COLORS,SCALE_COLORS};
+  window.FretboardAppearance={create,DEGREE_COLORS};
 })();

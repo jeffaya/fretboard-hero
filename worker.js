@@ -7,9 +7,9 @@ import {legacyDestination, matchRoute, routeInstrument, screensForInstrument} fr
 import { handlePlayBilling } from './server/play-billing.mjs';
 // Social crawlers need instrument metadata in the initial HTML, before JavaScript.
 const products = {
-  guitar: { name: 'Guitar', key: 'guitar', neck: 'six-string guitar' },
-  'bass-4': { name: 'Bass', key: 'bass', neck: 'four-string bass' },
-  ukulele: { name: 'Ukulele', key: 'ukulele', neck: 'four-string ukulele' }
+  guitar: { name: 'Guitar', key: 'guitar' },
+  'bass-4': { name: 'Bass', key: 'bass' },
+  ukulele: { name: 'Ukulele', key: 'ukulele' }
 };
 export default {
   async fetch(request, env) {
