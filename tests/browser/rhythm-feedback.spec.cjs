@@ -11,6 +11,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
   await page.addInitScript(recordings=>{
     const Context=window.AudioContext||window.webkitAudioContext;
     let speaker,stream,delay;
+    let opening;
     // One virtual audio device renders both the speaker and the input stream.
     // The 175 ms acoustic delay is measured on this device's sample clock.
     class DeviceContext extends Context{
@@ -18,6 +19,36 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
         if(speaker)return speaker;
         super(...args);
         speaker=this;
+      }
+
+      resume(){
+        // Capture and preview open the same virtual device in the same gesture.
+        // Share its startup so neither graph races a second native resume.
+        opening??=this.openDevice().finally(()=>{opening=null});
+        return opening;
+      }
+
+      async openDevice(){
+        await super.resume();
+        if(this.currentTime>0)return;
+        const waitForClock=async()=>{
+          const probe=this.createBufferSource();
+          probe.buffer=this.createBuffer(1,128,this.sampleRate);
+          probe.connect(this.destination);
+          nativeStart.call(probe);
+          const deadline=performance.now()+1000;
+          while(this.currentTime===0&&performance.now()<deadline){
+            await new Promise(resolve=>setTimeout(resolve,25));
+          }
+          probe.disconnect();
+          return this.currentTime>0;
+        };
+        // A macOS WebKit output can report running before rendering its first
+        // sample. Reopen that output once if its hardware clock stays at zero.
+        if(await waitForClock())return;
+        await super.suspend();
+        await super.resume();
+        if(!await waitForClock())throw new Error('Virtual audio device failed to render after reopening');
       }
     }
     if(window.AudioContext)window.AudioContext=DeviceContext;else window.webkitAudioContext=DeviceContext;
@@ -28,6 +59,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     });
     async function microphone(){
       if(stream)return stream;
+      await speaker.resume();
       const destination=speaker.createMediaStreamDestination();
       // A mono test mic preserves the injected packet gap when WebKit's stereo channels arrive a render quantum apart.
       destination.channelCount=1;
