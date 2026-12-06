@@ -13,8 +13,8 @@ async function configure(page,overrides={}){
     await route.fulfill({response,json:{...await response.json(),...overrides}});
   });
 }
-async function ready(page){
-  await expect(page.locator('body')).toHaveAttribute('aria-busy','false');
+async function ready(page,startupOptions={}){
+  await expect(page.locator('body')).toHaveAttribute('aria-busy','false',startupOptions);
   await expect(page.locator('#startupLoader')).toBeHidden();
   await expect(page.locator('#home')).toBeVisible();
 }
