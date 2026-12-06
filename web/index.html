@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="/controls.css?v=10.61.0">
   <link rel="stylesheet" href="/fretboard.css?v=10.61.0">
   <link rel="stylesheet" href="/quiz.css?v=10.60.3">
-  <link rel="stylesheet" href="/circle.css?v=10.31.0">
+  <link rel="stylesheet" href="/circle.css?v=10.62.0">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.61.0">
   <link rel="stylesheet" href="/theme.css?v=10.61.0">
@@ -320,10 +320,59 @@
           <svg id="circleWheel" class="circle-wheel-svg" role="group" tabindex="0" aria-label="Circle of fifths. Drag to rotate or use left and right arrow keys."></svg>
           <div class="circle-navigation"><button id="circlePrevious" data-premium-icon-only class="ui-secondary" aria-label="Previous key">←</button><p>Drag to rotate · Fourths ← → Fifths</p><button id="circleNext" data-premium-icon-only class="ui-secondary" aria-label="Next key">→</button></div>
         </section>
-        <section class="circle-info-panel" aria-live="polite">
-          <div class="circle-key-title"><span>DIATONIC CHORDS · FIXED WINDOW</span><strong id="circleKeyTitle">C MAJOR</strong><small id="circleRelative">Relative minor · Am</small><p id="circleSignature"></p></div>
-          <p class="circle-explanation">The highlighted window shows the seven chords in this key. Uppercase degrees are major, lowercase are minor, and ° means diminished.</p>
-          <div class="circle-info-card circle-progressions-card"><div class="circle-info-label"><span>COMMON PROGRESSIONS</span></div><div id="circleProgressions" class="circle-progressions"></div><p>Read the degrees above each chord. Rotate the circle to transpose every progression.</p></div>
+        <section id="circleHarmony" class="circle-info-panel fh-module" aria-labelledby="circleKeyTitle">
+          <header class="fh-head">
+            <div class="fh-heading">
+              <span class="fh-kicker">Chords in this key</span>
+              <h2 id="circleKeyTitle" data-key data-no-i18n></h2>
+              <p><span>Relative minor</span> <span id="circleRelative" class="fh-relative" data-relative data-no-i18n></span></p>
+              <p id="circleSignature"></p>
+            </div>
+            <div class="fh-navigator">
+              <svg viewBox="0 0 160 60" class="fh-arc" aria-hidden="true">
+                <path d="M14 55 Q80 -40 146 55" class="fh-orbit"/>
+                <path d="M27 55 Q80 -19 133 55" class="fh-orbit-small"/>
+                <g data-ticks></g><circle cx="80" cy="7.5" r="4" class="fh-orbit-dot"/>
+              </svg>
+              <div class="fh-nav-keys">
+                <button type="button" data-prev data-no-i18n><span aria-hidden="true">‹</span> <b></b></button>
+                <span data-nav-key data-no-i18n></span>
+                <button type="button" data-next data-no-i18n><b></b> <span aria-hidden="true">›</span></button>
+              </div>
+            </div>
+          </header>
+          <div class="fh-family" role="group" aria-label="Diatonic chords"></div>
+          <div class="fh-detail">
+            <div class="fh-chord-copy">
+              <span class="fh-kicker" data-role data-no-i18n></span>
+              <div class="fh-symbol" aria-hidden="true" data-symbol data-no-i18n></div>
+              <h3 data-chord-name data-no-i18n></h3>
+              <div class="fh-tones" role="group" aria-label="Chord tones"></div>
+              <button type="button" class="fh-listen" data-listen><span class="fh-sound-mark" aria-hidden="true"><b></b><b></b><b></b><b></b></span><span>Listen to chord</span></button>
+            </div>
+            <figure class="fh-shape">
+              <figcaption><span class="fh-kicker" data-position></span></figcaption>
+              <svg viewBox="0 0 177 128" role="img" data-diagram data-no-i18n></svg>
+            </figure>
+            <p class="fh-shared" data-shared data-no-i18n></p>
+          </div>
+          <section class="fh-sequence" aria-labelledby="circleProgressionTitle">
+            <div class="fh-seq-head">
+              <h3 id="circleProgressionTitle">Progression</h3>
+              <label class="fh-select-label">
+                <span class="fh-offscreen">Progression</span>
+                <select data-pattern><option value="0">Pop</option><option value="1">Classic cadence</option><option value="2" selected>Minor opening</option></select>
+                <span aria-hidden="true">⌄</span>
+              </label>
+            </div>
+            <div id="circleProgressions" class="fh-track" role="group" aria-labelledby="circleProgressionTitle"></div>
+            <div class="fh-transport">
+              <button type="button" class="fh-play" data-play><span data-play-icon aria-hidden="true"></span><span data-play-label>Play progression</span></button>
+              <span class="fh-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </div>
+          </section>
+          <span class="fh-offscreen" data-status role="status" aria-atomic="true"></span>
+          <p class="fh-audio-message" role="status" hidden>Audio unavailable</p>
         </section>
       </div>
     </section>
@@ -384,7 +433,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.61.0" defer></script>
+  <script src="/bootstrap.js?v=10.62.0" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

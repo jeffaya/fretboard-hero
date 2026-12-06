@@ -29,8 +29,8 @@ for(const [instrument,strings] of instruments){
       await home(page,'fretmap');await openMenu(page,'circle');
       await visibleDrawing(page,'#circleWheel',{notes:false});
       for(let i=0;i<12;i++)await page.locator('#circleNext').click();
-      await expect(page.locator('#circleKeyTitle')).toHaveText('C MAJOR');
-      await page.locator('#circlePrevious').click();await expect(page.locator('#circleKeyTitle')).not.toHaveText('C MAJOR');
+      await expect(page.locator('#circleKeyTitle')).toHaveText(/^C major$/i);
+      await page.locator('#circlePrevious').click();await expect(page.locator('#circleKeyTitle')).not.toHaveText(/^C major$/i);
       await expect(page.locator('.premium-overlay')).toBeHidden();await home(page,'circle');
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     });
