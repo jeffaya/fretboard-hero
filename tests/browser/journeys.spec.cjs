@@ -71,7 +71,7 @@ for(const [instrument,strings] of instruments){
       await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});
       await expect(page.locator('#routineNext')).toBeEnabled();
       await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
-      await expect(page.locator('#routineSummary')).toBeHidden();
+      await expect(page.locator('#routineFinish')).toBeHidden();
       if(instrument==='guitar'&&i===2){
         for(const [context,count] of [['A minor · Diagonal 1 · Ascending',15],['A minor · Diagonal 1 · Returning',14],
           ['A minor · Diagonal 2 · Ascending',15],['A minor · Diagonal 2 · Returning',14]]){
@@ -90,9 +90,47 @@ for(const [instrument,strings] of instruments){
     for(let step=0;step<40&&!(await page.locator('#routineFinish').isVisible());step++){
       await page.locator('#routineNext').click();await page.clock.fastForward(2800);
     }
-    await expect(page.locator('#routineFinish')).toBeVisible();await page.locator('#routineReplay').click();
+    const finish=page.locator('#routineFinish');
+    await expect(finish.getByRole('heading')).toHaveText(/Routine complete!\s*A minor/);
+    await expect(finish.getByRole('heading')).toBeFocused();
+    await expect(finish.getByText(`${names.length} exercises completed`)).toBeVisible();
+    await expect(page.locator('#routineSteps li.is-complete')).toHaveCount(names.length);
+    await expect(finish.getByRole('button',{name:'Penta'})).toBeVisible();
+    await expect(finish.getByRole('button',{name:'Quiz'})).toBeVisible();
+
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const medal=await finish.locator('.routine-medal').boundingBox();
+    const progress=await page.locator('#routineSteps').boundingBox();
+    expect(medal.y-(progress.y+progress.height),'Space between the completed steps and trophy').toBeGreaterThanOrEqual(12);
+    await finish.getByRole('button',{name:'Repeat my routine'}).click();
+    await expect(finish).toBeHidden();
     await visibleDrawing(page,'#routineBoard',{notes:false,minHeight:40});await expect(page.locator('#routineHeadingTitle')).toHaveText('A minor');
     await home(page,'routine');
+  });
+}
+
+for(const [instrument,shortcut,screen] of [['guitar','Penta','featureBoard'],['ukulele','Quiz','quiz']]){
+  test(`${instrument}: Rhythm completion shows the trophy, replays, and opens ${shortcut}`,async({page})=>{
+    await page.addInitScript(()=>localStorage.setItem('fretboard-rhythm-microphone','off'));
+    await page.goto(`/${instrument}/rhythm?lang=en`);
+    const finish=page.locator('#rhythmFinish'),next=page.locator('#rhythmNext');
+    for(let round=0;round<2;round++){
+      await expect(finish).toBeHidden();
+      await expect(page.locator('#rhythmHint')).toContainText('1 / 3');
+      for(let pattern=0;pattern<3;pattern++)await next.click();
+      await expect(page.locator('#rhythmPractice')).toBeHidden();
+      await expect(page.locator('#rhythmListening')).toBeHidden();
+      await expect(next).toBeHidden();
+      await expect(page.locator('#rhythmHeadingTitle')).toHaveText('Rhythm');
+      const title=finish.getByRole('heading',{name:'Rhythm complete!',exact:true});
+      await expect(title).toBeFocused();
+      await expect(finish.getByText('3 exercises completed')).toBeVisible();
+      await expect(finish.locator('.routine-medal')).toBeVisible();
+      await expect(page.locator('#rhythm .routine-steps')).toBeHidden();
+      if(round===0)await finish.getByRole('button',{name:'Play again'}).click();
+    }
+    await finish.getByRole('button',{name:shortcut}).click();
+    await expect(page.locator(`#${screen}`)).toBeVisible();
   });
 }
 

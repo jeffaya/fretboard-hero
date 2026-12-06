@@ -14,10 +14,6 @@ body #app :is(#routineMic,#rhythmMic)[aria-checked=true] { color:#70f7df; border
 :is(#routineListening,#rhythmListening):is(:hover,:focus-within) :is(#routineMicStatus,#rhythmMicStatus).is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
 .routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
-#routineSummary { flex:none; padding:12px; text-align:center; }
-#routineContext { margin:0; color:white; font-size:clamp(22px,3vw,34px); line-height:1.2; }
-#routineContext:focus { outline:none; }
-#routineSummaryDetail { margin:3px 0 0; color:var(--ui-text); font-size:clamp(16px,2vw,22px); }
 #routineProgress { white-space:nowrap; font-variant-numeric:tabular-nums; }
 #routine .fretboard-stage,
 #routineBoard { overflow:visible; }
@@ -126,23 +122,44 @@ body #app .routine-steps .is-current button {
   white-space: nowrap;
 }
 
-.routine-exercise.is-complete {
-  overflow: auto;
+.routine-exercise.is-complete { padding-block-start: clamp(8px,3dvh,24px); }
+
+.practice-completion {
+  position: relative;
   isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(12px,2dvh,20px);
+  min-height: 0;
+  overflow: auto;
   text-align: center;
-  padding-block: 24px;
+  padding-block: clamp(20px,5dvh,44px) max(16px,var(--sa-bottom),env(safe-area-inset-bottom));
+  padding-left: max(var(--content-gutter-left),env(safe-area-inset-left));
+  padding-right: max(var(--content-gutter-right),env(safe-area-inset-right));
 }
 
-.routine-exercise.is-complete h2 { text-shadow: 0 0 22px #ffd84b60; }
+.practice-summary { flex: none; }
 
-.routine-celebration { margin: 0 auto 18px; }
+.practice-heading {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  color: white;
+  font-size: clamp(22px,3vw,34px);
+  line-height: 1.2;
+  text-shadow: 0 0 22px #ffd84b60;
+}
+
+.practice-detail { margin: 4px 0 0; color: var(--ui-text); font-size: clamp(16px,2vw,22px); }
 
 .routine-medal {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 96px;
-  height: 96px;
-  margin: auto;
+  width: clamp(60px,13dvh,96px);
+  aspect-ratio: 1;
+  margin: 0 auto;
   border: 1px solid #ffe38a;
   border-radius: 50%;
   color: #ffe38a;
@@ -151,7 +168,7 @@ body #app .routine-steps .is-current button {
   animation: routine-medal-pop .65s ease-out both;
 }
 
-.routine-medal svg { width: 64px; height: 64px; }
+.routine-medal svg { width: 67%; height: 67%; }
 
 .routine-confetti {
   position: absolute;
@@ -175,6 +192,8 @@ body #app .routine-steps .is-current button {
 
 .routine-confetti i:nth-child(3n) { border-radius: 50%; width: 9px; height: 9px; }
 
+.practice-completion .routine-actions { margin-block-start: auto; padding: 0; }
+
 .routine-finish {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -190,7 +209,7 @@ body #app .routine-steps .is-current button {
   width: 100%;
 }
 
-#routineReplay { grid-column: 1 / -1; }
+.practice-replay { grid-column: 1 / -1; }
 
 .routine-finish img { flex: none; filter: drop-shadow(0 0 5px var(--ui-accent)); }
 
@@ -251,9 +270,6 @@ body #app .routine-steps .is-current button {
   .is-transitioning .fretboard-stage { transition: none; }
 }
 
-.routine-exercise.is-complete .routine-actions { margin-top:auto; }
 @media(max-height:460px){
-  #routineSummary { padding-block:2px; }
-  #routineContext { font-size:20px; }
   .routine-actions { padding-block:2px; }
 }

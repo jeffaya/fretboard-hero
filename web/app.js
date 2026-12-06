@@ -42,10 +42,6 @@
     if(screen==='quiz')prepareQuiz();
     if(history)window.FretboardNavigation?.write(screen);
   }
-  $$('[data-go]').forEach(b=>b.addEventListener('click',event=>{
-    if(b.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;
-    event.preventDefault();go(b.dataset.go);
-  }));
   window.FretboardNavigation?.subscribe(screen=>{
     // The tuner overlays the current exercise. Closing it through browser
     // history must preserve the session and its microphone choice.
@@ -131,6 +127,11 @@
     engine,refreshControls:refreshAllSelects,pulseCount,
     renderBoard:(...args)=>RoutineRenderer.render(...args,{appearance,renderCore:renderFretboardCore,svgEl})
   });
+
+  $$('[data-go]').forEach(b=>b.addEventListener('click',event=>{
+    if(b.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;
+    event.preventDefault();go(b.dataset.go);
+  }));
 
   // Build instrument-dependent controls from the active profile.
   const fretHost=$('#fretCountControls .control-options');if(fretHost){fretHost.innerHTML='';engine.fretOptions.forEach(f=>{const b=document.createElement('button');b.type='button';b.dataset.frets=String(f);b.textContent=`${f} FT`;fretHost.appendChild(b)});}

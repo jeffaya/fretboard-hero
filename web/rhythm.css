@@ -87,4 +87,3 @@ body #app .rhythm-controls button,.rhythm-tempo {
 .rhythm-repeat-progress p { margin:5px 0 0; font-size:clamp(14px,1.2vw,16px); color:#b8c5d9; }
 #rhythmPatternHelp:empty { display:none; }
 #rhythmPatternHelp { color:#ffe38a; }
-#rhythm:has(#rhythmPractice[hidden]) .routine-actions { margin-block:auto; }
