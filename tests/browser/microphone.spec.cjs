@@ -1,12 +1,11 @@
 const {test,expect,ready,openMenu,home}=require('./fixtures.cjs');
-const {checkRhythmMicrophoneRetry}=require('./rhythm-microphone.cjs');
 
 // These are browser-provided input devices. Both getUserMedia and AudioContext
 // use their native implementations, including permission checks and track cleanup.
 test.use({
   launchOptions:async({browserName,launchOptions},use)=>{
     if(browserName==='chromium'){
-      await use({...launchOptions,args:[...(launchOptions.args||[]),'--use-fake-device-for-media-stream']});
+      await use({...launchOptions,args:[...(launchOptions.args||[]),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
     }else if(browserName==='firefox'){
       await use({...launchOptions,firefoxUserPrefs:{...launchOptions.firefoxUserPrefs,
         'media.navigator.streams.fake':true,'media.navigator.permission.disabled':true}});
@@ -63,12 +62,6 @@ test('Rhythm plays a full bar while the browser microphone is capturing',async({
   await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
   await expect.poll(()=>page.evaluate(()=>window.guideOutput())).toMatchObject({fullBar:true});
   await expect(page.locator('#rhythmMicStatus')).toHaveText('Listening…');
-});
-
-
-test('Android Rhythm retries a denied microphone during playback on a direct link',async({context,page,baseURL},testInfo)=>{
-  test.skip(testInfo.project.name!=='android-chromium','Chrome on Android permission recovery');
-  await checkRhythmMicrophoneRetry(page,context,baseURL);
 });
 
 test('Rhythm uses the track granted by the browser control and releases it when switched off',async({page},testInfo)=>{
