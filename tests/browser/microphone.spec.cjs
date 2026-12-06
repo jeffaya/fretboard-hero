@@ -6,7 +6,7 @@ const {checkRhythmMicrophoneRetry}=require('./rhythm-microphone.cjs');
 test.use({
   launchOptions:async({browserName,launchOptions},use)=>{
     if(browserName==='chromium'){
-      await use({...launchOptions,args:[...(launchOptions.args||[]),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+      await use({...launchOptions,args:[...(launchOptions.args||[]),'--use-fake-device-for-media-stream']});
     }else if(browserName==='firefox'){
       await use({...launchOptions,firefoxUserPrefs:{...launchOptions.firefoxUserPrefs,
         'media.navigator.streams.fake':true,'media.navigator.permission.disabled':true}});

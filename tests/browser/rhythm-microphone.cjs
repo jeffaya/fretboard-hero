@@ -17,6 +17,8 @@ async function checkRhythmMicrophoneRetry(page, browser, origin, timeout=10000) 
   const preview=page.locator('#rhythmPreview');
   const nativeControl=page.locator('#rhythmMicRecovery microphone');
   await expect(page.locator('body')).toHaveAttribute('aria-busy','false',{timeout});
+  const permission=()=>page.evaluate(async()=>(await navigator.permissions.query({name:'microphone'})).state);
+  await expect.poll(permission,{timeout}).toBe('denied');
   await expect(status).toHaveText('Tap the microphone to start listening.');
   await expect(microphone).toHaveAttribute('aria-checked','false');
   expect(await page.evaluate(()=>window.rhythmCaptureRequests)).toEqual([]);
@@ -32,6 +34,7 @@ async function checkRhythmMicrophoneRetry(page, browser, origin, timeout=10000) 
   }
 
   await browser.grantPermissions(['microphone'],{origin});
+  await expect.poll(permission,{timeout}).toBe('granted');
   await microphone.click();
   await expect(status).toHaveText('Listening…',{timeout});
   await expect(microphone).toHaveAttribute('aria-busy','false');

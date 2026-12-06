@@ -12,6 +12,8 @@ async function check(origin){
     const browser=await device.launchBrowser({args:['--use-fake-device-for-media-stream'],permissions:[]});
     const page=await browser.newPage();
     await checkRhythmMicrophoneRetry(page,browser,origin,deviceTimeout);
+    // Playwright accumulates grants per origin. Reset the Rhythm grant before testing tuner denial.
+    await browser.clearPermissions();
     await browser.grantPermissions([],{origin});
     await page.goto(origin+'/?lang=en');
     // Standalone Playwright assertions have their own 5 s timeout. Allow the
