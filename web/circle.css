@@ -111,12 +111,12 @@
 .fh-head p { color: var(--harmony-muted); font-size: .95rem; }
 .fh-relative { color: color-mix(in srgb, var(--harmony-magenta) 50%, white); }
 
-.fh-navigator { position: relative; width: clamp(120px, 26cqi, 156px); height: 74px; flex: none; }
+.fh-navigator { position: relative; display: grid; width: clamp(120px, 26cqi, 156px); min-width: max-content; height: 74px; flex: none; direction: ltr; }
 .fh-arc { position: absolute; inset: 0; width: 100%; height: 56px; overflow: visible; }
 .fh-orbit, .fh-orbit-small { fill: none; stroke: #42717b; }
 .fh-orbit-small { stroke: #304f5c; }
 .fh-orbit-dot { fill: var(--harmony-mint); stroke: #294850; stroke-width: 3; paint-order: stroke; }
-.fh-nav-keys { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.fh-nav-keys { position: relative; align-self: end; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 
 #circleHarmony .fh-nav-keys button, #circleHarmony .fh-select-label select {
   min-height: 44px;
@@ -127,7 +127,7 @@
   color: var(--ui-text);
 }
 
-#circleHarmony .fh-nav-keys button { min-width: 44px; padding: 4px; font-size: .94rem; }
+#circleHarmony .fh-nav-keys button { min-width: 44px; padding: 4px; font-size: .94rem; white-space: nowrap; }
 .fh-nav-keys [data-nav-key] { align-self: start; margin-top: -5px; color: var(--harmony-mint); font-size: 1.45rem; font-weight: 800; line-height: 1; }
 
 .fh-family, .fh-track { display: grid; }
@@ -150,6 +150,7 @@
 }
 
 .fh-family button { flex-direction: column; }
+.fh-module :is(.fh-family,.fh-track) :is(small,strong), .fh-symbol, .fh-chord-copy [data-role] > span { direction: ltr; unicode-bidi: isolate; }
 .fh-module small { font-size: .83rem; line-height: 1.1; color: var(--harmony-muted); }
 .fh-family strong, .fh-track strong { font-size: clamp(1.15rem, 4cqi, 1.55rem); line-height: 1.1; }
 
@@ -174,7 +175,7 @@
 
 .fh-chord-copy .fh-kicker { color: #a1cdc8; }
 .fh-chord-copy .fh-kicker > span { text-transform: none; }
-.fh-symbol { margin-block: 2px; font-size: clamp(3rem, 13cqi, 5.4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+.fh-symbol { width: fit-content; margin-block: 2px; font-size: clamp(3rem, 13cqi, 5.4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1; }
 .fh-symbol span { font-size: .64em; }
 .fh-chord-copy h3 { font-size: 1.08rem; line-height: 1.2; }
 .fh-tones { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4em; margin-top: 4px; font-size: 1rem; }
