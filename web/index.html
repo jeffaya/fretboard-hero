@@ -51,8 +51,8 @@
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.61.0">
   <link rel="stylesheet" href="/theme.css?v=10.61.0">
-  <link rel="stylesheet" href="/routine.css?v=10.63.0">
-  <link rel="stylesheet" href="/rhythm.css?v=10.63.0">
+  <link rel="stylesheet" href="/routine.css?v=10.64.0">
+  <link rel="stylesheet" href="/rhythm.css?v=10.64.0">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.61.0">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -228,9 +228,11 @@
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <h2 class="section-heading" tabindex="-1" id="rhythmHeading"><strong id="rhythmHeadingTitle" data-no-i18n>Rhythm</strong><small id="rhythmHint" class="screen-context" data-no-i18n></small></h2>
         <div id="rhythmListening" hidden><button id="rhythmMic" class="icon-btn ui-secondary" type="button" role="switch" aria-label="Microphone" aria-checked="false" aria-describedby="rhythmMicStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
-            <p id="rhythmMicStatus" role="status" aria-live="polite" data-no-i18n></p></div>
+        </div>
       </header>
       <div id="rhythmPractice">
+        <p id="rhythmMicStatus" role="status" aria-live="polite" data-no-i18n></p>
+        <div id="rhythmMicRecovery" hidden></div>
         <div class="rhythm-controls">
           <button id="rhythmPreview" class="ui-secondary" type="button" aria-pressed="false" data-no-i18n></button>
           <label class="rhythm-tempo"><select id="rhythmTempo" aria-label="Tempo"><option>20</option><option>24</option><option>30</option><option>36</option><option>40</option><option>48</option><option>56</option><option>64</option><option>72</option><option selected>80</option><option>100</option><option>120</option></select> BPM</label>
@@ -442,7 +444,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.63.0" defer></script>
+  <script src="/bootstrap.js?v=10.64.0" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

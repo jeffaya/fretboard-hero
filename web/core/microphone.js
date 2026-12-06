@@ -51,22 +51,38 @@
       if(owner===api)owner=null;
       report('off');
     }
-    async function start(){
-      if(state!=='off')return;
-      release();owner=api;const token=++generation;report('pending');
+    async function resumeAudio(audio){
+      try{
+        await audio.resume();
+      }catch(error){
+        if(error?.name!=='NotAllowedError')throw error;
+        throw {name:'AudioSuspended'};
+      }
+      if(audio.state!=='running')throw {name:'AudioSuspended'};
+    }
+    async function start(authorizedStream){
+      if(state!=='off'){
+        if(authorizedStream&&authorizedStream!==stream)authorizedStream.getTracks().forEach(track=>track.stop());
+        return;
+      }
+      release();owner=api;
+      // The browser's microphone control already obtained consent and owns a live track.
+      // Take ownership before setup so stop() also releases it if Web Audio fails.
+      stream=authorizedStream||null;
+      const token=++generation;report('pending');
       try{
         const Audio=window.AudioContext||window.webkitAudioContext;
-        if(typeof navigator.mediaDevices?.getUserMedia!=='function')throw {name:window.isSecureContext===false?'InsecureContext':'CaptureUnavailable'};
+        if(!authorizedStream&&typeof navigator.mediaDevices?.getUserMedia!=='function')throw {name:window.isSecureContext===false?'InsecureContext':'CaptureUnavailable'};
         if(!Audio)throw {name:'AudioUnavailable'};
         const pendingContext=new Audio();context=pendingContext;
         // Start both requests in the user gesture. An autoplay-suspended context
         // can leave resume() pending until mic consent; do not block that prompt.
         pendingContext.resume().catch(()=>{});
         const requestedEcho=echoCancellation;
-        const captured=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:requestedEcho,noiseSuppression:false,autoGainControl:false},video:false});
+        const captured=authorizedStream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:requestedEcho,noiseSuppression:false,autoGainControl:false},video:false});
         if(token!==generation){captured.getTracks().forEach(track=>track.stop());return}
         stream=captured;
-        if(echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
+        if(authorizedStream||echoCancellation||requestedEcho!==echoCancellation)await configure(captured);
         if(token!==generation)return;
         analyser=context.createAnalyser();analyser.fftSize=fftSize;analyser.smoothingTimeConstant=0;
         source=context.createMediaStreamSource(stream);source.connect(analyser);
@@ -75,8 +91,7 @@
         analyser.connect(silentOutput);silentOutput.connect(context.destination);
         // The permission sheet / audio route can suspend the context after the
         // first resume. Resume again after acquiring the stream and wiring it.
-        await pendingContext.resume();if(token!==generation)return;
-        if(pendingContext.state!=='running')throw {name:'AudioSuspended'};
+        await resumeAudio(pendingContext);if(token!==generation)return;
         stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{if(token===generation)stop()}));
         context.addEventListener('statechange',async()=>{
           if(token!==generation||pendingContext.state==='running'||recovering)return;
@@ -85,8 +100,7 @@
           // backgrounding still releases capture via the lifecycle handlers.
           recovering=true;report('pending');
           try{
-            await pendingContext.resume();if(token!==generation)return;
-            if(pendingContext.state!=='running')throw {name:'AudioSuspended'};
+            await resumeAudio(pendingContext);if(token!==generation)return;
             report('on');
           }catch(error){if(token===generation){stop();onState('off',error)}}
           finally{if(token===generation)recovering=false}
@@ -123,7 +137,9 @@
       InsecureContext:'Microphone access requires HTTPS. Open the secure version of this site.',
       CaptureUnavailable:'Microphone access is unavailable here. Open the site directly in an up-to-date browser.',
       AudioUnavailable:'Audio analysis is unavailable. Update your browser or system and try again.',
-      NotAllowedError:'Microphone access denied.'
+      AudioSuspended:'Audio paused. Tap the microphone to resume.',
+      NotAllowedError:window.Capacitor?.isNativePlatform?.()?'Microphone access denied.':
+        'Allow microphone access in the site and browser app settings, then tap the microphone again.'
     })[error?.name]||'Microphone unavailable.';
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});

@@ -1,4 +1,4 @@
-const {test,expect,ready,openMenu}=require('./fixtures.cjs');
+const {test,expect,ready,openMenu,home}=require('./fixtures.cjs');
 
 // These are browser-provided input devices. Both getUserMedia and AudioContext
 // use their native implementations, including permission checks and track cleanup.
@@ -62,4 +62,46 @@ test('Rhythm plays a full bar while the browser microphone is capturing',async({
   await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');
   await expect.poll(()=>page.evaluate(()=>window.guideOutput())).toMatchObject({fullBar:true});
   await expect(page.locator('#rhythmMicStatus')).toHaveText('Listening…');
+});
+
+test('Rhythm uses the track granted by the browser control and releases it when switched off',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='android-chromium','The native microphone control is available in Chromium');
+  await page.addInitScript(()=>{
+    // Isolate the browser-control path. Its granted track should bypass another capture request.
+    window.captureAttempts=0;
+    navigator.mediaDevices.getUserMedia=async()=>{
+      window.captureAttempts++;
+      throw new DOMException('Permission denied','NotAllowedError');
+    };
+  });
+  await page.goto('/guitar/rhythm?lang=en');
+  test.skip(!await page.evaluate(()=>typeof window.HTMLMicrophoneElement==='function'),'Microphone element unavailable');
+  const microphone=page.locator('#rhythmMic'),status=page.locator('#rhythmMicStatus');
+  await microphone.click();
+  const control=page.locator('#rhythmMicRecovery microphone');
+  await expect(control).toBeVisible();
+  const stale=await control.elementHandle();
+  await home(page,'rhythm');
+  await expect.poll(()=>stale.evaluate(element=>element.isConnected)).toBe(false);
+
+  await page.evaluate(()=>{
+    const audio=new AudioContext();
+    window.grantedInput={audio,send(element){
+      const track=audio.createMediaStreamDestination().stream.getAudioTracks()[0];
+      Object.defineProperty(element,'track',{value:track});
+      element.dispatchEvent(new Event('track'));
+      return track;
+    }};
+  });
+  expect(await stale.evaluate(element=>window.grantedInput.send(element).readyState)).toBe('ended');
+  await expect(microphone).toHaveAttribute('aria-checked','false');
+  await openMenu(page,'rhythm');
+  await expect(control).toBeVisible();
+  await control.evaluate(element=>{window.grantedInput.track=window.grantedInput.send(element)});
+  await expect(status).toHaveText('Listening…');
+  expect(await page.evaluate(()=>window.captureAttempts)).toBe(2);
+  await microphone.click();
+  await expect(status).toHaveText('Microphone off');
+  expect(await page.evaluate(()=>window.grantedInput.track.readyState)).toBe('ended');
+  await page.evaluate(()=>window.grantedInput.audio.close());
 });
