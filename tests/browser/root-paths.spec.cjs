@@ -83,7 +83,7 @@ test('Portrait ukulele neck keeps the same proportions in Map, Penta and Routine
 test('Fretboard exercises use the Map heading and keep the target halo on the current notes',async({page})=>{
   await start(page);
   const heading=page.locator('#routineHeading'),title=page.locator('#routineHeadingTitle');
-  const description=page.locator('#routineDescription'),summary=page.locator('#routineSummary');
+  const description=page.locator('#routineDescription'),summary=page.locator('#routineFinish');
   const neck=board(page);
   await expect(title).toHaveText('La mineur');
   await expect(page.locator('#routineHint')).toHaveText('Trouvez la fondamentale');
@@ -122,7 +122,7 @@ test('Guitar roots remember played positions, clear the outward path and highlig
   await expect(page.locator('#routineNext .back-icon[aria-hidden="true"]')).toHaveText('→');
   await next(page);
   await expect.poll(()=>positions(page)).toEqual(['12']);
-  await expect(page.locator('#routineSummary')).toBeHidden();
+  await expect(page.locator('#routineFinish')).toBeHidden();
   await board(page).focus();await page.keyboard.press('Space');
   await expect(board(page).locator('[data-state=target]')).toHaveAttribute('data-fret','10');
   await expect(board(page).locator('[data-state=target] text')).toHaveText('La');
@@ -205,7 +205,7 @@ for(const [instrument,frets] of [['bass-4',['0','2','5','7','12']],['ukulele',['
   test(`${instrument} plays A roots from the nut to fret 12`,async({page})=>{
     await start(page,{instrument});
     await expect(page.locator('#routineHeadingTitle')).toHaveText('La mineur');
-    await expect(page.locator('#routineSummary')).toBeHidden();
+    await expect(page.locator('#routineFinish')).toBeHidden();
     await expect.poll(()=>positions(page)).toEqual(frets);
     await next(page);await expect(page.locator('#routineSteps button').nth(1)).toHaveAttribute('aria-current','step');
   });

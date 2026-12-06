@@ -51,8 +51,8 @@
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.61.0">
   <link rel="stylesheet" href="/theme.css?v=10.61.0">
-  <link rel="stylesheet" href="/routine.css?v=10.61.0">
-  <link rel="stylesheet" href="/rhythm.css?v=10.61.0">
+  <link rel="stylesheet" href="/routine.css?v=10.63.0">
+  <link rel="stylesheet" href="/rhythm.css?v=10.63.0">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
   <link rel="stylesheet" href="/locales.css?v=10.61.0">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
@@ -167,6 +167,22 @@
       </div>
     </section>
 
+    <template id="practiceCompletionTemplate">
+      <div class="routine-confetti" aria-hidden="true"></div>
+      <div class="routine-medal" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 9h24v15c0 12-6 18-12 18s-12-6-12-18Z M20 13H9v8c0 8 5 12 13 12 M44 13h11v8c0 8-5 12-13 12 M32 42v11 M22 56h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m26 24 4 4 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="practice-summary" data-no-i18n>
+        <h2 class="practice-heading" tabindex="-1"><span class="practice-title"></span> <span class="practice-key" hidden></span></h2>
+        <p class="practice-detail"></p>
+      </div>
+      <div class="routine-actions">
+        <div class="routine-finish">
+          <button class="ui-primary practice-replay" type="button" data-no-i18n></button>
+          <button data-family="fretboard" type="button" data-go="pentatonic"><img src="/assets/home/penta.svg" alt="" width="28" height="28">Penta</button>
+          <button data-family="training" type="button" data-go="quiz"><img src="/assets/home/quiz.svg" alt="" width="28" height="28">Quiz</button>
+        </div>
+      </div>
+    </template>
+
     <section id="routine" class="screen routine-screen" aria-label="Daily Routine">
       <header class="topbar">
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
@@ -192,14 +208,7 @@
       <div id="routineDrawerBackdrop" class="drawer-backdrop"></div>
       <article id="routineExercise" class="routine-exercise">
         <ol id="routineSteps" class="routine-steps" aria-label="Routine progress"></ol>
-        <div id="routineCelebration" class="routine-celebration" aria-hidden="true" hidden>
-          <div id="routineConfetti" class="routine-confetti"></div>
-          <div class="routine-medal"><svg viewBox="0 0 64 64"><path d="M20 9h24v15c0 12-6 18-12 18s-12-6-12-18Z M20 13H9v8c0 8 5 12 13 12 M44 13h11v8c0 8-5 12-13 12 M32 42v11 M22 56h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m26 24 4 4 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        </div>
-        <div id="routineSummary" hidden data-no-i18n>
-          <h2 id="routineContext" tabindex="-1"><span id="routineTitle"></span> <span id="routineKey" class="practice-key"></span></h2>
-          <p id="routineSummaryDetail"></p>
-        </div>
+        <div id="routineFinish" class="practice-completion" hidden></div>
         <div id="routineTransition" class="routine-transition ui-modal" role="status" aria-live="polite" aria-atomic="true" data-no-i18n hidden>
           <div class="routine-transition-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="routine-transition-badge" aria-hidden="true"><span>✓</span></div>
@@ -210,7 +219,7 @@
           </div>
         </div>
         <div class="fretboard-wrap fretboard-stage full-width-board"><svg id="routineBoard" role="img"></svg></div>
-        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button><div id="routineFinish" class="routine-finish" hidden><button id="routineReplay" class="ui-primary" type="button">Repeat my routine</button><button data-family="fretboard" type="button" data-go="pentatonic"><img src="/assets/home/penta.svg" alt="" width="28" height="28">Penta</button><button data-family="training" type="button" data-go="quiz"><img src="/assets/home/quiz.svg?v=10.24.2" alt="" width="28" height="28">Quiz</button></div></div>
+        <div id="routineActions" class="routine-actions"><button id="routineNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button></div>
       </article>
     </section>
 
@@ -252,10 +261,10 @@
           <p id="rhythmPatternHelp" role="status" data-no-i18n></p>
         </div>
       </div>
-      <div class="routine-actions">
+      <div id="rhythmActions" class="routine-actions">
         <button id="rhythmNext" class="ui-primary" type="button"><span>Next exercise</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button>
-        <button id="rhythmReplay" class="ui-primary" type="button" hidden>Play again</button>
       </div>
+      <div id="rhythmFinish" class="practice-completion" hidden></div>
     </section>
 
     <section id="featureBoard" class="screen feature-screen" aria-labelledby="featureFormula">
@@ -433,7 +442,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.62.0" defer></script>
+  <script src="/bootstrap.js?v=10.63.0" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

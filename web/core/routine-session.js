@@ -14,18 +14,13 @@
       gate.reset(repeat);
       if(microphone.state==='on')microphone.clearAnalysisHistory();
     }
-    // A short CSS celebration, created once and replayed only on completion.
-    const confettiColors=['#ff9814','#70f7ff','#ff4ed8','#ffe38a','#b88cff'];
-    for(let i=0;i<40;i++){
-      const piece=document.createElement('i');
-      piece.setAttribute('style',`--x:${(i*37)%100}%;--drift:${(i%7-3)*18}px;--delay:${(i%9)*.08}s;--turn:${(i%2?1:-1)*(360+i*17)}deg;background:${confettiColors[i%confettiColors.length]}`);
-      $('#routineConfetti').append(piece);
-    }
+    const completion=PracticeCompletion.create({
+      root,
+      panel:$('#routineFinish'),
+      replayLabel:'Repeat my routine',
+      onReplay:replay
+    });
     function current(){return guides[state.index]}
-    function focusHeading(){
-      const heading=$('#routineSummary').hidden?$('#routineHeading'):$('#routineContext');
-      heading.focus({preventScroll:true});
-    }
     function currentSection(){return exercises[state.index]?.sections?.[current()?.section||0]}
     function targetPitches(){
       const guide=current(),column=exercises[state.index]?.columns[guide?.index];
@@ -149,12 +144,6 @@
         if(exercise.id==='root')$('#routineHint').textContent=t('Find the root note');
         $('#routineCountUnit').textContent=t(exercise.columns.some(col=>col.notes.length>1)?'Positions':'Notes');
       }
-      $('#routineSummary').hidden=!done;
-      if(done){
-        $('#routineTitle').textContent=t('Routine complete!');
-        $('#routineKey').textContent=keyName;
-        $('#routineSummaryDetail').textContent=t('{n} exercises completed').replace('{n}',String(exercises.length));
-      }
       $('#routineSteps').replaceChildren();
       exercises.forEach((item,i)=>{
         const step=document.createElement('li'),button=document.createElement('button');
@@ -162,7 +151,8 @@
         button.addEventListener('click',()=>{
           cancelTransition();state.index=i;
           if(completed.has(i)||current().index===exercises[state.index].columns.length){current().index=0;current().section=0;current().rootRevealed=false}
-          resetGates();render();focusHeading();
+          resetGates();render();
+          $('#routineHeading').focus({preventScroll:true});
           if(currentSection()&&current().index===currentSection().end)advance();
         });
         step.append(button);
@@ -173,9 +163,12 @@
       if(done){
         stage.hidden=true;
         $('#routineRootReveal').hidden=true;
+        completion.show({title:'Routine complete!',key:keyName,exerciseCount:exercises.length});
+      }else{
+        completion.hide();
       }
-      $('#routineCelebration').hidden=!done;$('#routineExercise').classList.toggle('is-complete',done);
-      $('#routineNext').hidden=done;$('#routineFinish').hidden=!done;
+      $('#routineExercise').classList.toggle('is-complete',done);
+      $('#routineActions').hidden=done;
       $('#routineMic').disabled=done;
       $('#routineListening').hidden=!active||done;
       draw();
@@ -207,7 +200,9 @@
       }
       if(state.index===exercises.length)microphone.stop();
       else resetGates(soundKey(targetPitches())===soundKey(lastPitches));
-      render();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
+      render();
+      if(state.index<exercises.length)$('#routineHeading').focus({preventScroll:true});
+      $('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
     }
     window.FretboardModal?.addClose($('#routineTransition'),completeTransition);
     function reset(){
@@ -239,13 +234,16 @@
       const enable=microphone.state==='off';micPreference.setEnabled(enable);
       if(enable)microphone.start();else microphone.stop();
     });
-    $('#routineReplay').addEventListener('click',()=>{
+    function replay(){
       if(state.index!==exercises.length)return;
       const roots=MusicTheory.NOTES.filter(note=>note!==state.root);
       state.root=access.unlocked?roots[Math.floor(random()*roots.length)]:'A';
       if(!access.unlocked)state.quality='minor';
-      reset();if(micPreference.enabled)microphone.start();focusHeading();$('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
-    });
+      reset();
+      if(micPreference.enabled)microphone.start();
+      $('#routineHeading').focus({preventScroll:true});
+      $('#routineSteps').scrollIntoView({block:'nearest',behavior:'auto'});
+    }
     function confirmNote(){
       current().index++;
       draw();

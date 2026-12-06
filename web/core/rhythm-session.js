@@ -14,6 +14,15 @@
     const gate=RhythmInput.createStrumGate();
     let active=false,exercise=null,progress=null,settleUntil=0;
 
+    const completion=PracticeCompletion.create({
+      root,
+      panel:$('#rhythmFinish'),
+      replayLabel:'Play again',
+      onReplay(){
+        enter();
+        $('#rhythmHeading').focus({preventScroll:true});
+      }
+    });
     const microphone=FretboardMicrophone.create({fftSize:16384,interval:20,onFrame:listen,onState:audioState});
     const player=RhythmPlayer.create({
       root,
@@ -47,25 +56,25 @@
       if(active&&exercise)player.update(exercise,progress?.index||0,microphone.state==='on',progress);
     }
     function complete(){
+      const exerciseCount=exercise.patterns.length;
       exercise=null;
       player.stop();
       microphone.stop();
       progress=null;
       $('#rhythmPractice').hidden=true;
       $('#rhythmListening').hidden=true;
-      $('#rhythmNext').hidden=true;
-      $('#rhythmReplay').hidden=false;
-      $('#rhythmHeadingTitle').textContent=t('Rhythm complete!');
+      $('#rhythmActions').hidden=true;
+      $('#rhythmHeadingTitle').textContent=t('Rhythm');
       $('#rhythmHint').textContent='';
-      $('#rhythmHeading').focus({preventScroll:true});
+      completion.show({title:'Rhythm complete!',exerciseCount});
     }
     function enter(){
       active=false;
       if(!exercise)exercise={patterns:practice.choose()};
       $('#rhythmPractice').hidden=false;
       $('#rhythmListening').hidden=false;
-      $('#rhythmNext').hidden=false;
-      $('#rhythmReplay').hidden=true;
+      $('#rhythmActions').hidden=false;
+      completion.hide();
       // Acquire capture in the user's gesture before opening the speaker preview.
       if(preference.enabled)microphone.start();
       else audioState('off');
@@ -78,7 +87,6 @@
       microphone.stop();
     }
     $('#rhythmNext').addEventListener('click',player.next);
-    $('#rhythmReplay').addEventListener('click',enter);
     $('#rhythmMic').addEventListener('click',()=>{
       if(!active||!exercise)return;
       const enable=microphone.state==='off';

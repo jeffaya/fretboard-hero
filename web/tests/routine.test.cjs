@@ -111,6 +111,14 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),rhythm=false,
  c.FretboardMicrophone={preference:()=>c.micPreference,create({onFrame,onState,fftSize,interval}){let state='off';c.fftSize=fftSize;c.interval=interval;c.audio={onFrame,clearAnalysisHistory(){},setInterval(value){c.interval=value},setFftSize(value){c.fftSize=value},setEchoCancellation(value){c.echoCancellation=value},start(){state='on';onState(state)},stop(){state='off';onState(state)},get state(){return state}};return c.audio}};
  c.window.matchMedia=()=>({matches:true});
  c.window.FretboardControls={compactLayout:{matches:true}};
+ const completion={};
+ c.PracticeCompletion=c.window.PracticeCompletion={create({panel,onReplay}){
+  completion.replay=onReplay;
+  return {
+   show(result){completion.result=result;panel.hidden=false},
+   hide(){completion.result=null;panel.hidden=true}
+  };
+ }};
  const flush=()=>{for(const [id,f] of timers){timers.delete(id);f()}};
  vm.runInContext(fs.readFileSync(path.join(base,'core/access.js'),'utf8'),c);
  c.window.FRETBOARD_ACCESS=c.window.FretboardAccess.create(!demo);c.window.FRETBOARD_PREMIUM={mark(){},open(){c.opens++}};
@@ -120,13 +128,13 @@ function sessionRuntime(demo=false,enabled=true,{storage=new Map(),rhythm=false,
   c.window.FRETBOARD_SITE_CONFIG={instrument};
   vm.runInContext(fs.readFileSync(path.join(base,'core/rhythm-session.js'),'utf8'),c);
   const session=c.window.RhythmSession.create({root});
-  return {c,session,nodes};
+  return {c,session,nodes,completion};
  }
  vm.runInContext(fs.readFileSync(path.join(base,'core/routine-session.js'),'utf8'),c);
  const engine=c.FretboardEngine.createInstrumentEngine(c.FRETBOARD_INSTRUMENTS[instrument]),session=c.window.RoutineSession.create({root,engine,refreshControls(){},renderBoard:(_,exercise)=>{c.lastExercise=exercise},pulseCount(){c.pulses=(c.pulses||0)+1},random:rng(321),encouragementRandom});
  const nextGroup=()=>{nodes.get('#routineNext').click();flush()};
  const stage=id=>nodes.get('#routineSteps').children.find(item=>item.children[0].dataset.exercise===id);
- return {session,engine,nodes,c,flush,nextGroup,stage,next(){const id=c.lastExercise.id;nextGroup();while(c.lastExercise.id===id&&nodes.get('#routineFinish').hidden)nextGroup()}};
+ return {session,engine,nodes,c,completion,flush,nextGroup,stage,next(){const id=c.lastExercise.id;nextGroup();while(c.lastExercise.id===id&&nodes.get('#routineFinish').hidden)nextGroup()}};
 }
 test('Both round trips stay in order through manual navigation and replay',()=>{
  const r=sessionRuntime(true,false);
@@ -145,7 +153,7 @@ test('Both round trips stay in order through manual navigation and replay',()=>{
  }
  assert.equal(r.c.lastExercise.id,'triads');assert.equal(r.stage('penta').classes.has('is-complete'),true);
  while(r.nodes.get('#routineFinish').hidden)r.next();
- r.nodes.get('#routineReplay').click();r.stage('penta').children[0].click();
+ r.completion.replay();r.stage('penta').children[0].click();
  assert.match(r.nodes.get('#routineHint').textContent,/Diagonal 1 · Ascending/);
 });
 test('Scale sections keep progress when storage is blocked',()=>{
@@ -162,7 +170,8 @@ test('Demo permits all four guitar stages and completion, but blocks other roots
  for(const stage of ['scale','penta','triads']){
   assert.equal(r.c.lastExercise.id,stage);r.next();
  }
- assert.equal(r.nodes.get('#routineTitle').textContent,'Routine complete!');assert.equal(r.nodes.get('#routineNext').hidden,true);assert.equal(r.nodes.get('#routineFinish').hidden,false);
+ assert.equal(r.completion.result.title,'Routine complete!');assert.equal(r.completion.result.key,'A minor');assert.equal(r.completion.result.exerciseCount,4);
+ assert.equal(r.nodes.get('#routineActions').hidden,true);assert.equal(r.nodes.get('#routineFinish').hidden,false);
  assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,4);assert.equal(r.nodes.get('#routineListening').hidden,true);
  r.session.enter();assert.equal(r.c.lastExercise.id,'root');assert.equal(r.nodes.get('#routineFinish').hidden,true);
 });
@@ -194,9 +203,9 @@ test('Replay clears completed stages, changes the premium root and retains the s
  for(let round=0;round<3;round++){
   const previous=r.c.lastExercise.root;
   for(let i=0;i<4;i++)r.next();
-  r.nodes.get('#routineReplay').click();
+  r.completion.replay();
   assert.equal(r.c.lastExercise.id,'root');assert.notEqual(r.c.lastExercise.root,previous);assert.equal(r.c.lastExercise.quality,'major');
-  assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.nodes.get('#routineNext').hidden,false);
+  assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.nodes.get('#routineActions').hidden,false);
   assert.equal(r.nodes.get('#routineSteps').children.filter(n=>n.classes.has('is-complete')).length,0);
  }
  assert.equal(r.c.opens,0);
@@ -205,7 +214,7 @@ test('Replay clears completed stages, changes the premium root and retains the s
 test('Replay remains available in the demo and keeps A minor without opening Premium',()=>{
  const r=sessionRuntime(true);r.session.enter();
  for(let i=0;i<4;i++)r.next();
- r.nodes.get('#routineReplay').click();
+ r.completion.replay();
  assert.equal(r.c.lastExercise.id,'root');assert.equal(r.c.lastExercise.root,'A');assert.equal(r.c.lastExercise.quality,'minor');
  assert.equal(r.nodes.get('#routineFinish').hidden,true);assert.equal(r.c.opens,0);
 });
@@ -238,7 +247,7 @@ test('A complete routine uses distinct localized inspirations, keeps each credit
  }
  assert.equal(r.nodes.get('#routineFinish').hidden,false);
  assert.equal(seen.length,11);assert.equal(new Set(seen.slice(0,10)).size,10);assert.notEqual(seen[9],seen[10]);
- r.nodes.get('#routineReplay').click();r.nodes.get('#routineNext').click();
+ r.completion.replay();r.nodes.get('#routineNext').click();
  assert.equal(r.nodes.get('#routineEncouragementDetail').textContent,seen[0]);
  r.session.leave();r.flush();assert.equal(r.nodes.get('#routineTransition').hidden,true);
 });
@@ -257,9 +266,9 @@ test('Routine entry defaults to listening, remembers off, and replay respects th
  const r=sessionRuntime(true);assert.equal(r.c.audio.state,'off');r.session.enter();assert.equal(r.c.audio.state,'on');
  r.nodes.get('#routineMic').click();assert.equal(r.c.audio.state,'off');assert.equal(r.c.micPreference.enabled,false);
  r.session.leave();r.session.enter();assert.equal(r.c.audio.state,'off');
- for(let i=0;i<4;i++)r.next();r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'off');
+ for(let i=0;i<4;i++)r.next();r.completion.replay();assert.equal(r.c.audio.state,'off');
  r.nodes.get('#routineMic').click();assert.equal(r.c.micPreference.enabled,true);
- for(let i=0;i<4;i++)r.next();assert.equal(r.c.audio.state,'off');r.nodes.get('#routineReplay').click();assert.equal(r.c.audio.state,'on');
+ for(let i=0;i<4;i++)r.next();assert.equal(r.c.audio.state,'off');r.completion.replay();assert.equal(r.c.audio.state,'on');
  r.session.leave();assert.equal(r.c.audio.state,'off');assert.equal(r.c.micPreference.enabled,true);
 });
 for(const step of ['root','triads'])test(`Routine ${step} accepts quiet audio only after a sustained correct match`,()=>{
@@ -450,10 +459,14 @@ test('Rhythm preserves a pattern across microphone changes and navigation and ca
  r.session.leave();assert.equal(r.c.audio.state,'off');r.session.enter();
  assert.match(activePattern(r),/2 \/ 3/);
  r.nodes.get('#rhythmNext').click();r.nodes.get('#rhythmNext').click();
- assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Rhythm complete!');
+ assert.equal(r.nodes.get('#rhythmHeadingTitle').textContent,'Rhythm');
+ assert.equal(r.completion.result.title,'Rhythm complete!');
+ assert.equal(r.completion.result.exerciseCount,3);
+ assert.equal(r.nodes.get('#rhythmFinish').hidden,false);
  assert.equal(r.nodes.get('#rhythmPractice').hidden,true);
- r.nodes.get('#rhythmReplay').click();assert.match(activePattern(r),/1 \/ 3/);
- assert.equal(r.nodes.get('#rhythmNext').hidden,false);
+ r.completion.replay();assert.match(activePattern(r),/1 \/ 3/);
+ assert.equal(r.nodes.get('#rhythmFinish').hidden,true);
+ assert.equal(r.nodes.get('#rhythmActions').hidden,false);
 });
 
 test('Daily exercises leave prior guitar Rhythm history intact and each instrument selects its own motifs',()=>{
