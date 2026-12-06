@@ -10,8 +10,8 @@ body #app :is(#routineMic,#rhythmMic)[aria-checked=true] { color:#70f7df; border
 :is(#routineMic,#rhythmMic)[aria-checked=true]::after { content:""; position:absolute; inset:5px 5px auto auto; width:6px; height:6px; background:currentColor; border-radius:50%; }
 :is(#routineMic,#rhythmMic)[aria-checked=false]::after { content:""; position:absolute; width:23px; height:2px; transform:rotate(45deg); background:currentColor; }
 :is(#routineMicStatus,#rhythmMicStatus) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-:is(#routineListening,#rhythmListening):has(.is-error) :is(#routineMic,#rhythmMic) { color:#ffb79b; }
-:is(#routineListening,#rhythmListening):is(:hover,:focus-within) :is(#routineMicStatus,#rhythmMicStatus).is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
+#routineListening:has(.is-error) #routineMic,#rhythmMic.is-error { color:#ffb79b; }
+#routineListening:is(:hover,:focus-within) #routineMicStatus.is-error { inset:100% 0 auto auto; z-index:12; width:min(240px,65vw); height:auto; clip-path:none; padding:8px; background:var(--ui-bg); color:#ffb79b; font-size:14px; }
 
 .routine-exercise { flex:1; position:relative; display:flex; flex-direction:column; width:100%; min-height:0; }
 #routineProgress { white-space:nowrap; font-variant-numeric:tabular-nums; }

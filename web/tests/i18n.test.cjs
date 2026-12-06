@@ -16,7 +16,14 @@ test('Every catalog has the complete key set and preserves template placeholders
  const keys=Object.keys(catalogs.en).sort();for(const locale of locales){assert.deepEqual(Object.keys(catalogs[locale]).sort(),keys);for(const key of keys){const placeholders=s=>[...new Set(s.match(/\{\w+\}/g)||[])].sort();assert.deepEqual(placeholders(catalogs[locale][key]),placeholders(key),`${locale}: ${key}`);assert.ok(catalogs[locale][key].trim())}}
 });
 test('Microphone support diagnostics give translated recovery guidance in every language',async()=>{
- const keys=['Microphone access requires HTTPS. Open the secure version of this site.','Microphone access is unavailable here. Open the site directly in an up-to-date browser.','Audio analysis is unavailable. Update your browser or system and try again.'];
+ const keys=[
+  'Microphone access requires HTTPS. Open the secure version of this site.',
+  'Microphone access is unavailable here. Open the site directly in an up-to-date browser.',
+  'Audio analysis is unavailable. Update your browser or system and try again.',
+  'Allow microphone access in the site and browser app settings, then tap the microphone again.',
+  'Audio paused. Tap the microphone to resume.',
+  'Tap the microphone to start listening.',
+ ];
  for(const locale of locales){
   const i=await create({languages:[locale]});
   for(const key of keys){assert.ok(catalogs[locale][key]);assert.equal(i.text(key),catalogs[locale][key]);if(locale!=='en')assert.notEqual(i.text(key),key)}

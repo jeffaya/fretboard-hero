@@ -1,6 +1,7 @@
 // Runs against Chrome installed on the Android emulator, independently of the app WebView.
 const {_android,expect}=require('@playwright/test');
 const {ready,openMenu}=require('./fixtures.cjs');
+const {checkRhythmMicrophoneRetry}=require('./rhythm-microphone.cjs');
 
 async function check(origin){
   const [device]=await _android.devices();
@@ -10,6 +11,7 @@ async function check(origin){
   try{
     const browser=await device.launchBrowser({args:['--use-fake-device-for-media-stream'],permissions:[]});
     const page=await browser.newPage();
+    await checkRhythmMicrophoneRetry(page,browser,origin,deviceTimeout);
     await browser.grantPermissions([],{origin});
     await page.goto(origin+'/?lang=en');
     // Standalone Playwright assertions have their own 5 s timeout. Allow the
@@ -17,7 +19,7 @@ async function check(origin){
     await ready(page,{timeout:deviceTimeout});
     await page.locator('#homeTuner').click();
     const status=page.locator('.tuner-status');
-    await expect(status).toContainText(/denied|site or app settings/i);
+    await expect(status).toContainText('site and browser app settings');
     await expect(page.locator('.tuner-mic')).toHaveAttribute('aria-checked','false');
     await browser.grantPermissions(['microphone'],{origin});
     await page.locator('.tuner-mic').click();
@@ -29,7 +31,7 @@ async function check(origin){
     const routine=page.locator('#routineMic');
     await expect(routine).toHaveAttribute('aria-busy','false');await expect(routine).toHaveAttribute('aria-checked','true');
     await routine.click();await expect(page.locator('#routineMicStatus')).toHaveText('Microphone off');
-    console.log('Chrome on Android passed denial, grant, retry and routine capture at '+origin);
+    console.log('Chrome on Android passed Rhythm and tuner permission recovery and routine capture at '+origin);
     await browser.close();
   }finally{await device.close()}
 }

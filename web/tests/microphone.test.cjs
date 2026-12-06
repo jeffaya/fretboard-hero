@@ -42,6 +42,38 @@ test('Denied and missing APIs stay recoverable and never retain an audio context
  const pending=mic.start();await new Promise(setImmediate);r.requests[0].reject({name:'NotAllowedError'});await pending;assert.equal(mic.state,'off');assert.equal(r.contexts[0].state,'closed');assert.deepEqual(errors,['NotAllowedError']);
  delete r.c.navigator.mediaDevices;await mic.start();assert.deepEqual(errors,['NotAllowedError','CaptureUnavailable']);
 });
+test('An authorized browser track uses the same audio graph and is released on stop',async()=>{
+ const r=environment(),mic=r.api.create({onFrame(){}}),stream=r.stream();
+ const [track]=stream.getAudioTracks(),applied=[];
+ track.applyConstraints=async constraints=>applied.push(constraints);
+ await mic.start(stream);
+ assert.equal(mic.state,'on');assert.equal(r.requests.length,0);
+ assert.equal(applied.length,1);assert.equal(applied[0].noiseSuppression,false);
+ const duplicate=r.stream();
+ await mic.start(duplicate);
+ assert.equal(duplicate.getTracks()[0].readyState,'ended');assert.equal(track.readyState,'live');
+ mic.stop();
+ assert.equal(track.readyState,'ended');assert.equal(r.contexts[0].state,'closed');
+});
+test('Audio initialization failure also releases a track obtained by the browser control',async()=>{
+ const r=environment(),mic=r.api.create({onFrame(){}}),stream=r.stream();
+ delete r.c.window.AudioContext;
+ await mic.start(stream);
+ assert.equal(mic.state,'off');assert.equal(stream.getTracks()[0].readyState,'ended');
+ assert.equal(r.requests.length,0);
+});
+test('Web Audio refusing to resume after capture gives different advice from a capture denial',async()=>{
+ const r=environment(),errors=[],mic=r.api.create({onFrame(){},onState:(_,e)=>{if(e)errors.push(e)}});
+ const started=mic.start();
+ r.contexts[0].resume=()=>Promise.reject({name:'NotAllowedError'});
+ r.requests[0].resolve(r.stream());await started;
+ assert.equal(errors[0].name,'AudioSuspended');
+ assert.match(r.api.errorMessage(errors[0]),/tap the microphone to resume/i);
+ assert.match(r.api.errorMessage({name:'NotAllowedError'}),/site and browser app settings/i);
+ r.c.window.Capacitor.isNativePlatform=()=>true;
+ assert.equal(r.api.errorMessage({name:'NotAllowedError'}),'Microphone access denied.');
+ assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');
+});
 test('An insecure page reports the HTTPS requirement before creating an audio context',async()=>{
  const r=environment(),errors=[];r.c.window.isSecureContext=false;delete r.c.navigator.mediaDevices;
  const mic=r.api.create({onFrame(){},onState:(_,error)=>{if(error)errors.push(error)}});await mic.start();
@@ -158,7 +190,7 @@ test('Stopping while interruption recovery is pending cannot revive microphone c
 test('Failed foreground recovery releases capture and reports a retryable error',async()=>{
  const r=environment(),errors=[],mic=r.api.create({onFrame(){},onState:(_,error)=>{if(error)errors.push(error.name)}}),started=mic.start();r.requests[0].resolve(r.stream());await started;
  r.contexts[0].resume=()=>Promise.reject({name:'NotAllowedError'});r.contexts[0].state='suspended';await r.contexts[0].events.statechange();
- assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');assert.deepEqual(errors,['NotAllowedError']);
+ assert.equal(mic.state,'off');assert.equal(r.tracks[0].readyState,'ended');assert.deepEqual(errors,['AudioSuspended']);
 });
 
 

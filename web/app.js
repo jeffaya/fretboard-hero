@@ -20,7 +20,7 @@
   const rootPC=()=>PC[state.root];
   const thirdPC=()=>mod(rootPC()+intervals[state.quality].third);
   const fifthPC=()=>mod(rootPC()+7);
-  function go(screen,{history=true}={}){
+  function go(screen,{history=true,userGesture=false}={}){
     const isFeature=Object.hasOwn(features,screen);
     const panel=isFeature?$('#featureBoard'):document.getElementById(screen);
     if(!panel?.classList.contains('screen'))return;
@@ -35,7 +35,7 @@
     document.body.dataset.screen=screen;state.screen=screen;
     $$('.screen').forEach(x=>x.classList.remove('active'));panel.classList.add('active');
     if(screen==='routine')routineSession.enter();
-    if(screen==='rhythm')rhythmSession.enter();
+    if(screen==='rhythm')rhythmSession.enter({userGesture});
     if(isFeature)renderFeature();
     if(screen==='fretmap')renderFretboardMap();
     if(screen==='circle')renderCircle();
@@ -130,7 +130,7 @@
 
   $$('[data-go]').forEach(b=>b.addEventListener('click',event=>{
     if(b.tagName==='A'&&!window.FretboardNavigation.canHandle(event))return;
-    event.preventDefault();go(b.dataset.go);
+    event.preventDefault();go(b.dataset.go,{userGesture:event.isTrusted});
   }));
 
   // Build instrument-dependent controls from the active profile.
