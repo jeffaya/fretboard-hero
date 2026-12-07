@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -103,13 +103,63 @@ test('a release in review is preserved on commit conflict', async t => {
   ]), /already in review/);
 });
 
-test('checks every selected file before opening an edit and rejects missing translations before uploads', async t => {
+test('checks every selected file before opening an edit', async t => {
   const groups = await imageGroups(t);
   await assert.rejects(run([groups[0], { ...groups[1], files: ['/missing/banner.png'] }], []), /ENOENT/);
   await assert.rejects(run([{ ...groups[0], files: [] }], []), /expected 2–8/);
+});
+
+for (const instrument of ['guitar', 'bass', 'ukulele']) {
+  test('publishes the missing pt-BR listing and ordered screenshots for ' + instrument, async t => {
+    const [mobile, banner] = await imageGroups(t);
+    const groups = [{ ...mobile, locale: 'pt-BR' }, { ...banner, locale: 'pt-BR' }, banner];
+    const appId = 'com.' + instrument + '.fretboardhero';
+    const base = '/androidpublisher/v3/applications/' + appId + '/edits';
+    const editPath = base + '/test-edit';
+    const listing = editPath + '/listings/pt-BR';
+    const screenshots = listing + '/phoneScreenshots';
+    const readme = await readFile(new URL('../../google-play/' + instrument + '/pt-BR/README.md', import.meta.url), 'utf8');
+    const fields = readme.replaceAll('\r\n', '\n').split('```text\n').slice(1).map(block => block.split('\n```')[0]);
+    assert.equal(fields.length, 3);
+    const [title, shortDescription, fullDescription] = fields;
+    const result = await run(groups, [
+      ['POST', base, { id: 'test-edit' }],
+      ['GET', editPath + '/listings', { listings: [{ language: 'en-US' }, { language: 'pt-PT' }] }],
+      ['PUT', listing, body => {
+        assert.deepEqual(body, { language: 'pt-BR', title, shortDescription, fullDescription });
+        return body;
+      }],
+      ['GET', screenshots, {}], upload(screenshots, png, 'image/png'), upload(screenshots, jpeg, 'image/jpeg'),
+      ['GET', screenshots, { images: [pngImage, jpegImage] }],
+      ['GET', listing + '/featureGraphic', { images: [pngImage] }],
+      ['GET', editPath + '/listings/en-US/featureGraphic', { images: [pngImage] }],
+      ['POST', editPath + ':validate', {}], ['POST', editPath + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW', {}]
+    ], request => publishGoogle({ packageName: appId, groups, request, log() {} }));
+    assert.equal(result.committed, true);
+  });
+}
+
+test('commits a newly created translation when its image hashes are already current', async t => {
+  const [mobile] = await imageGroups(t);
+  const listing = edit + '/listings/pt-BR';
+  const result = await run([{ ...mobile, locale: 'pt-BR' }], [
+    ...open, ['PUT', listing, body => body],
+    ['GET', listing + '/phoneScreenshots', { images: [pngImage, jpegImage] }],
+    ['POST', edit + ':validate', {}], ['POST', commit, {}]
+  ]);
+  assert.equal(result.committed, true);
+});
+
+test('discards the edit when Play rejects the translation or returns different listing text', async t => {
+  const [mobile] = await imageGroups(t);
+  const listing = edit + '/listings/pt-BR';
+  const groups = [{ ...mobile, locale: 'pt-BR' }];
   await assert.rejects(run(groups, [
-    open[0], ['GET', edit + '/listings', { listings: [{ language: 'fr-FR' }] }], ['DELETE', edit, {}]
-  ]), /translations in Play Console for en-US/);
+    ...open, ['PUT', listing, Error('Play rejected the title')], ['DELETE', edit, {}]
+  ]), /Play rejected the title/);
+  await assert.rejects(run(groups, [
+    ...open, ['PUT', listing, body => ({ ...body, shortDescription: 'different' })], ['DELETE', edit, {}]
+  ]), /pt-BR/);
 });
 
 test('rechecks prepared inventory digests before opening the Play edit', async t => {
@@ -186,6 +236,9 @@ test('an in-review retry verifies the galleries, preserving the review even when
   await assert.rejects(runRelease([group], [
     ...pending, ['GET', phone, { images: [jpegImage, pngImage] }], ['DELETE', edit, {}]
   ]), /Retry after the review/);
+  await assert.rejects(runRelease([{ ...group, locale: 'pt-BR' }], [
+    ...pending, ['DELETE', edit, {}]
+  ]), /review/i);
 });
 
 test('a gallery correction for a published release verifies the bundle and only updates its images', async t => {

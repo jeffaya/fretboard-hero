@@ -44,7 +44,7 @@ For just the phone galleries, add `-- --device phone`. For one French bass listi
 
 Each run creates a complete directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet galleries show the app at their own screen size. Each listing also includes an extra Home capture per device in `source/home/`, keeping the eight established Play slots available. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
 
-Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. Play Console must already contain the listing languages selected for publication. Changes to tracked banners and other final artwork use the synchronization described below.
+Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. When Google Play has no listing for a selected language, the publisher creates it in the same Play edit using the app name, short description and full description from that instrument’s localized README. Existing listings keep their current text. Changes to tracked banners and other final artwork use the synchronization described below.
 
 ## Rebuild a single legacy listing
 
@@ -92,7 +92,7 @@ For tracked Google Play artwork, Deploy links to the **Publish store listing ima
 
 ### Store access
 
-- **Google Play.** The job uses the existing `google-play-<instrument>` GitHub environment, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`. Grant that service account **Manage store presence** on the target apps and set up their listing languages in Play Console.
+- **Google Play.** The job uses the existing `google-play-<instrument>` GitHub environment, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`. Grant that service account **Manage store presence** on the target apps.
 - **App Store Connect.** Use a team API key with the **App Manager** role or an existing suitable key. Set `ASC_ISSUER_ID`, `ASC_KEY_ID` and `ASC_PRIVATE_KEY` (the full multiline contents of the .p8 file) in GitHub Actions secrets. Repository secrets can cover all three apps, or scope credentials to `app-store-guitar`, `app-store-bass` and `app-store-ukulele`. The App Store Connect app, editable iOS version and target language localizations must exist before the upload.
 
 [Google Play listing images API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images) · [App Store Connect asset placements](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces)

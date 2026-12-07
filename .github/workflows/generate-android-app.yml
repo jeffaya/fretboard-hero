@@ -501,6 +501,7 @@ jobs:
             /stores/tools/publish/
             /stores/tools/package*.json
             /stores/google-play/requirements.json
+            /stores/google-play/${{ matrix.instrument }}/*/README.md
       - name: Check out selected application artwork from main
         if: inputs.image_plan != ''
         env:

@@ -170,7 +170,7 @@ async function publish({ appId, track, version, code, sha, bundle, notes, reques
         packageName: appId, editPath, prepared, request, verifyOnly: previousState === 'IN_REVIEW'
       });
     }
-    if (releaseChanged || galleryStatus?.changed) {
+    if (releaseChanged || galleryStatus?.changed || galleryStatus?.createdListings) {
       if (prepared) await request('POST', editPath + ':validate');
       const commit = editPath + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW';
       try {
