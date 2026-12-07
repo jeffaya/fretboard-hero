@@ -15,7 +15,30 @@ Every locale for guitar, bass and ukulele has `README.md` with copyable listing 
 
 Start with [the Android format reference](google-play/README.md), then the language index for [guitar](google-play/guitar/README.md), [bass](google-play/bass/README.md) or [ukulele](google-play/ukulele/README.md). The [English](google-play/guitar/en-US/README.md) and [French](google-play/guitar/fr-FR/README.md) guitar upload guides cover their visuals; Android XR remains a 2D draft because it has not been captured in an XR runtime.
 
-## Rebuild
+## Generate the localized galleries in one run
+
+In **Actions → Deploy → Run workflow**, choose **generate**. The defaults cover guitar, bass and ukulele in all 14 listing languages, on phones and the two Play tablet profiles. GitHub runs languages in parallel and returns one **google-play-galleries** ZIP. A pull request that changes the generator or the poster masters also produces the ZIP for review.
+
+To generate the same files locally with Node from `.node-version`, install the dependencies and Chromium once:
+
+```sh
+npm ci --prefix stores/tools
+(cd stores/tools && npx playwright install --with-deps chromium)
+```
+
+On Linux, install `fonts-noto-core` and `fonts-noto-cjk` for multilingual posters. Then run:
+
+```sh
+npm --prefix stores/tools run capture:all
+```
+
+For just the phone galleries, add `-- --device phone`. For one French bass listing use `-- --device phone --locale fr --instrument bass`. The worker count can be set using `--workers`. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select an existing Chromium executable.
+
+Each run creates a complete directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet galleries show the app at their own screen size. Each listing also includes an extra Home capture per device in `source/home/`, keeping the eight established Play slots available. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
+
+For a listing update, copy the generated `stores/` tree onto the repository and include the desired galleries in the PR. Exports retain the extension of existing tracked slots. Merging the final images triggers the existing publishing workflow.
+
+## Rebuild a single legacy listing
 
 To rebuild the English guitar listing locally, run these commands from the repository root.
 

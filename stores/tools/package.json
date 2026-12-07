@@ -2,6 +2,7 @@
   "name": "fretboard-hero-store-tools",
   "private": true,
   "scripts": {
+    "capture:all": "node bulk.cjs",
     "capture": "node capture.cjs",
     "render": "node render.cjs",
     "validate": "node validate.cjs",
