@@ -459,6 +459,7 @@ The repository workflow policy is in [AGENTS.md](../AGENTS.md).
 | --- | --- | --- |
 | Deploy | Push to `main` | Run the regression suite, then deploy the Worker |
 | Generate Android App | Manual | Build signed Store AABs and validate each bundle and its R8 mapping |
+| Publish Android Screenshots | Manual or selected artwork changes on `main` | Generate and publish Google Play listing images using the [store image workflow](../stores/README.md#generate-the-localized-galleries-in-one-run) |
 
 Open **Actions → Generate Android App → Run workflow** and enter the build settings.
 

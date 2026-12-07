@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import play from '../../../scripts/google-play/publish.cjs';
+import { playClient } from '../../../scripts/google-play/client.cjs';
 import { publishGoogle } from './google.mjs';
 
 const packageName = 'com.guitar.fretboardhero';
@@ -103,13 +103,63 @@ test('a release in review is preserved on commit conflict', async t => {
   ]), /already in review/);
 });
 
-test('checks every selected file before opening an edit and rejects missing translations before uploads', async t => {
+test('checks every selected file before opening an edit', async t => {
   const groups = await imageGroups(t);
   await assert.rejects(run([groups[0], { ...groups[1], files: ['/missing/banner.png'] }], []), /ENOENT/);
   await assert.rejects(run([{ ...groups[0], files: [] }], []), /expected 2–8/);
+});
+
+for (const instrument of ['guitar', 'bass', 'ukulele']) {
+  test('publishes the missing pt-BR listing and ordered screenshots for ' + instrument, async t => {
+    const [mobile, banner] = await imageGroups(t);
+    const groups = [{ ...mobile, locale: 'pt-BR' }, { ...banner, locale: 'pt-BR' }, banner];
+    const appId = 'com.' + instrument + '.fretboardhero';
+    const base = '/androidpublisher/v3/applications/' + appId + '/edits';
+    const editPath = base + '/test-edit';
+    const listing = editPath + '/listings/pt-BR';
+    const screenshots = listing + '/phoneScreenshots';
+    const readme = await readFile(new URL('../../google-play/' + instrument + '/pt-BR/README.md', import.meta.url), 'utf8');
+    const fields = readme.replaceAll('\r\n', '\n').split('```text\n').slice(1).map(block => block.split('\n```')[0]);
+    assert.equal(fields.length, 3);
+    const [title, shortDescription, fullDescription] = fields;
+    const result = await run(groups, [
+      ['POST', base, { id: 'test-edit' }],
+      ['GET', editPath + '/listings', { listings: [{ language: 'en-US' }, { language: 'pt-PT' }] }],
+      ['PUT', listing, body => {
+        assert.deepEqual(body, { language: 'pt-BR', title, shortDescription, fullDescription });
+        return body;
+      }],
+      ['GET', screenshots, {}], upload(screenshots, png, 'image/png'), upload(screenshots, jpeg, 'image/jpeg'),
+      ['GET', screenshots, { images: [pngImage, jpegImage] }],
+      ['GET', listing + '/featureGraphic', { images: [pngImage] }],
+      ['GET', editPath + '/listings/en-US/featureGraphic', { images: [pngImage] }],
+      ['POST', editPath + ':validate', {}], ['POST', editPath + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW', {}]
+    ], request => publishGoogle({ packageName: appId, groups, request, log() {} }));
+    assert.equal(result.committed, true);
+  });
+}
+
+test('commits a newly created translation when its image hashes are already current', async t => {
+  const [mobile] = await imageGroups(t);
+  const listing = edit + '/listings/pt-BR';
+  const result = await run([{ ...mobile, locale: 'pt-BR' }], [
+    ...open, ['PUT', listing, body => body],
+    ['GET', listing + '/phoneScreenshots', { images: [pngImage, jpegImage] }],
+    ['POST', edit + ':validate', {}], ['POST', commit, {}]
+  ]);
+  assert.equal(result.committed, true);
+});
+
+test('discards the edit when Play rejects the translation or returns different listing text', async t => {
+  const [mobile] = await imageGroups(t);
+  const listing = edit + '/listings/pt-BR';
+  const groups = [{ ...mobile, locale: 'pt-BR' }];
   await assert.rejects(run(groups, [
-    open[0], ['GET', edit + '/listings', { listings: [{ language: 'fr-FR' }] }], ['DELETE', edit, {}]
-  ]), /translations in Play Console for en-US/);
+    ...open, ['PUT', listing, Error('Play rejected the title')], ['DELETE', edit, {}]
+  ]), /Play rejected the title/);
+  await assert.rejects(run(groups, [
+    ...open, ['PUT', listing, body => ({ ...body, shortDescription: 'different' })], ['DELETE', edit, {}]
+  ]), /pt-BR/);
 });
 
 test('rechecks prepared inventory digests before opening the Play edit', async t => {
@@ -128,83 +178,8 @@ test('shared Play client sends image MIME types and retains the existing bundle 
     types.push(options.headers['Content-Type']);
     return new Response('{}');
   });
-  const request = play.playClient('test-token');
+  const request = playClient('test-token');
   await request('POST', '/upload/image', jpeg, 'image/jpeg');
   await request('POST', '/upload/bundle', Buffer.alloc(1));
   assert.deepEqual(types, ['image/jpeg', 'application/octet-stream']);
-});
-
-const app = edits.slice(0, -'/edits'.length);
-const releases = app + '/tracks/production/releases';
-const bundle = Buffer.from('signed guitar AAB');
-const artifact = { versionCode: 14, sha256: sha256(bundle) };
-const review = state => ({ releaseName: '14 (1.1.4)', activeArtifacts: [{ versionCode: 14 }], releaseLifecycleState: state });
-
-function runRelease(groups, expected, track = 'production') {
-  return run(groups, expected, request => play.publish({
-    appId: packageName, track, version: '1.1.4', code: '14', sha: 'a'.repeat(40), bundle, notes: [],
-    imageGroups: groups.map(group => ({ appId: packageName, provider: 'google-play', ...group })), request
-  }));
-}
-
-const releaseEdit = (previous = [], existing = []) => [
-  ['GET', releases, { releases: previous }], open[0],
-  ['GET', edit + '/tracks', { tracks: [] }], ['GET', edit + '/bundles', { bundles: existing }]
-];
-const stageRelease = [
-  ['POST', '/upload' + edit + '/bundles?uploadType=media', artifact],
-  ['PUT', edit + '/tracks/production', body => { assert.deepEqual(body.releases[0].versionCodes, ['14']); return {}; }]
-];
-
-test('one production edit commits the signed AAB, track and verified screenshots together', async t => {
-  const [group] = await imageGroups(t);
-  const result = await runRelease([group], [
-    ...releaseEdit(), ...stageRelease, open[1],
-    ['GET', phone, {}], upload(phone, png, 'image/png'), upload(phone, jpeg, 'image/jpeg'),
-    ['GET', phone, { images: [pngImage, jpegImage] }], ['POST', edit + ':validate', {}], ['POST', commit, {}],
-    ['GET', releases, { releases: [review('IN_REVIEW')] }]
-  ]);
-  assert.equal(result.ok, true);
-  assert.match(result.message, /1 submitted, 0 already current/);
-});
-
-test('bad image contents roll back the staged production track and AAB', async t => {
-  const [group] = await imageGroups(t);
-  await assert.rejects(runRelease([group], [
-    ...releaseEdit(), ...stageRelease, open[1], ['GET', phone, {}],
-    ['POST', '/upload' + phone + '?uploadType=media', { image: jpegImage }], ['DELETE', edit, {}]
-  ]), /checksum mismatch/);
-});
-
-test('an in-review retry verifies the galleries, preserving the review even when an image differs', async t => {
-  const [group] = await imageGroups(t);
-  const pending = [...releaseEdit([review('IN_REVIEW')], [artifact]), open[1]];
-  const result = await runRelease([group], [
-    ...pending, ['GET', phone, { images: [pngImage, jpegImage] }], ['DELETE', edit, {}]
-  ]);
-  assert.match(result.message, /Already submitted.*0 submitted, 1 already current/);
-  await assert.rejects(runRelease([group], [
-    ...pending, ['GET', phone, { images: [jpegImage, pngImage] }], ['DELETE', edit, {}]
-  ]), /Retry after the review/);
-});
-
-test('a gallery correction for a published release verifies the bundle and only updates its images', async t => {
-  const [group] = await imageGroups(t);
-  const done = [review('PUBLISHED')];
-  await assert.rejects(runRelease([group], [
-    ...releaseEdit(done, [{ ...artifact, sha256: 'foreign-digest' }]), ['DELETE', edit, {}]
-  ]), /another build/);
-  const result = await runRelease([group], [
-    ...releaseEdit(done, [artifact]), open[1], ['GET', phone, {}],
-    upload(phone, png, 'image/png'), upload(phone, jpeg, 'image/jpeg'),
-    ['GET', phone, { images: [pngImage, jpegImage] }], ['POST', edit + ':validate', {}], ['POST', commit, {}]
-  ]);
-  assert.equal(result.ok, true);
-  assert.match(result.message, /1 submitted/);
-});
-
-test('store-wide screenshots cannot be attached to internal-track releases or the wrong signed app', async t => {
-  const [group] = await imageGroups(t);
-  await assert.rejects(runRelease([group], [], 'internal'), /production track/);
-  await assert.rejects(runRelease([{ ...group, appId: 'com.other.app' }], []), /selected Google Play application/);
 });

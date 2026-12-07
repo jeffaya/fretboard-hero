@@ -17,15 +17,14 @@ Start with [the Android format reference](google-play/README.md), then the langu
 
 ## Generate the localized galleries in one run
 
-Open **Actions → Generate Android App → Run workflow**. The mode determines how the screenshots reach Google Play.
+Open **Actions → Publish Android Screenshots → Run workflow**. Select an instrument, language and device, or use **all** for the full catalogue.
 
 | Mode | Result |
 | --- | --- |
 | `generate-screenshots` | Generate a downloadable `google-play-galleries` ZIP. |
-| `generate-and-publish-screenshots` on `main` | Generate the selected galleries and upload the verified images from that run to Google Play. |
-| `android-build` with `publish: production` on `main` | Build the selected signed Android applications, generate their galleries and submit each app bundle and its screenshots in one Play edit. |
+| `generate-and-publish-screenshots` on `main` (default) | Generate the selected galleries and upload the verified images from that run to Google Play. |
 
-The screenshot-only modes take an instrument, locale and device filter. The defaults cover guitar, bass and ukulele in all 14 listing languages on phones and both Play tablet profiles. A full run distributes 42 instrument and language combinations across 12 runners. Each language has its own manifest in the ZIP. Android build-only and internal-track runs follow their existing binary workflow.
+The defaults cover guitar, bass and ukulele in all 14 listing languages on phones and both Play tablet profiles. A full run distributes 42 instrument and language combinations across 12 runners. Each language has its own manifest in the ZIP. Use **Generate Android App** for signed Android builds and internal or production releases.
 
 To generate the same files locally with Node from `.node-version`, install the dependencies and Chromium once:
 
@@ -44,7 +43,7 @@ For just the phone galleries, add `-- --device phone`. For one French bass listi
 
 Each run creates a complete directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet galleries show the app at their own screen size. Each listing also includes an extra Home capture per device in `source/home/`, keeping the eight established Play slots available. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
 
-Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. Play Console must already contain the listing languages selected for publication. Changes to tracked banners and other final artwork use the synchronization described below.
+Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. When Google Play has no listing for a selected language, the publisher creates it in the same Play edit using the app name, short description and full description from that instrument’s localized README. Existing listings keep their current text. Changes to tracked banners and other final artwork use the synchronization described below.
 
 ## Rebuild a single legacy listing
 
@@ -88,11 +87,11 @@ The instrument folders are `guitar`, `bass`, and `ukulele`. For example, commit 
 
 Open **Actions → Deploy → Run workflow** on `main`. Choose **publish** and a store, instrument and language, or use **all** to reconcile every prepared set. **Preview** lists the selected local galleries and counts without store credentials. The manual run only handles listing images. To preview locally, run `npm ci --prefix stores/tools`, then `node stores/tools/publish/run.mjs plan`. The optional filters are `STORE_PROVIDER`, `STORE_INSTRUMENT` and `STORE_LOCALE`.
 
-For tracked Google Play artwork, Deploy links to the **Publish store listing images** run in **Generate Android App**. Deploy uploads tracked iPhone and iPad screenshots directly to App Store Connect. Choose **Re-run failed jobs** to retry. Tracked-image retries read current artwork on `main`. Generated-image retries use the gallery archive from that run. Google checks ordered image hashes and preserves ongoing reviews. Apple waits for processing and places the screenshots on the editable iOS version.
+For tracked Google Play artwork, Deploy links to the **Publish Android Screenshots** run that synchronizes the selected galleries. Deploy uploads tracked iPhone and iPad screenshots directly to App Store Connect. Choose **Re-run failed jobs** to retry. Tracked-image retries read current artwork on `main`. Generated-image retries use the gallery archive from that run. Google checks ordered image hashes and preserves ongoing reviews. Apple waits for processing and places the screenshots on the editable iOS version.
 
 ### Store access
 
-- **Google Play.** The job uses the existing `google-play-<instrument>` GitHub environment, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`. Grant that service account **Manage store presence** on the target apps and set up their listing languages in Play Console.
+- **Google Play.** The job uses the existing `google-play-<instrument>` GitHub environment, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`. Grant that service account **Manage store presence** on the target apps. Before the first screenshot upload, follow the [Google Cloud setup instructions](google-play/release-notes/README.md) to authorize the new workflow.
 - **App Store Connect.** Use a team API key with the **App Manager** role or an existing suitable key. Set `ASC_ISSUER_ID`, `ASC_KEY_ID` and `ASC_PRIVATE_KEY` (the full multiline contents of the .p8 file) in GitHub Actions secrets. Repository secrets can cover all three apps, or scope credentials to `app-store-guitar`, `app-store-bass` and `app-store-ukulele`. The App Store Connect app, editable iOS version and target language localizations must exist before the upload.
 
 [Google Play listing images API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images) · [App Store Connect asset placements](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces)

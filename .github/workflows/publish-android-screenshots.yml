@@ -1,0 +1,264 @@
+name: Publish Android Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Google Play screenshot operation
+        type: choice
+        default: generate-and-publish-screenshots
+        options: [generate-and-publish-screenshots, generate-screenshots]
+      instrument:
+        description: Instrument
+        type: choice
+        default: all
+        options: [all, guitar, bass, ukulele]
+      locale:
+        description: Listing language (all, fr, en-US, etc.)
+        type: string
+        default: all
+      device:
+        description: Google Play device
+        type: choice
+        default: all
+        options: [all, phone, tablet-7, tablet-10]
+      image_plan:
+        description: Prepared Google Play images selected by Deploy (normally leave blank)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
+  STORE_LOCALE: ${{ inputs.locale || 'all' }}
+  STORE_DEVICE: ${{ inputs.device || 'all' }}
+
+jobs:
+  gallery-plan:
+    name: Select Google Play galleries
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.locales.outputs.matrix }}
+    steps:
+      - name: Check publication branch
+        if: inputs.mode == 'generate-and-publish-screenshots' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main to publish Google Play screenshots."
+          exit 1
+      - name: Check the tracked gallery selection
+        if: inputs.image_plan != ''
+        env:
+          MODE: ${{ inputs.mode }}
+          IMAGE_PLAN: ${{ inputs.image_plan }}
+        run: |
+          if [[ "$MODE" != generate-and-publish-screenshots ]]; then
+            echo "::error::Use the publish mode to send a tracked image selection."
+            exit 1
+          fi
+          jq -e '(.include | type == "array" and length > 0) and
+            all(.include[]; .provider == "google-play" and
+              (.instrument | IN("guitar", "bass", "ukulele")) and (.slots | type == "array" and length > 0))' <<< "$IMAGE_PLAN" >/dev/null
+      - uses: actions/checkout@v7
+        if: inputs.image_plan == ''
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/notes.cjs
+            /stores/tools/*.cjs
+            /stores/tools/bulk/ci-plan.cjs
+            /stores/tools/bulk/poster-fonts.cjs
+            /web/core/routes.js
+            /web/core/feature-menu.js
+      - uses: actions/setup-node@v7
+        if: inputs.image_plan == ''
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: locales
+        if: inputs.image_plan == ''
+        run: node stores/tools/bulk/ci-plan.cjs
+
+  gallery-capture:
+    name: Google Play galleries / ${{ matrix.id }}
+    needs: gallery-plan
+    if: inputs.image_plan == ''
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.gallery-plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/notes.cjs
+            /web/
+            /stores/tools/
+            /stores/google-play/guitar/en-US/source/layout/assets/
+            /stores/google-play/*/*/source/layout/panorama.html
+            /stores/google-play/guitar/*/source/copy.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: stores/tools/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: stores/tools
+      - name: Prepare Chromium and the selected poster fonts
+        working-directory: stores/tools
+        env:
+          POSTER_FONTS: ${{ join(matrix.fonts, ' ') }}
+        run: |
+          if chrome=$(command -v google-chrome); then
+            "$chrome" --version
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+          read -ra fonts <<< "$POSTER_FONTS"
+          missing=()
+          for font in "${fonts[@]}"; do
+            if [[ $(dpkg-query -W -f='${Status}' "$font" 2>/dev/null) != 'install ok installed' ]]; then
+              missing+=("$font")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends "${missing[@]}"
+          fi
+      - name: Generate gallery images
+        id: capture
+        env:
+          GALLERY_SHARD: ${{ toJSON(matrix) }}
+        run: node stores/tools/bulk/ci-plan.cjs capture
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gallery-shard-${{ matrix.id }}
+          path: ${{ steps.capture.outputs.directory }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  gallery-archive:
+    name: Google Play gallery ZIP
+    needs: [gallery-plan, gallery-capture]
+    outputs:
+      publish_matrix: ${{ steps.verify.outputs.publish_matrix }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/notes.cjs
+            /stores/tools/*.cjs
+            /stores/tools/bulk/ci-*.cjs
+            /stores/tools/publish/jobs.cjs
+            /stores/tools/bulk/poster-fonts.cjs
+            /web/core/routes.js
+            /web/core/feature-menu.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gallery-shard-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/gallery
+      - name: Verify every selected gallery and build the per-language manifests
+        id: verify
+        env:
+          GALLERY_MATRIX: ${{ needs.gallery-plan.outputs.matrix }}
+        run: node stores/tools/bulk/ci-archive.cjs "$RUNNER_TEMP/gallery"
+      - id: archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: google-play-galleries
+          path: ${{ runner.temp }}/gallery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+      - name: Link the gallery ZIP
+        env:
+          ARTIFACT_URL: ${{ steps.archive.outputs.artifact-url }}
+        run: echo "[Download Google Play galleries]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+
+  store-images:
+    name: "Publish Google Play listing images · ${{ matrix.instrument }}"
+    needs: [gallery-plan, gallery-archive]
+    if: >-
+      ${{ !cancelled() && needs.gallery-plan.result == 'success' && github.ref == 'refs/heads/main' &&
+          inputs.mode == 'generate-and-publish-screenshots' && (inputs.image_plan != '' || needs.gallery-archive.result == 'success') }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.image_plan || needs.gallery-archive.outputs.publish_matrix || '{"include":[]}') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ format('google-play-{0}', matrix.instrument) }}
+    concurrency:
+      # Serialize Play edits with the Android release of the same application.
+      group: ${{ format('google-play-{0}', matrix.instrument) }}
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A retry of a tracked gallery reconciles current main. Generated gallery files belong to this run.
+          ref: ${{ inputs.image_plan && 'main' || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/
+            /stores/tools/publish/
+            /stores/tools/package*.json
+            /stores/google-play/requirements.json
+            /stores/google-play/${{ matrix.instrument }}/*/README.md
+      - name: Check out selected application artwork from main
+        if: inputs.image_plan != ''
+        env:
+          INSTRUMENT: ${{ matrix.instrument }}
+        run: |
+          git sparse-checkout add "/stores/google-play/$INSTRUMENT/*/phone/" "/stores/google-play/$INSTRUMENT/*/tablet-7/" "/stores/google-play/$INSTRUMENT/*/tablet-10/" "/stores/google-play/$INSTRUMENT/*/icon/"
+      - name: Download generated Google Play galleries from this run
+        if: inputs.image_plan == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: google-play-galleries
+          path: ${{ runner.temp }}/gallery
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --prefix stores/tools --no-audit --no-fund
+      - name: Authenticate to Google Play
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Publish Play listing images
+        env:
+          STORE_SELECTION: ${{ toJSON(matrix) }}
+          STORE_ASSET_ROOT: ${{ inputs.image_plan == '' && format('{0}/gallery', runner.temp) || '' }}
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: node stores/tools/publish/run.mjs publish
