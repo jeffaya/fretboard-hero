@@ -17,7 +17,7 @@ Start with [the Android format reference](google-play/README.md), then the langu
 
 ## Generate the localized galleries in one run
 
-In **Actions → Deploy → Run workflow**, choose **generate**. The defaults cover guitar, bass and ukulele in all 14 listing languages, on phones and the two Play tablet profiles. GitHub runs languages in parallel and returns one **google-play-galleries** ZIP. A pull request that changes the generator or the poster masters also produces the ZIP for review.
+In **Actions → Deploy → Run workflow**, choose **generate**. The defaults cover guitar, bass and ukulele in all 14 listing languages, on phones and the two Play tablet profiles. GitHub runs one job per selected language and returns one **google-play-galleries** ZIP with a manifest for each language. Pull requests that change the generator, poster masters or menu routes also produce this ZIP. Full PR galleries use 12 runners, with two pairs of languages sharing a runner while the application regression tests run.
 
 To generate the same files locally with Node from `.node-version`, install the dependencies and Chromium once:
 

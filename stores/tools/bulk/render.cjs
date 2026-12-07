@@ -9,10 +9,7 @@ const listings = path.join(root, 'stores/google-play');
 const artwork = path.join(listings, 'guitar/en-US/source/layout/assets');
 const scenes = ['01-routine', '02-triads', '03-pentatonic', '04-feedback', '05-quiz', '06-tuner', '07-map', '08-circle'];
 const instruments = { guitar: 'Guitar', bass: 'Bass', ukulele: 'Ukulele' };
-const fonts = {
-  ar: 'Noto Sans Arabic', 'bn-BD': 'Noto Sans Bengali', 'hi-IN': 'Noto Sans Devanagari',
-  'ja-JP': 'Noto Sans CJK JP', 'ko-KR': 'Noto Sans CJK KR', 'zh-CN': 'Noto Sans CJK SC'
-};
+const { posterFonts: fonts } = require('./poster-fonts.cjs');
 const width = 1080, height = 1920;
 const screenWidth = 672, screenHeight = 1248;
 const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="718" height="1294"><defs>

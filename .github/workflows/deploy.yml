@@ -292,6 +292,8 @@ jobs:
             /app/instruments.json
             /scripts/google-play/notes.cjs
             /stores/tools/*.cjs
+            /stores/tools/bulk/ci-plan.cjs
+            /stores/tools/bulk/poster-fonts.cjs
             /web/core/routes.js
             /web/core/feature-menu.js
       - id: select
@@ -307,7 +309,7 @@ jobs:
             if git diff --quiet HEAD^1 HEAD -- 'stores/tools/bulk*' 'stores/tools/capture*.cjs' \
                 stores/tools/fast-server.cjs stores/tools/listings.cjs 'stores/tools/package*.json' \
                 'stores/google-play/*/*/source/layout/*' 'stores/google-play/*/*/source/copy*.json' \
-                scripts/google-play/notes.cjs app/instruments.json; then
+                scripts/google-play/notes.cjs app/instruments.json web/core/routes.js web/core/feature-menu.js; then
               exit 0
             else
               status=$?
@@ -325,10 +327,11 @@ jobs:
         env:
           STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
           STORE_LOCALE: ${{ inputs.locale || 'all' }}
-        run: node stores/tools/bulk.cjs --plan
+          STORE_DEVICE: ${{ inputs.device || 'all' }}
+        run: node stores/tools/bulk/ci-plan.cjs
 
   gallery-capture:
-    name: Google Play galleries / ${{ matrix.locale }}
+    name: Google Play galleries / ${{ join(matrix.locales, ' + ') }}
     needs: gallery-plan
     if: needs.gallery-plan.outputs.selected == 'true'
     strategy:
@@ -356,8 +359,10 @@ jobs:
           cache-dependency-path: stores/tools/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: stores/tools
-      - name: Prepare Chromium and multilingual poster fonts
+      - name: Prepare Chromium and the selected poster fonts
         working-directory: stores/tools
+        env:
+          POSTER_FONTS: ${{ join(matrix.fonts, ' ') }}
         run: |
           if chrome=$(command -v google-chrome); then
             "$chrome" --version
@@ -365,26 +370,37 @@ jobs:
           else
             npx playwright install --with-deps --only-shell chromium
           fi
-          if [[ $(dpkg-query -W -f='${Status}\n' fonts-noto-core fonts-noto-cjk 2>/dev/null | grep -cx 'install ok installed') != 2 ]]; then
+          read -ra fonts <<< "$POSTER_FONTS"
+          missing=()
+          for font in "${fonts[@]}"; do
+            if [[ $(dpkg-query -W -f='${Status}' "$font" 2>/dev/null) != 'install ok installed' ]]; then
+              missing+=("$font")
+            fi
+          done
+          if (( ${#missing[@]} )); then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
+            sudo apt-get install -y --no-install-recommends "${missing[@]}"
           fi
       - name: Generate gallery images
-        id: capture
         env:
           STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
-          STORE_LOCALE: ${{ matrix.locale }}
           STORE_DEVICE: ${{ inputs.device || 'all' }}
-        run: node stores/tools/bulk.cjs --output "$RUNNER_TEMP/gallery"
-      - name: Keep a separate manifest per language
-        env:
-          DIRECTORY: ${{ steps.capture.outputs.directory }}
-          LOCALE: ${{ matrix.locale }}
-        run: mv "$DIRECTORY/manifest.json" "$DIRECTORY/manifest-$LOCALE.json"
+          SHARD_LOCALES: ${{ join(matrix.locales, ' ') }}
+        run: |
+          export_dir="$RUNNER_TEMP/gallery-shard"
+          mkdir -p "$export_dir"
+          read -ra locales <<< "$SHARD_LOCALES"
+          for locale in "${locales[@]}"; do
+            output_file="$RUNNER_TEMP/capture-output-$locale"
+            GITHUB_OUTPUT="$output_file" node stores/tools/bulk.cjs --locale "$locale" --output "$RUNNER_TEMP/gallery"
+            directory=$(sed -n 's/^directory=//p' "$output_file")
+            mv "$directory/manifest.json" "$directory/manifest-$locale.json"
+            cp -al "$directory/." "$export_dir/"
+          done
       - uses: actions/upload-artifact@v7
         with:
-          name: gallery-shard-${{ matrix.locale }}
-          path: ${{ steps.capture.outputs.directory }}/
+          name: gallery-shard-${{ join(matrix.locales, '-') }}
+          path: ${{ runner.temp }}/gallery-shard/
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -409,7 +425,7 @@ jobs:
             manifest="manifest-$locale.json"
             jq -e --arg locale "$locale" '.groups | length > 0 and all(.[]; .locale == $locale)' "$manifest" >/dev/null
             while IFS= read -r file; do test -s "$file"; done < <(jq -r '.groups[].frames[].file' "$manifest")
-          done < <(jq -r '.locale[]' <<< "$MATRIX")
+          done < <(jq -r '.include[].locales[]' <<< "$MATRIX")
       - id: archive
         uses: actions/upload-artifact@v7
         with:
