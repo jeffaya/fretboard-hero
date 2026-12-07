@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoverInventory, isUploadFile } from './inventory.mjs';
+import jobHelpers from './jobs.cjs';
+
+export const { jobsFor } = jobHelpers;
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -28,16 +32,6 @@ function changesFromPush(env) {
   const diff = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', env.PUSH_BASE, env.GITHUB_SHA,
     '--', 'stores/google-play', 'stores/apple-app-store'], {cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024});
   return changedDirectories(diff.split('\0'));
-}
-
-export function jobsFor(groups) {
-  const jobs = new Map();
-  for (const {provider, instrument, locale, device} of groups) {
-    const app = provider + '/' + instrument;
-    if (!jobs.has(app)) jobs.set(app, {provider, instrument, slots: []});
-    jobs.get(app).slots.push({locale, device});
-  }
-  return [...jobs.values()];
 }
 
 function output(env, key, value) {
@@ -73,9 +67,46 @@ async function plan(env, changes) {
   const jobs = jobsFor(groups);
   output(env, 'ready', jobs.length > 0);
   output(env, 'matrix', JSON.stringify({include: jobs}));
+  for (const [key, provider] of [['google', 'google-play'], ['apple', 'app-store']]) {
+    const include = jobs.filter(job => job.provider === provider);
+    output(env, key + '_ready', include.length > 0);
+    output(env, key + '_matrix', JSON.stringify({include}));
+  }
   report(env, '### Store image selection\n');
   for (const group of groups) report(env, '- ' + [group.provider, group.instrument, group.locale, group.device].join(' / ') + ': ' + group.files.length + ' images');
   if (!groups.length) report(env, 'No image uploads selected.');
+}
+
+export async function generatedGroups(selection, assetRoot, commit = process.env.GITHUB_SHA) {
+  if (!assetRoot || !path.isAbsolute(assetRoot)) throw Error('Expected the downloaded Google Play gallery directory.');
+  if (selection.provider !== 'google-play' || !['guitar', 'bass', 'ukulele'].includes(selection.instrument) ||
+      !Array.isArray(selection.slots) || !selection.slots.length ||
+      selection.slots.some(slot => !['phone', 'tablet-7', 'tablet-10'].includes(slot.device))) {
+    throw Error('Expected generated Google Play screenshot slots for one instrument.');
+  }
+  const keys = new Set(selection.slots.map(slot => slot.locale + '/' + slot.device));
+  const { groups } = await discoverInventory({
+    root: assetRoot, provider: 'google-play', instrument: selection.instrument,
+    includeGroup: group => keys.has(group.locale + '/' + group.device)
+  });
+  if (groups.length !== selection.slots.length) throw Error('Missing or duplicate generated screenshot gallery.');
+  const manifests = new Map();
+  for (const group of groups) {
+    if (!manifests.has(group.locale)) {
+      const filename = path.join(assetRoot, 'manifest-' + group.locale + '.json');
+      const manifest = JSON.parse(await readFile(filename, 'utf8'));
+      if (commit && manifest.commit !== commit) throw Error('Generated screenshots belong to another commit.');
+      manifests.set(group.locale, manifest.groups);
+    }
+    const entry = manifests.get(group.locale).find(item =>
+      item.instrument === group.instrument && item.locale === group.locale && item.device === group.device);
+    const files = group.files.map(file => path.relative(assetRoot, file.path).split(path.sep).join('/'));
+    if (files.length !== 8 || entry?.frames?.length !== files.length + 1 || entry.frames[0].scene !== '00-home' ||
+        !files.every((file, index) => entry.frames[index + 1].file === file)) {
+      throw Error('Generated screenshot gallery differs from its manifest: ' + group.directory);
+    }
+  }
+  return groups;
 }
 
 async function publish(env) {
@@ -83,10 +114,12 @@ async function publish(env) {
   const selection = JSON.parse(env.STORE_SELECTION);
   const keys = new Set(selection.slots.map(({locale, device}) => locale + '/' + device));
   if (!keys.size || !['app-store', 'google-play'].includes(selection.provider)) throw Error('Missing publication scope.');
-  const {groups, skipped} = await discoverInventory({
-    provider: selection.provider, instrument: selection.instrument,
-    includeGroup: ({locale, device}) => keys.has(locale + '/' + device)
-  });
+  const {groups, skipped} = env.STORE_ASSET_ROOT
+    ? {groups: await generatedGroups(selection, env.STORE_ASSET_ROOT, env.GITHUB_SHA), skipped: []}
+    : await discoverInventory({
+      provider: selection.provider, instrument: selection.instrument,
+      includeGroup: ({locale, device}) => keys.has(locale + '/' + device)
+    });
   // A queued run checks out current main. A subsequently removed gallery must never clear the store.
   for (const group of skipped) report(env, 'Empty gallery left in place: ' + group.locale + '/' + group.device);
   if (!groups.length) return;

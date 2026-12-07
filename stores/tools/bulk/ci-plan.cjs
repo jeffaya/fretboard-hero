@@ -5,20 +5,18 @@ const { fontPackageFor } = require('./poster-fonts.cjs');
 
 const listingKey = listing => listing.instrument + '/' + listing.locale;
 
-// Keep 12 runners alongside the other PR checks. Each host takes at most one extra listing.
+// Spread the six English and Spanish listings across six of the twelve runners.
 const extraListings = {
   'en-US': ['it-IT', 'id', 'de-DE'],
   'es-ES': ['ko-KR', 'ar', 'pt-BR'],
 };
 
-function plan({ listings, devices }, event) {
+function plan({ listings, devices }) {
   const locales = Map.groupBy(listings, listing => listing.locale);
-  if (event === 'pull_request') {
-    for (const [extra, hosts] of Object.entries(extraListings)) {
-      if (!locales.has(extra) || !hosts.every(host => locales.has(host))) continue;
-      locales.get(extra).forEach((listing, index) => locales.get(hosts[index % hosts.length]).push(listing));
-      locales.delete(extra);
-    }
+  for (const [extra, hosts] of Object.entries(extraListings)) {
+    if (!locales.has(extra) || !hosts.every(host => locales.has(host))) continue;
+    locales.get(extra).forEach((listing, index) => locales.get(hosts[index % hosts.length]).push(listing));
+    locales.delete(extra);
   }
   const withPosters = devices.some(device => device.id === 'phone');
   const include = Array.from(locales, ([id, members]) => ({
@@ -45,7 +43,7 @@ async function main() {
     fs.renameSync(path.join(destination, 'manifest.json'), path.join(destination, 'batch-' + shard.id + '.json'));
     return;
   }
-  const matrix = JSON.stringify(plan(selection(['--plan']), process.env.GITHUB_EVENT_NAME));
+  const matrix = JSON.stringify(plan(selection(['--plan'])));
   console.log(matrix);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + matrix + '\n');
 }

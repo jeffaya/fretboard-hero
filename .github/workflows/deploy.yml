@@ -15,12 +15,7 @@ on:
         description: Store listing images
         type: choice
         default: publish
-        options: [publish, preview, generate]
-      device:
-        description: Device for Google Play gallery generation
-        type: choice
-        default: all
-        options: [all, phone, tablet-7, tablet-10]
+        options: [publish, preview]
       provider:
         description: Store
         type: choice
@@ -275,180 +270,10 @@ jobs:
             tests/browser/test-results/
           retention-days: 14
 
-  gallery-plan:
-    name: Select Google Play galleries
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'generate')
-    runs-on: ubuntu-latest
-    outputs:
-      selected: ${{ steps.select.outputs.selected }}
-      matrix: ${{ steps.locales.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.node-version
-            /app/instruments.json
-            /scripts/google-play/notes.cjs
-            /stores/tools/*.cjs
-            /stores/tools/bulk/ci-plan.cjs
-            /stores/tools/bulk/poster-fonts.cjs
-            /web/core/routes.js
-            /web/core/feature-menu.js
-      - id: select
-        env:
-          PROVIDER: ${{ inputs.provider }}
-        run: |
-          if [[ "$PROVIDER" == app-store ]]; then
-            echo "::error::Generate builds Google Play galleries. Use Apple device captures for App Store Connect."
-            exit 1
-          fi
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            # The first parent of the PR merge commit is the exact base being tested.
-            if git diff --quiet HEAD^1 HEAD -- 'stores/tools/bulk*' 'stores/tools/capture*.cjs' \
-                stores/tools/fast-server.cjs stores/tools/listings.cjs 'stores/tools/package*.json' \
-                'stores/google-play/*/*/source/layout/*' 'stores/google-play/*/*/source/copy*.json' \
-                scripts/google-play/notes.cjs app/instruments.json web/core/routes.js web/core/feature-menu.js; then
-              exit 0
-            else
-              status=$?
-              [[ "$status" == 1 ]] || exit "$status"
-            fi
-          fi
-          echo "selected=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v7
-        if: steps.select.outputs.selected == 'true'
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - id: locales
-        if: steps.select.outputs.selected == 'true'
-        env:
-          STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
-          STORE_LOCALE: ${{ inputs.locale || 'all' }}
-          STORE_DEVICE: ${{ inputs.device || 'all' }}
-        run: node stores/tools/bulk/ci-plan.cjs
-
-  gallery-capture:
-    name: Google Play galleries / ${{ matrix.id }}
-    needs: gallery-plan
-    if: needs.gallery-plan.outputs.selected == 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.gallery-plan.outputs.matrix) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.node-version
-            /app/instruments.json
-            /scripts/google-play/notes.cjs
-            /web/
-            /stores/tools/
-            /stores/google-play/guitar/en-US/source/layout/assets/
-            /stores/google-play/*/*/source/layout/panorama.html
-            /stores/google-play/guitar/*/source/copy.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: stores/tools/package-lock.json
-      - run: npm ci --no-audit --no-fund
-        working-directory: stores/tools
-      - name: Prepare Chromium and the selected poster fonts
-        working-directory: stores/tools
-        env:
-          POSTER_FONTS: ${{ join(matrix.fonts, ' ') }}
-        run: |
-          if chrome=$(command -v google-chrome); then
-            "$chrome" --version
-            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$chrome" >> "$GITHUB_ENV"
-          else
-            npx playwright install --with-deps --only-shell chromium
-          fi
-          read -ra fonts <<< "$POSTER_FONTS"
-          missing=()
-          for font in "${fonts[@]}"; do
-            if [[ $(dpkg-query -W -f='${Status}' "$font" 2>/dev/null) != 'install ok installed' ]]; then
-              missing+=("$font")
-            fi
-          done
-          if (( ${#missing[@]} )); then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends "${missing[@]}"
-          fi
-      - name: Generate gallery images
-        id: capture
-        env:
-          STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
-          STORE_LOCALE: ${{ inputs.locale || 'all' }}
-          STORE_DEVICE: ${{ inputs.device || 'all' }}
-          GALLERY_SHARD: ${{ toJSON(matrix) }}
-        run: node stores/tools/bulk/ci-plan.cjs capture
-      - uses: actions/upload-artifact@v7
-        with:
-          name: gallery-shard-${{ matrix.id }}
-          path: ${{ steps.capture.outputs.directory }}/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-          overwrite: true
-
-  gallery-archive:
-    name: Google Play gallery ZIP
-    needs: [gallery-plan, gallery-capture]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.node-version
-            /app/instruments.json
-            /scripts/google-play/notes.cjs
-            /stores/tools/*.cjs
-            /stores/tools/bulk/ci-*.cjs
-            /stores/tools/bulk/poster-fonts.cjs
-            /web/core/routes.js
-            /web/core/feature-menu.js
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: gallery-shard-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/gallery
-      - name: Verify every selected gallery and build the per-language manifests
-        env:
-          GALLERY_MATRIX: ${{ needs.gallery-plan.outputs.matrix }}
-          STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
-          STORE_LOCALE: ${{ inputs.locale || 'all' }}
-          STORE_DEVICE: ${{ inputs.device || 'all' }}
-        run: node stores/tools/bulk/ci-archive.cjs "$RUNNER_TEMP/gallery"
-      - id: archive
-        uses: actions/upload-artifact@v7
-        with:
-          name: google-play-galleries
-          path: ${{ runner.temp }}/gallery/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-          overwrite: true
-      - name: Link the gallery ZIP
-        env:
-          ARTIFACT_URL: ${{ steps.archive.outputs.artifact-url }}
-        run: echo "[Download Google Play galleries]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
-
   required:
     name: Required regressions
     if: always() && github.event_name != 'workflow_dispatch'
-    needs: [regression, android, android-microphone, browser, gallery-plan, gallery-archive]
+    needs: [regression, android, android-microphone, browser]
     runs-on: ubuntu-latest
     steps:
       - name: Require every regression job to succeed
@@ -457,16 +282,9 @@ jobs:
           ANDROID: ${{ needs.android.result }}
           WEBVIEW: ${{ needs.android-microphone.result }}
           BROWSER: ${{ needs.browser.result }}
-          GALLERY_PLAN: ${{ needs.gallery-plan.result }}
-          GALLERY_SELECTED: ${{ needs.gallery-plan.outputs.selected }}
-          GALLERY_ZIP: ${{ needs.gallery-archive.result }}
         run: |
           echo "Unit=$UNIT Android=$ANDROID WebView=$WEBVIEW Browser=$BROWSER"
           [[ "$UNIT" == success && "$ANDROID" == success && "$WEBVIEW" == success && "$BROWSER" == success ]]
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            [[ "$GALLERY_PLAN" == success ]]
-            [[ "$GALLERY_SELECTED" != true || "$GALLERY_ZIP" == success ]]
-          fi
 
   deploy:
     name: Deploy to Cloudflare
@@ -497,12 +315,14 @@ jobs:
     name: Select store images
     needs: required
     if: >-
-      ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.mode != 'generate') ||
+      ${{ !cancelled() && (github.event_name == 'workflow_dispatch' ||
           (github.event_name == 'push' && needs.required.result == 'success')) }}
     runs-on: ubuntu-latest
     outputs:
-      ready: ${{ steps.plan.outputs.ready }}
-      matrix: ${{ steps.plan.outputs.matrix }}
+      google_ready: ${{ steps.plan.outputs.google_ready }}
+      google_matrix: ${{ steps.plan.outputs.google_matrix }}
+      apple_ready: ${{ steps.plan.outputs.apple_ready }}
+      apple_matrix: ${{ steps.plan.outputs.apple_matrix }}
     env:
       PUSH_BASE: ${{ github.event.before }}
       STORE_PROVIDER: ${{ inputs.provider || 'all' }}
@@ -541,9 +361,9 @@ jobs:
         run: node stores/tools/publish/run.mjs plan
 
   start-store-image-upload:
-    name: Start store image publication
+    name: Start Google Play image publication
     needs: store-image-plan
-    if: needs.store-image-plan.outputs.ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
+    if: needs.store-image-plan.outputs.google_ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -551,9 +371,53 @@ jobs:
       - name: Start the distribution workflow trusted by the Google OIDC provider
         env:
           GH_TOKEN: ${{ github.token }}
-          IMAGE_PLAN: ${{ needs.store-image-plan.outputs.matrix }}
+          IMAGE_PLAN: ${{ needs.store-image-plan.outputs.google_matrix }}
         run: |
           run_url=$(jq -n --arg plan "$IMAGE_PLAN" '{ref:"main", inputs:{instrument:"all",publish:"build-only",image_plan:$plan}, return_run_details:true}' |
             gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "repos/$GITHUB_REPOSITORY/actions/workflows/generate-android-app.yml/dispatches" --input - --jq .html_url)
           test -n "$run_url"
-          echo "Store publication: $run_url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Google Play publication: $run_url" >> "$GITHUB_STEP_SUMMARY"
+
+  apple-store-images:
+    name: "App Store screenshots · ${{ matrix.instrument }}"
+    needs: store-image-plan
+    if: needs.store-image-plan.outputs.apple_ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.store-image-plan.outputs.apple_matrix || '{"include":[]}') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: app-store-${{ matrix.instrument }}
+    concurrency:
+      group: app-store-${{ matrix.instrument }}
+      queue: max
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Reconcile current main even when an older run is retried.
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/notes.cjs
+            /stores/tools/publish/
+            /stores/tools/package*.json
+            /stores/google-play/requirements.json
+            /stores/apple-app-store/${{ matrix.instrument }}/*/iphone/
+            /stores/apple-app-store/${{ matrix.instrument }}/*/ipad/
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --prefix stores/tools --no-audit --no-fund
+      - name: Upload iOS screenshots to App Store Connect
+        env:
+          STORE_SELECTION: ${{ toJSON(matrix) }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node stores/tools/publish/run.mjs publish

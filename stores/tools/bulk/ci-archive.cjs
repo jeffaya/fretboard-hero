@@ -4,6 +4,7 @@ const { execFileSync } = require('node:child_process');
 const { selection, shotsFor } = require('../bulk.cjs');
 const { scenes } = require('../capture.cjs');
 const { listingKey } = require('./ci-plan.cjs');
+const { jobsFor } = require('../publish/jobs.cjs');
 
 function assemble({ directory, options, matrix, commit, tracked }) {
   const sceneIds = Object.keys(scenes);
@@ -44,13 +45,16 @@ function assemble({ directory, options, matrix, commit, tracked }) {
     fs.writeFileSync(path.join(directory, 'manifest-' + locale + '.json'), JSON.stringify(manifest, null, 2) + '\n');
   }
   for (const shard of matrix.include) fs.unlinkSync(path.join(directory, 'batch-' + shard.id + '.json'));
+  const groups = [...byLocale.values()].flatMap(batch => batch.groups.map(group => ({ ...group, provider: 'google-play' })));
+  return { include: jobsFor(groups) };
 }
 
 if (require.main === module) {
   const tracked = new Set(execFileSync('git', ['ls-files','-z','--','stores/google-play'], {
     cwd: path.resolve(__dirname, '../../..'), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
   }).split('\0'));
-  assemble({ directory: process.argv[2], options: selection([]), matrix: JSON.parse(process.env.GALLERY_MATRIX),
+  const matrix = assemble({ directory: process.argv[2], options: selection([]), matrix: JSON.parse(process.env.GALLERY_MATRIX),
     commit: process.env.GITHUB_SHA, tracked });
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'publish_matrix=' + JSON.stringify(matrix) + '\n');
 }
 module.exports = { assemble };

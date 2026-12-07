@@ -17,7 +17,15 @@ Start with [the Android format reference](google-play/README.md), then the langu
 
 ## Generate the localized galleries in one run
 
-In **Actions → Deploy → Run workflow**, choose **generate**. The defaults cover guitar, bass and ukulele in all 14 listing languages, on phones and the two Play tablet profiles. GitHub runs one job per selected language and returns one **google-play-galleries** ZIP with a manifest for each language. Pull requests that change the generator, poster masters or menu routes also produce this ZIP. Full PR galleries distribute the 42 instrument and language combinations across 12 runners, with three or four listings captured concurrently on each runner. Each language manifest records the duration of its contributing batches.
+Open **Actions → Generate Android App → Run workflow**. The mode determines how the screenshots reach Google Play.
+
+| Mode | Result |
+| --- | --- |
+| `generate-screenshots` | Generate a downloadable `google-play-galleries` ZIP. |
+| `generate-and-publish-screenshots` on `main` | Generate the selected galleries and upload the verified images from that run to Google Play. |
+| `android-build` with `publish: production` on `main` | Build the selected signed Android applications, generate their galleries and submit each app bundle and its screenshots in one Play edit. |
+
+The screenshot-only modes take an instrument, locale and device filter. The defaults cover guitar, bass and ukulele in all 14 listing languages on phones and both Play tablet profiles. A full run distributes 42 instrument and language combinations across 12 runners. Each language has its own manifest in the ZIP. Android build-only and internal-track runs follow their existing binary workflow.
 
 To generate the same files locally with Node from `.node-version`, install the dependencies and Chromium once:
 
@@ -36,7 +44,7 @@ For just the phone galleries, add `-- --device phone`. For one French bass listi
 
 Each run creates a complete directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet galleries show the app at their own screen size. Each listing also includes an extra Home capture per device in `source/home/`, keeping the eight established Play slots available. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
 
-For a listing update, copy the generated `stores/` tree onto the repository and include the desired galleries in the PR. Exports retain the extension of existing tracked slots. Merging the final images triggers the existing publishing workflow.
+Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. Play Console must already contain the listing languages selected for publication. Changes to tracked banners and other final artwork use the synchronization described below.
 
 ## Rebuild a single legacy listing
 
@@ -76,11 +84,11 @@ Merging final artwork to `main` synchronizes the affected galleries after the re
 
 The instrument folders are `guitar`, `bass`, and `ukulele`. For example, commit a French iPhone series at `apple-app-store/guitar/fr-FR/iphone/01-map.png` and a Japanese one at `apple-app-store/guitar/ja/iphone/01-map.png`. The inventory validates the file contents, dimensions, order and group size. App Store presets include 1320 × 2868 for iPhone and 2064 × 2752 for iPad, in either orientation. For Play, the desktop and XR output folders are outside the supported image types of the publishing API.
 
-### First sync or retry
+### Sync tracked artwork or retry an upload
 
 Open **Actions → Deploy → Run workflow** on `main`. Choose **publish** and a store, instrument and language, or use **all** to reconcile every prepared set. **Preview** lists the selected local galleries and counts without store credentials. The manual run only handles listing images. To preview locally, run `npm ci --prefix stores/tools`, then `node stores/tools/publish/run.mjs plan`. The optional filters are `STORE_PROVIDER`, `STORE_INSTRUMENT` and `STORE_LOCALE`.
 
-The summary links to the **Publish store listing images** run in the existing Android distribution workflow, which Google Cloud already trusts. It skips all binary builds and gives each store and app its own upload job. A failed upload can be retried using **Re-run failed jobs**. Retries read current artwork on `main`; an empty folder leaves its remote gallery in place. Google checks ordered image hashes and commits all changed groups for an app together. If changes are already in review, Google preserves that review. Retry after it completes. Apple waits for the uploaded assets to finish processing and places them on the editable iOS version. App Review and the version's release settings determine when customers see them.
+For tracked Google Play artwork, Deploy links to the **Publish store listing images** run in **Generate Android App**. Deploy uploads tracked iPhone and iPad screenshots directly to App Store Connect. Choose **Re-run failed jobs** to retry. Tracked-image retries read current artwork on `main`. Generated-image retries use the gallery archive from that run. Google checks ordered image hashes and preserves ongoing reviews. Apple waits for processing and places the screenshots on the editable iOS version.
 
 ### Store access
 

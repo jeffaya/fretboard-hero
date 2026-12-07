@@ -11,7 +11,7 @@ const { assemble } = require('./ci-archive.cjs');
 test('reassembles split locales, requires every selected image in its canonical slot, and rejects duplicate groups', t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-gallery-archive-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const options = selection([], {}), matrix = plan(options, 'pull_request'), commit = 'test-commit', tracked = new Set();
+  const options = selection([], {}), matrix = plan(options), commit = 'test-commit', tracked = new Set();
   const combine = () => assemble({ directory, options, matrix, commit, tracked });
   const shards = matrix.include.map(job => {
     const groups = selectBatch(options, job).listings.flatMap(({ instrument, locale }) => options.devices.map(device => ({
@@ -46,7 +46,15 @@ test('reassembles split locales, requires every selected image in its canonical 
   assert.throws(combine, /Missing capture/);
   fs.writeFileSync(path.join(directory, originalPath), 'image');
 
-  combine();
+  const publishMatrix = combine();
+  assert.deepEqual(publishMatrix.include.map(job => job.instrument).sort(), ['bass', 'guitar', 'ukulele']);
+  const locales = new Set(options.listings.map(listing => listing.locale));
+  const expectedSlots = [...locales].flatMap(locale => ['phone', 'tablet-7', 'tablet-10'].map(device => ({ locale, device })));
+  for (const job of publishMatrix.include) {
+    assert.equal(job.provider, 'google-play');
+    assert.equal(job.slots.length, 42);
+    assert.deepEqual(new Set(job.slots), new Set(expectedSlots));
+  }
   assert.equal(fs.readdirSync(directory).filter(name => name.startsWith('manifest-')).length, 14);
   const english = JSON.parse(fs.readFileSync(path.join(directory, 'manifest-en-US.json')));
   assert.equal(english.listings, 3);

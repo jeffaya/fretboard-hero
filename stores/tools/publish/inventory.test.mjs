@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { discoverInventory, isUploadFile } from './inventory.mjs';
+import { generatedGroups } from './run.mjs';
 
 const sharp = createRequire(import.meta.url)('sharp');
 async function rootFor(t) {
@@ -24,6 +25,27 @@ async function images(root, folder, names, width, height, channels = 3) {
 }
 const play = {provider: 'google-play', instrument: 'guitar', locale: 'fr-FR'};
 const apple = {provider: 'app-store', instrument: 'bass-4', locale: 'ja-JP'};
+
+test('a generated Play publication consumes the requested artifact slots and checks their manifest before upload', async t => {
+  const root = await rootFor(t);
+  const folder = 'google-play/guitar/fr-FR/phone';
+  const names = Array.from({length: 8}, (_, i) => '0' + (i + 1) + '-screen.jpg');
+  const dir = await images(root, folder, names, 576, 1024);
+  await images(root, 'google-play/guitar/fr-FR/icon', ['feature-graphic-1024x500.png'], 1024, 500);
+  const selection = {provider: 'google-play', instrument: 'guitar', slots: [{locale: 'fr-FR', device: 'phone'}]};
+  const frames = [{scene: '00-home'}, ...names.map(name => ({file: 'stores/' + folder + '/' + name}))];
+  const group = {instrument: 'guitar', locale: 'fr-FR', device: 'phone', frames};
+  await writeFile(path.join(root, 'manifest-fr-FR.json'), JSON.stringify({commit: 'abc', groups: [group]}));
+  const [result] = await generatedGroups(selection, root, 'abc');
+  assert.equal(result.directory, dir);
+  assert.deepEqual(result.files.map(file => file.name), names);
+  await assert.rejects(generatedGroups(selection, root, 'newer'), /another commit/);
+  await assert.rejects(generatedGroups({...selection, slots: [...selection.slots, {locale: 'fr-FR', device: 'tablet-7'}]}, root, 'abc'), /Missing/);
+  await assert.rejects(generatedGroups({...selection, slots: [{locale: 'fr-FR', device: 'feature-graphic'}]}, root, 'abc'), /screenshot slots/);
+  await assert.rejects(generatedGroups({...selection, provider: 'app-store'}, root, 'abc'), /Google Play/);
+  await rm(path.join(dir, names[0]));
+  await assert.rejects(generatedGroups(selection, root, 'abc'), /differs from its manifest/);
+});
 
 test('captures only supported destination sets, in numeric carousel order, from source bytes', async t => {
   const root = await rootFor(t);
