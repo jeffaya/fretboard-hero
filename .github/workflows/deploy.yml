@@ -379,7 +379,7 @@ jobs:
           echo "Google Play publication: $run_url" >> "$GITHUB_STEP_SUMMARY"
 
   apple-store-images:
-    name: "App Store screenshots · ${{ matrix.instrument }}"
+    name: Publish App Store screenshots
     needs: store-image-plan
     if: needs.store-image-plan.outputs.apple_ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
     strategy:
@@ -414,7 +414,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm ci --prefix stores/tools --no-audit --no-fund
-      - name: Upload iOS screenshots to App Store Connect
+      - name: Upload ${{ matrix.instrument }} screenshots to App Store Connect
         env:
           STORE_SELECTION: ${{ toJSON(matrix) }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
