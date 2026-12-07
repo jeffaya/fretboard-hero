@@ -17,6 +17,7 @@ async function buildHistory(get, currentId, branch = 'main') {
   const records = [];
   const runs = pages(get, '/actions/workflows/generate-android-app.yml/runs?event=workflow_dispatch&branch=' + encodeURIComponent(branch), 'workflow_runs');
   for await (const run of runs) {
+    if (run.display_title === 'Publish store listing images') continue;
     const sameRun = String(run.id) === currentId;
     if (!sameRun && run.status !== 'completed') continue;
     let match = title.exec(run.display_title);

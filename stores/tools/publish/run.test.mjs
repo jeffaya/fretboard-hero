@@ -16,6 +16,6 @@ test('jobs keep stores and instruments isolated while grouping locales in a sing
   const sample = {provider: 'google-play', instrument: 'guitar', locale: 'fr-FR', device: 'phone'};
   const jobs = jobsFor([sample, {...sample, locale: 'en-US'}, {...sample, provider: 'app-store', device: 'iphone'},
     {...sample, instrument: 'bass'}]);
-  assert.deepEqual(jobs.map(job => job.environment), ['google-play-guitar', 'app-store-guitar', 'google-play-bass']);
+  assert.deepEqual(jobs.map(job => [job.provider, job.instrument]), [['google-play', 'guitar'], ['app-store', 'guitar'], ['google-play', 'bass']]);
   assert.deepEqual(jobs[0].slots, [{locale:'fr-FR', device:'phone'}, {locale:'en-US', device:'phone'}]);
 });

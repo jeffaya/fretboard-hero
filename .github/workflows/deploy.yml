@@ -357,70 +357,20 @@ jobs:
         if: steps.detect.outputs.needed == 'true'
         run: node stores/tools/publish/run.mjs plan
 
-  store-images:
-    name: "Store images · ${{ matrix.provider }} · ${{ matrix.instrument }}"
+  start-store-image-upload:
+    name: Start store image publication
     needs: store-image-plan
     if: needs.store-image-plan.outputs.ready == 'true' && github.ref == 'refs/heads/main' && inputs.mode != 'preview'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.store-image-plan.outputs.matrix) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    environment: ${{ matrix.environment }}
-    concurrency:
-      # Android releases use the same per-app group for their Play edits.
-      group: ${{ matrix.environment }}
-      queue: max
     permissions:
-      contents: read
-      id-token: write
+      actions: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          # Reconcile current main even when an older run is retried.
-          ref: main
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.node-version
-            /app/instruments.json
-            /scripts/google-play/
-            /stores/tools/publish/
-            /stores/tools/package*.json
-            /stores/google-play/requirements.json
-            /stores/google-play/${{ matrix.instrument }}/*/phone/
-            /stores/google-play/${{ matrix.instrument }}/*/tablet-7/
-            /stores/google-play/${{ matrix.instrument }}/*/tablet-10/
-            /stores/google-play/${{ matrix.instrument }}/*/icon/
-            /stores/apple-app-store/${{ matrix.instrument }}/*/iphone/
-            /stores/apple-app-store/${{ matrix.instrument }}/*/ipad/
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - run: npm ci --prefix stores/tools --no-audit --no-fund
-      - name: Authenticate to Google Play
-        if: matrix.provider == 'google-play'
-        id: google
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-          create_credentials_file: false
-          export_environment_variables: false
-      - name: Publish Play listing images
-        if: matrix.provider == 'google-play'
+      - name: Start the distribution workflow trusted by the Google OIDC provider
         env:
-          STORE_SELECTION: ${{ toJSON(matrix) }}
-          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: node stores/tools/publish/run.mjs publish
-      - name: Upload iOS screenshots to App Store Connect
-        if: matrix.provider == 'app-store'
-        env:
-          STORE_SELECTION: ${{ toJSON(matrix) }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: node stores/tools/publish/run.mjs publish
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_PLAN: ${{ needs.store-image-plan.outputs.matrix }}
+        run: |
+          run_url=$(jq -n --arg plan "$IMAGE_PLAN" '{ref:"main", inputs:{instrument:"all",publish:"build-only",image_plan:$plan}, return_run_details:true}' |
+            gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "repos/$GITHUB_REPOSITORY/actions/workflows/generate-android-app.yml/dispatches" --input - --jq .html_url)
+          test -n "$run_url"
+          echo "Store publication: $run_url" >> "$GITHUB_STEP_SUMMARY"

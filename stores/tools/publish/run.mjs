@@ -33,9 +33,9 @@ function changesFromPush(env) {
 export function jobsFor(groups) {
   const jobs = new Map();
   for (const {provider, instrument, locale, device} of groups) {
-    const environment = provider + '-' + instrument;
-    if (!jobs.has(environment)) jobs.set(environment, {provider, instrument, environment, slots: []});
-    jobs.get(environment).slots.push({locale, device});
+    const app = provider + '/' + instrument;
+    if (!jobs.has(app)) jobs.set(app, {provider, instrument, slots: []});
+    jobs.get(app).slots.push({locale, device});
   }
   return [...jobs.values()];
 }
