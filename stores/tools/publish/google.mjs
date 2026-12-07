@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import instruments from '../../../app/instruments.json' with { type: 'json' };
-import play from '../../../scripts/google-play/publish.cjs';
+import { playClient } from '../../../scripts/google-play/client.cjs';
 import rules from '../../google-play/requirements.json' with { type: 'json' };
 
 const types = new Map([
@@ -14,7 +14,7 @@ const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 const jpegSignature = Buffer.from('ffd8ff', 'hex');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
-export async function prepareGoogleImages(groups) {
+async function prepareGoogleImages(groups) {
   if (!Array.isArray(groups) || !groups.length) throw Error('No Google Play image groups selected.');
   const prepared = [];
   const seen = new Set();
@@ -69,15 +69,11 @@ async function readListingCopy(packageName, language) {
     shortDescription: field('Brève description', 80), fullDescription: field('Description complète', 4000) };
 }
 
-// A release can stage its screenshots and signed bundle in one Play edit.
-export async function stageGoogleImages({ packageName, editPath, prepared, request, verifyOnly = false, log = console.log }) {
+async function stageGoogleImages({ packageName, editPath, prepared, request, log }) {
   let changed = 0;
   const { listings = [] } = await request('GET', editPath + '/listings');
   const available = new Set(listings.map(listing => listing.language));
   const missing = [...new Set(prepared.map(group => group.locale))].filter(locale => !available.has(locale));
-  if (verifyOnly && missing.length) {
-    throw Error(packageName + ': the release is in review and Play has not exposed the listing for ' + missing.join(', ') + '. Retry after the review completes.');
-  }
   for (const locale of missing) {
     const copy = await readListingCopy(packageName, locale);
     const listing = await request('PUT', editPath + '/listings/' + encodeURIComponent(locale), copy);
@@ -94,7 +90,6 @@ export async function stageGoogleImages({ packageName, editPath, prepared, reque
         log(packageName + ' ' + label + ' is up to date.');
         continue;
       }
-      if (verifyOnly) throw Error('The release is in review and Play has not exposed the requested gallery. Retry after the review completes.');
       if (current.length) await request('DELETE', endpoint);
       // The upload API appends images in call order. The edit only becomes visible at commit.
       for (const image of images) {
@@ -119,7 +114,7 @@ export async function publishGoogle({ packageName, groups, token = process.env.P
   if (!packageName) throw Error('Missing Google Play package name.');
   const prepared = await prepareGoogleImages(groups);
   if (!request && !token) throw Error('Missing PLAY_ACCESS_TOKEN for Google Play.');
-  request ??= play.playClient(token);
+  request ??= playClient(token);
   const base = '/androidpublisher/v3/applications/' + encodeURIComponent(packageName) + '/edits';
   const edit = await request('POST', base, {});
   if (!edit.id) throw Error('Google Play did not return an edit ID.');

@@ -28,12 +28,14 @@ bash scripts/google-play/setup-cloud.sh
 
 Coller l’adresse du compte de service des achats quand le script la demande. Il en déduit le projet, vérifie que le compte existe et crée un compte de publication distinct. Il configure les API et la fédération GitHub, puis ajoute les secrets Actions manquants au dépôt. Les secrets déjà saisis sont conservés. GitHub CLI peut demander une connexion. Si la CLI est absente, le script affiche les deux valeurs à reporter. Le script peut être relancé après une interruption.
 
-Dans **Play Console → Utilisateurs et autorisations**, inviter en une seule fois le compte de publication affiché à la fin. Sélectionner les trois applications et leurs droits de lecture, de test et de production (étape 2 ci-dessous).
+Si le fournisseur existe déjà pour **Generate Android App**, relancer cette commande depuis la version de `main` contenant **Publish Android Screenshots** avant le premier envoi de captures. Le script reconnaît l’ancienne condition et ajoute le nouveau workflow à la liste autorisée. Les deux workflows utilisent les mêmes secrets Actions.
+
+Dans **Play Console → Utilisateurs et autorisations**, sélectionner les trois applications pour le compte de publication. Accorder les droits de lecture, de test et de production ainsi que **Manage store presence** pour les captures.
 
 ## Configurer Google Cloud et GitHub une fois
 
 1. Dans le projet Google Cloud de ton choix, activer **Google Play Android Developer API**, **IAM Service Account Credentials API**, **Security Token Service API** et **Identity and Access Management API**. Créer un compte de service de publication, commun aux trois applications ou distinct par instrument.
-2. Dans **Play Console → Utilisateurs et autorisations**, inviter l’adresse du compte de service. Dans les autorisations par application, sélectionner les applications correspondantes, autoriser l’affichage des informations sur l’application et accorder les droits de déploiement sur les canaux de test et en production.
+2. Dans **Play Console → Utilisateurs et autorisations**, inviter l’adresse du compte de service. Dans les autorisations par application, sélectionner les applications correspondantes, autoriser l’affichage des informations sur l’application, le déploiement sur les canaux de test et en production, ainsi que la gestion de la fiche Play Store pour les captures.
 3. Dans **Google Cloud → IAM et administration → Fédération d’identité de charge de travail**, créer un pool dédié à ce dépôt et un fournisseur OIDC GitHub avec l’émetteur `https://token.actions.githubusercontent.com` et l’audience par défaut. Renseigner les mappages et la condition ci-dessous. Le dépôt GitHub est public, donc l’émetteur seul ne suffit pas à identifier ce workflow.
 
    | Attribut Google | Expression GitHub |
@@ -42,10 +44,10 @@ Dans **Play Console → Utilisateurs et autorisations**, inviter en une seule fo
    | `attribute.repository_id` | `assertion.repository_id` |
    | `attribute.environment` | `assertion.environment` |
 
-   Condition du fournisseur pour ce dépôt et son workflow sur `main` (les identifiants numériques appartiennent à `jeffaya/fretboard-hero`) :
+   La condition suivante autorise les deux workflows de publication du dépôt `jeffaya/fretboard-hero` sur `main`.
 
    ```text
-   assertion.repository_owner_id == '74216419' && assertion.repository_id == '1403065511' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == 'jeffaya/fretboard-hero/.github/workflows/generate-android-app.yml@refs/heads/main'
+   assertion.repository_owner_id == '74216419' && assertion.repository_id == '1403065511' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref in ['jeffaya/fretboard-hero/.github/workflows/generate-android-app.yml@refs/heads/main', 'jeffaya/fretboard-hero/.github/workflows/publish-android-screenshots.yml@refs/heads/main']
    ```
 
 4. Accorder le rôle **Utilisateur de Workload Identity** (`roles/iam.workloadIdentityUser`) **sur le compte de service** à l’identité du pool. Pour un compte commun, le membre est `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/1403065511`. Pour un compte par application, remplacer la fin `attribute.repository_id/1403065511` par `attribute.environment/google-play-guitar`, `attribute.environment/google-play-bass` ou `attribute.environment/google-play-ukulele` sur le compte correspondant. Utiliser le numéro numérique du projet qui héberge le pool.

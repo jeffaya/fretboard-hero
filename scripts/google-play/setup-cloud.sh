@@ -45,7 +45,11 @@ elif ! jq -e --arg n "$pool_path" 'any(.[]; .name == $n and .state == "ACTIVE" a
 fi
 args=(--location=global --workload-identity-pool="$pool")
 issuer=https://token.actions.githubusercontent.com
-condition="assertion.repository_owner_id == '74216419' && assertion.repository_id == '$repo_id' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == '$repo/.github/workflows/generate-android-app.yml@refs/heads/main'"
+repository_condition="assertion.repository_owner_id == '74216419' && assertion.repository_id == '$repo_id' && assertion.ref == 'refs/heads/main'"
+release_workflow="$repo/.github/workflows/generate-android-app.yml@refs/heads/main"
+screenshots_workflow="$repo/.github/workflows/publish-android-screenshots.yml@refs/heads/main"
+previous_condition="$repository_condition && assertion.workflow_ref == '$release_workflow'"
+condition="$repository_condition && assertion.workflow_ref in ['$release_workflow', '$screenshots_workflow']"
 mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.environment=assertion.environment'
 providers=$(gc iam workload-identity-pools providers list "${args[@]}" --format=json)
 if ! jq -e --arg n "$provider_path" 'all(.[]; .name == $n)' <<<"$providers" >/dev/null; then
@@ -56,20 +60,23 @@ if [[ $(jq length <<<"$providers") == 0 ]]; then
   gc iam workload-identity-pools providers create-oidc "$provider" "${args[@]}" --issuer-uri="$issuer" --attribute-mapping="$mapping" --attribute-condition="$condition"
 else
   info=$(gc iam workload-identity-pools providers describe "$provider" "${args[@]}" --format=json)
-  if ! jq -e --arg issuer "$issuer" --arg condition "$condition" '
+  if ! jq -e --arg issuer "$issuer" --arg condition "$condition" --arg previous "$previous_condition" '
     .state == "ACTIVE" and (.disabled != true) and .oidc.issuerUri == $issuer and
-    ((.oidc.allowedAudiences // []) | length == 0) and .attributeCondition == $condition and
+    ((.oidc.allowedAudiences // []) | length == 0) and (.attributeCondition == $condition or .attributeCondition == $previous) and
     .attributeMapping["attribute.repository_id"] == "assertion.repository_id" and
     .attributeMapping["google.subject"] == "assertion.sub" and
     .attributeMapping["attribute.environment"] == "assertion.environment"' <<<"$info" >/dev/null; then
-    echo "Le fournisseur existant diffère du workflow attendu. Vérifier sa configuration." >&2
+    echo "Le fournisseur existant diffère de la configuration attendue. Vérifier sa configuration." >&2
     exit 1
+  fi
+  if [[ $(jq -r '.attributeCondition' <<<"$info") == "$previous_condition" ]]; then
+    gc iam workload-identity-pools providers update-oidc "$provider" "${args[@]}" --attribute-condition="$condition"
   fi
 fi
 gc iam service-accounts add-iam-policy-binding "$email" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/$pool_path/attribute.repository_id/$repo_id" --condition=None --format=none
 
-echo "Dans Play Console, inviter $email sur Guitare, Basse et Ukulélé : lecture des informations, versions de test et versions de production."
+echo "Dans Play Console, accorder à $email la lecture des informations, les versions de test et de production et la gestion de la fiche Play Store pour Guitare, Basse et Ukulélé."
 if ! command -v gh >/dev/null; then
   echo "GitHub CLI est absent. Ajouter les secrets Actions manquants dans le dépôt avec les valeurs suivantes."
   echo "GCP_WORKLOAD_IDENTITY_PROVIDER=$provider_path"

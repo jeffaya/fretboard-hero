@@ -368,13 +368,13 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Start the distribution workflow trusted by the Google OIDC provider
+      - name: Start Publish Android Screenshots
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE_PLAN: ${{ needs.store-image-plan.outputs.google_matrix }}
         run: |
-          run_url=$(jq -n --arg plan "$IMAGE_PLAN" '{ref:"main", inputs:{instrument:"all",publish:"build-only",image_plan:$plan}, return_run_details:true}' |
-            gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "repos/$GITHUB_REPOSITORY/actions/workflows/generate-android-app.yml/dispatches" --input - --jq .html_url)
+          run_url=$(jq -n --arg plan "$IMAGE_PLAN" '{ref:"main", inputs:{image_plan:$plan}, return_run_details:true}' |
+            gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "repos/$GITHUB_REPOSITORY/actions/workflows/publish-android-screenshots.yml/dispatches" --input - --jq .html_url)
           test -n "$run_url"
           echo "Google Play publication: $run_url" >> "$GITHUB_STEP_SUMMARY"
 
