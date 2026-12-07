@@ -4,6 +4,7 @@ const instruments = require('../../app/instruments.json');
 const maxCode = 2100000000;
 const title = /^Generate Android App · (all|guitar|bass-4|ukulele) · versionName (\S+) · versionCode (\d+)(?: ·|$)/;
 const job = /^Build (all|guitar|bass-4|ukulele) · versionName (\S+) · versionCode (\d+)$/;
+const imageRuns = new Set(['Publish store listing images', 'Generate Google Play screenshots', 'Generate and publish Google Play screenshots']);
 
 async function* pages(get, path, key) {
   for (let page = 1; ; page++) {
@@ -17,6 +18,7 @@ async function buildHistory(get, currentId, branch = 'main') {
   const records = [];
   const runs = pages(get, '/actions/workflows/generate-android-app.yml/runs?event=workflow_dispatch&branch=' + encodeURIComponent(branch), 'workflow_runs');
   for await (const run of runs) {
+    if (imageRuns.has(run.display_title)) continue;
     const sameRun = String(run.id) === currentId;
     if (!sameRun && run.status !== 'completed') continue;
     let match = title.exec(run.display_title);

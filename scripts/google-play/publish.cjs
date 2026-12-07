@@ -19,10 +19,10 @@ const states = {
 };
 
 function playClient(token) {
-  return async (method, endpoint, body) => {
+  return async (method, endpoint, body, mediaType = 'application/octet-stream') => {
     const binary = Buffer.isBuffer(body);
     const headers = { Authorization: 'Bearer ' + token };
-    if (body !== undefined) headers['Content-Type'] = binary ? 'application/octet-stream' : 'application/json';
+    if (body !== undefined) headers['Content-Type'] = binary ? mediaType : 'application/json';
     const response = await fetch(api + endpoint, {
       method, headers, body: binary ? body : JSON.stringify(body),
       redirect: 'error', signal: AbortSignal.timeout(binary ? 600_000 : 60_000)
@@ -70,10 +70,20 @@ function matchesArchivedBundle(env, digest, gh = args => execFileSync('gh', args
   return false;
 }
 
-async function publish({ appId, track, version, code, sha, bundle, notes, request, wait = delay, matchesArchive = () => false }) {
+async function publish({ appId, track, version, code, sha, bundle, notes, request, wait = delay, matchesArchive = () => false, imageGroups }) {
   if (!['internal', 'production'].includes(track)) throw Error('Expected an internal or production track');
   if (!/^[1-9]\d*$/.test(code) || Number(code) > 2100000000) throw Error('Invalid version code');
   if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('Missing build commit');
+  let prepared, imagePublisher;
+  if (imageGroups !== undefined) {
+    if (track !== 'production') throw Error('Generated Play screenshots require the production track.');
+    if (!Array.isArray(imageGroups) || imageGroups.some(group => group.provider !== 'google-play' || group.appId !== appId ||
+      !['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots'].includes(group.type))) {
+      throw Error('Generated screenshots must belong to the selected Google Play application.');
+    }
+    imagePublisher = await import('../../stores/tools/publish/google.mjs');
+    prepared = await imagePublisher.prepareGoogleImages(imageGroups);
+  }
   const base = prefix + encodeURIComponent(appId);
   const name = releaseName(version, code);
   const legacyName = legacyReleaseName(sha, version, code);
@@ -116,14 +126,16 @@ async function publish({ appId, track, version, code, sha, bundle, notes, reques
   const previous = await lifecycle();
   const previousState = stateOf(previous);
   const previouslySubmitted = states[previousState] && previousState !== 'DRAFT';
-  if (previous?.releaseName === legacyName && previouslySubmitted) {
+  if (!prepared && previous?.releaseName === legacyName && previouslySubmitted) {
     return confirmStatus('Already submitted', previous);
   }
   const edit = await request('POST', base + '/edits', {});
+  if (!edit.id) throw Error('Google Play did not return an edit ID.');
   const editPath = base + '/edits/' + encodeURIComponent(edit.id);
   let committed = false;
   let operation = 'Submitted';
   let verifiedSummary;
+  let galleryStatus;
   try {
     const { tracks = [] } = await request('GET', editPath + '/tracks');
     const target = tracks.find(t => t.track === track)?.releases || [];
@@ -136,7 +148,8 @@ async function publish({ appId, track, version, code, sha, bundle, notes, reques
     if (existing && !matchesBundle(existing) && !legacyBuild && !matchesArchive(existing.sha256)) {
       throw Error('This version code belongs to another build. Choose a higher code or use the original signed bundle.');
     }
-    if (previous?.releaseName === name && previouslySubmitted) {
+    let releaseChanged = false;
+    if ((previous?.releaseName === name || previous?.releaseName === legacyName) && previouslySubmitted) {
       if (!existing) throw Error('Cannot verify the bundle for the existing Play release. Retry this instrument.');
       operation = 'Already submitted';
       verifiedSummary = previous;
@@ -150,6 +163,15 @@ async function publish({ appId, track, version, code, sha, bundle, notes, reques
         operation = 'Submitted using the existing Play bundle';
       }
       await request('PUT', editPath + '/tracks/' + track, { track, releases: [release] });
+      releaseChanged = true;
+    }
+    if (prepared) {
+      galleryStatus = await imagePublisher.stageGoogleImages({
+        packageName: appId, editPath, prepared, request, verifyOnly: previousState === 'IN_REVIEW'
+      });
+    }
+    if (releaseChanged || galleryStatus?.changed) {
+      if (prepared) await request('POST', editPath + ':validate');
       const commit = editPath + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW';
       try {
         await request('POST', commit);
@@ -168,7 +190,9 @@ async function publish({ appId, track, version, code, sha, bundle, notes, reques
     }
   }
 
-  return confirmStatus(operation, verifiedSummary);
+  const result = await confirmStatus(operation, verifiedSummary);
+  if (galleryStatus) result.message += ' · Play galleries: ' + galleryStatus.changed + ' submitted, ' + galleryStatus.unchanged + ' already current';
+  return result;
 }
 
 async function main() {
@@ -181,8 +205,18 @@ async function main() {
   try {
     if (!env.PLAY_ACCESS_TOKEN) throw Error('Missing Google Play access token');
     const bundle = fs.readFileSync(path.join('dist', 'fretboard-hero-' + instrument + '-store-release.aab'));
+    let imageGroups;
+    if (env.STORE_ASSET_ROOT || env.STORE_SELECTION) {
+      if (!env.STORE_ASSET_ROOT || !env.STORE_SELECTION) throw Error('Provide both STORE_ASSET_ROOT and STORE_SELECTION for generated screenshots.');
+      const selection = JSON.parse(env.STORE_SELECTION);
+      if (selection.provider !== 'google-play' || selection.instrument !== instruments[instrument].iconKey) {
+        throw Error('The selected Play gallery does not match the signed instrument.');
+      }
+      const { generatedGroups } = await import('../../stores/tools/publish/run.mjs');
+      imageGroups = await generatedGroups(selection, env.STORE_ASSET_ROOT);
+    }
     result = await publish({ appId, track: env.PLAY_TRACK, version: env.VERSION_NAME, code: env.VERSION_CODE,
-      sha: env.GITHUB_SHA, bundle, notes, request: playClient(env.PLAY_ACCESS_TOKEN),
+      sha: env.GITHUB_SHA, bundle, notes, imageGroups, request: playClient(env.PLAY_ACCESS_TOKEN),
       matchesArchive: digest => matchesArchivedBundle(env, digest) });
   } catch (error) {
     result = { ok: false, message: error.message };

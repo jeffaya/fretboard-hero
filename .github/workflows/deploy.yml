@@ -9,8 +9,31 @@ on:
     branches:
       - main
 
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Store listing images
+        type: choice
+        default: publish
+        options: [publish, preview]
+      provider:
+        description: Store
+        type: choice
+        default: all
+        options: [all, google-play, app-store]
+      instrument:
+        description: Instrument
+        type: choice
+        default: all
+        options: [all, guitar, bass, ukulele]
+      locale:
+        description: Listing language (all, fr, en-US, etc.)
+        type: string
+        default: all
+
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: ${{ github.event_name == 'workflow_dispatch' && format('store-images-{0}', github.run_id) || format('deploy-{0}', github.ref) }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -22,6 +45,7 @@ env:
 
 jobs:
   regression:
+    if: github.event_name != 'workflow_dispatch'
     name: Regression
     runs-on: windows-latest
     timeout-minutes: 10
@@ -34,6 +58,14 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
+      - name: Store image generation and publication tests
+        working-directory: stores/tools
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tests = Get-ChildItem publish/*.test.mjs, bulk/*.test.cjs, bulk.test.cjs, fast-server.test.cjs
+          node --test $tests.FullName
+        shell: pwsh
       - name: Check generated public pages and sitemap
         run: node scripts/build-seo.mjs --check
       - name: Access, native sync and package regression tests
@@ -43,6 +75,7 @@ jobs:
           node --test $tests.FullName
           if ($LASTEXITCODE -ne 0) { throw "Regression tests failed" }
   android:
+    if: github.event_name != 'workflow_dispatch'
     name: Android / insets and optimized release
     runs-on: windows-latest
     timeout-minutes: 25
@@ -168,6 +201,7 @@ jobs:
             node tests/browser/server.cjs > "$RUNNER_TEMP/web-server.log" 2>&1 &
             node tests/browser/android-device-microphone.cjs
   browser:
+    if: github.event_name != 'workflow_dispatch'
     name: Browser / ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.shard && 20 || 15 }}
@@ -238,7 +272,7 @@ jobs:
 
   required:
     name: Required regressions
-    if: always()
+    if: always() && github.event_name != 'workflow_dispatch'
     needs: [regression, android, android-microphone, browser]
     runs-on: ubuntu-latest
     steps:
@@ -276,3 +310,114 @@ jobs:
 
       - name: Check production pages, legacy redirect and sitemap
         run: node scripts/smoke-production.mjs
+
+  store-image-plan:
+    name: Select store images
+    needs: required
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && needs.required.result == 'success')) }}
+    runs-on: ubuntu-latest
+    outputs:
+      google_ready: ${{ steps.plan.outputs.google_ready }}
+      google_matrix: ${{ steps.plan.outputs.google_matrix }}
+      apple_ready: ${{ steps.plan.outputs.apple_ready }}
+      apple_matrix: ${{ steps.plan.outputs.apple_matrix }}
+    env:
+      PUSH_BASE: ${{ github.event.before }}
+      STORE_PROVIDER: ${{ inputs.provider || 'all' }}
+      STORE_INSTRUMENT: ${{ inputs.instrument || 'all' }}
+      STORE_LOCALE: ${{ inputs.locale || 'all' }}
+    steps:
+      - name: Check publication branch
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main to publish store images."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/
+            /stores/tools/publish/
+            /stores/tools/package*.json
+            /stores/google-play/requirements.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: detect
+        run: node stores/tools/publish/run.mjs detect
+      - name: Check out final listing assets
+        if: steps.detect.outputs.needed == 'true'
+        run: |
+          git sparse-checkout add '/stores/google-play/*/*/phone/' '/stores/google-play/*/*/tablet-7/' '/stores/google-play/*/*/tablet-10/' '/stores/google-play/*/*/icon/' '/stores/apple-app-store/*/*/iphone/' '/stores/apple-app-store/*/*/ipad/'
+          npm ci --prefix stores/tools --no-audit --no-fund
+      - id: plan
+        if: steps.detect.outputs.needed == 'true'
+        run: node stores/tools/publish/run.mjs plan
+
+  start-store-image-upload:
+    name: Start Google Play image publication
+    needs: store-image-plan
+    if: needs.store-image-plan.outputs.google_ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the distribution workflow trusted by the Google OIDC provider
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_PLAN: ${{ needs.store-image-plan.outputs.google_matrix }}
+        run: |
+          run_url=$(jq -n --arg plan "$IMAGE_PLAN" '{ref:"main", inputs:{instrument:"all",publish:"build-only",image_plan:$plan}, return_run_details:true}' |
+            gh api --method POST -H 'X-GitHub-Api-Version: 2022-11-28' "repos/$GITHUB_REPOSITORY/actions/workflows/generate-android-app.yml/dispatches" --input - --jq .html_url)
+          test -n "$run_url"
+          echo "Google Play publication: $run_url" >> "$GITHUB_STEP_SUMMARY"
+
+  apple-store-images:
+    name: Publish App Store screenshots
+    needs: store-image-plan
+    if: needs.store-image-plan.outputs.apple_ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'publish')
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.store-image-plan.outputs.apple_matrix || '{"include":[]}') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: app-store-${{ matrix.instrument }}
+    concurrency:
+      group: app-store-${{ matrix.instrument }}
+      queue: max
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Reconcile current main even when an older run is retried.
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /app/instruments.json
+            /scripts/google-play/notes.cjs
+            /stores/tools/publish/
+            /stores/tools/package*.json
+            /stores/google-play/requirements.json
+            /stores/apple-app-store/${{ matrix.instrument }}/*/iphone/
+            /stores/apple-app-store/${{ matrix.instrument }}/*/ipad/
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --prefix stores/tools --no-audit --no-fund
+      - name: Upload ${{ matrix.instrument }} screenshots to App Store Connect
+        env:
+          STORE_SELECTION: ${{ toJSON(matrix) }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node stores/tools/publish/run.mjs publish

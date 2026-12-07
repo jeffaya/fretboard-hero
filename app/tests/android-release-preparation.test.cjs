@@ -23,6 +23,9 @@ test('read numeric legacy titles and completed build jobs including retries and 
   const title = 'Generate Android App · all · versionName ';
   const run = (id, text, conclusion, status = 'completed') => ({id, head_sha:String(id).repeat(40), head_branch:'main', display_title:title + text, status, conclusion});
   const runs = [
+    {id:8, display_title:'Generate Google Play screenshots', status:'completed', conclusion:'success'},
+    {id:7, display_title:'Generate and publish Google Play screenshots', status:'completed', conclusion:'success'},
+    {id:6, display_title:'Publish store listing images', status:'completed', conclusion:'success'},
     run(5,'auto · versionCode auto', null, 'in_progress'),
     run(4,'auto · versionCode 12 · production','failure'),
     run(3,'auto · versionCode 11 · build-only','success'),
