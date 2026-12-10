@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Google Play screenshot operation
+        description: Google Play listing image operation
         type: choice
         default: generate-and-publish-screenshots
         options: [generate-and-publish-screenshots, generate-screenshots]
@@ -18,10 +18,10 @@ on:
         type: string
         default: all
       device:
-        description: Google Play device
+        description: Listing images (desktop is ZIP only)
         type: choice
         default: all
-        options: [all, phone, tablet-7, tablet-10]
+        options: [all, phone, tablet-7, tablet-10, desktop, feature-graphic]
       image_plan:
         description: Prepared Google Play images selected by Deploy (normally leave blank)
         required: false
@@ -43,9 +43,11 @@ jobs:
       matrix: ${{ steps.locales.outputs.matrix }}
     steps:
       - name: Check publication branch
-        if: inputs.mode == 'generate-and-publish-screenshots' && github.ref != 'refs/heads/main'
+        if: >-
+          inputs.mode == 'generate-and-publish-screenshots' && github.ref != 'refs/heads/main' &&
+          (inputs.image_plan != '' || inputs.device != 'desktop')
         run: |
-          echo "::error::Select main to publish Google Play screenshots."
+          echo "::error::Select main to publish Google Play listing images."
           exit 1
       - name: Check the tracked gallery selection
         if: inputs.image_plan != ''
@@ -90,7 +92,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.gallery-plan.outputs.matrix) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -101,6 +103,7 @@ jobs:
             /scripts/google-play/notes.cjs
             /web/
             /stores/tools/
+            /stores/google-play/requirements.json
             /stores/google-play/guitar/en-US/source/layout/assets/
             /stores/google-play/*/*/source/layout/panorama.html
             /stores/google-play/guitar/*/source/copy.json
@@ -193,14 +196,19 @@ jobs:
       - name: Link the gallery ZIP
         env:
           ARTIFACT_URL: ${{ steps.archive.outputs.artifact-url }}
-        run: echo "[Download Google Play galleries]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "[Download Google Play galleries]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$STORE_DEVICE" == all || "$STORE_DEVICE" == desktop ]]; then
+            echo 'Upload the images in each desktop/ folder manually in Play Console. The publishing API has no desktop slot.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   store-images:
     name: "Publish Google Play listing images · ${{ matrix.instrument }}"
     needs: [gallery-plan, gallery-archive]
     if: >-
       ${{ !cancelled() && needs.gallery-plan.result == 'success' && github.ref == 'refs/heads/main' &&
-          inputs.mode == 'generate-and-publish-screenshots' && (inputs.image_plan != '' || needs.gallery-archive.result == 'success') }}
+          inputs.mode == 'generate-and-publish-screenshots' &&
+          (inputs.image_plan != '' || (inputs.device != 'desktop' && needs.gallery-archive.result == 'success')) }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(inputs.image_plan || needs.gallery-archive.outputs.publish_matrix || '{"include":[]}') }}

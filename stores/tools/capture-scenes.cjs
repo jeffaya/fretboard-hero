@@ -278,6 +278,12 @@ async function createCaptureWorker(browser, {baseURL, variant, locale, language,
             };
           }, {language, appInstrument, screen, target});
           if (errors.length) throw new Error(errors.join('\n'));
+          // A feature graphic needs the verified live home DOM, not a flattened viewport.
+          if (id === '00-home' && options.renderHome) {
+            const bytes = await options.renderHome(page);
+            if (errors.length) throw new Error(errors.join('\n'));
+            return {bytes, evidence};
+          }
           const {data} = await cdp.send('Page.captureScreenshot', {
             format, ...(format === 'jpeg' ? {quality} : {}), optimizeForSpeed: true,
             fromSurface: true, captureBeyondViewport: scale !== 1,
@@ -287,6 +293,14 @@ async function createCaptureWorker(browser, {baseURL, variant, locale, language,
           const dimensions = await require('sharp')(bytes).metadata();
           if (dimensions.width !== Math.round(target.width * target.dpr * scale) || dimensions.height !== Math.round(target.height * target.dpr * scale)) {
             throw new Error('Incorrect capture dimensions: ' + dimensions.width + 'x' + dimensions.height);
+          }
+          // Desktop goes straight to the ZIP, without the Play publisher's image checks.
+          if (target.id === 'desktop') {
+            const rule = require('../google-play/requirements.json').screenshotGroups.desktop;
+            if (bytes.length > rule.maxBytes || dimensions.hasAlpha !== rule.alpha ||
+                dimensions.channels !== 3 || dimensions.depth !== 'uchar' || dimensions.format !== format) {
+              throw new Error('Invalid desktop capture: ' + id);
+            }
           }
           images.push(bytes);
           evidenceByShot.push(evidence);

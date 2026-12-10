@@ -4,6 +4,12 @@ Guide commun à toutes les applications et langues de `stores/google-play/`.
 Les tailles ci-dessous sont en pixels. Conserver l'arborescence existante :
 `<instrument>/<locale>/icon/`, `phone/`, `tablet-7/`, `tablet-10/`, `desktop/`, `android-xr/`.
 
+## Génération multilingue
+
+Dans **Actions → Publish Android Screenshots**, le choix `all` génère les galeries téléphone, tablette et ordinateur ainsi que les 42 images de présentation des trois instruments dans les 14 langues. Pour ne refaire que les bannières, choisir `feature-graphic` dans **device**. Le mode `generate-screenshots` produit une archive de contrôle. Sur `main`, le mode `generate-and-publish-screenshots` publie les formats compatibles.
+
+Chaque bannière reprend le logo, le slogan et les dix rubriques de l’accueil de l’instrument sélectionné. Elle se trouve dans `<instrument>/<locale>/icon/feature-graphic-1024x500.png`. Les huit captures de chaque dossier `desktop/` sont à déposer dans Play Console. Le choix `desktop` produit uniquement le ZIP. Android XR est exclu. Voir le [guide de génération](../README.md#generate-the-localized-galleries-in-one-run).
+
 ## Formats de livraison
 
 | Élément | Taille d'export du projet | Format | Quantité / poids maximal par image |
@@ -41,7 +47,9 @@ Les fichiers `.txt` sont facultatifs si les trois blocs `text` du README de la l
 
 Les plateformes optionnelles sont contrôlées lorsque leur dossier existe. Le validateur accepte les quantités autorisées, sans imposer systématiquement huit captures. Il vérifie les dimensions réelles, le format, les canaux et la profondeur de couleur, le poids, le décodage complet et les limites de texte. Le rapport comprend une empreinte SHA-256 par fichier. Une erreur remplace l'ancien rapport de réussite par un rapport d'échec.
 
-Depuis la racine du dépôt :
+## Anciens visuels statiques
+
+Ces commandes historiques reconstruisent les visuels liés au partage du site. Pour les bannières localisées, utiliser le workflow décrit plus haut.
 
 ```sh
 npm --prefix stores/tools ci

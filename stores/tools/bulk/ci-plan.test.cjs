@@ -17,12 +17,15 @@ test('all 42 listings run exactly once with three or four concurrent workers on 
   assert.throws(() => selectBatch(options, { id: 'invalid', listings: ['bass/unknown'] }), /Invalid/);
 });
 
-test('only phone posters for the six scripts needing Noto get a font package', () => {
+test('phone posters and standalone feature graphics get the selected script fonts', () => {
   const { include } = plan(selection([], {}));
   const withFont = pkg => include.filter(job => job.fonts.includes(pkg)).map(job => job.id).sort();
   assert.deepEqual(withFont('fonts-noto-core'), ['ar', 'bn-BD', 'hi-IN']);
   assert.deepEqual(withFont('fonts-noto-cjk'), ['ja-JP', 'ko-KR', 'zh-CN']);
   assert.equal(include.filter(job => !job.fonts.length).length, 6);
+  for (const device of ['phone', 'feature-graphic']) {
+    assert.deepEqual(plan(selection(['--device', device], {})).include, include);
+  }
   const tablets = plan(selection(['--device', 'tablet-7'], {}));
   assert(tablets.include.every(job => job.fonts.length === 0));
 });

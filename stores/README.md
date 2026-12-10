@@ -24,7 +24,17 @@ Open **Actions → Publish Android Screenshots → Run workflow**. Select an ins
 | `generate-screenshots` | Generate a downloadable `google-play-galleries` ZIP. |
 | `generate-and-publish-screenshots` on `main` (default) | Generate the selected galleries and upload the verified images from that run to Google Play. |
 
-The defaults cover guitar, bass and ukulele in all 14 listing languages on phones and both Play tablet profiles. A full run distributes 42 instrument and language combinations across 12 runners. Each language has its own manifest in the ZIP. Use **Generate Android App** for signed Android builds and internal or production releases.
+The default `all` selection covers guitar, bass and ukulele in all 14 listing languages. A full run distributes 42 listings across 12 runners. Each language has its own manifest in the ZIP. Use **Generate Android App** for signed Android builds and releases.
+
+| Device selection | Output per listing | Delivery in publish mode |
+| --- | --- | --- |
+| `phone`, `tablet-7`, `tablet-10` | Eight numbered images per device | Google Play and ZIP |
+| `feature-graphic` | One opaque 1024 × 500 PNG in `icon/feature-graphic-1024x500.png` | Google Play and ZIP |
+| `desktop` | Eight 1920 × 1080 screenshots in `desktop/` | ZIP for manual upload in Play Console |
+
+For the 42 banners alone, select **feature-graphic** and leave both instrument and locale on **all**. The renderer uses an isolated copy of the current home screen, including the localized logo, tagline, ten instrument-specific actions, icons, colors, text direction and concert background. Non-English guitar banners use the app’s translated “CAGED chords” label. The archive and publisher check the banner’s SHA-256 against its manifest. This operation leaves the launcher icon and screenshot galleries untouched.
+
+The [Play image types](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType) do not include desktop or XR. A desktop-only run finishes before authentication. XR is excluded from generation and publication.
 
 To generate the same files locally with Node from `.node-version`, install the dependencies and Chromium once:
 
@@ -39,9 +49,9 @@ On Linux, install `fonts-noto-core` and `fonts-noto-cjk` for multilingual poster
 npm --prefix stores/tools run capture:all
 ```
 
-For just the phone galleries, add `-- --device phone`. For one French bass listing use `-- --device phone --locale fr --instrument bass`. The worker count can be set using `--workers`. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select an existing Chromium executable.
+For just the phone galleries, add `-- --device phone`. For the Japanese guitar banner, use `-- --device feature-graphic --locale ja --instrument guitar`. The worker count can be set using `--workers`. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select an existing Chromium executable.
 
-Each run creates a complete directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet galleries show the app at their own screen size. Each listing also includes an extra Home capture per device in `source/home/`, keeping the eight established Play slots available. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
+Each run creates a directory under `dist/store-captures/`. The manifest lists the route, locale, device and file for each capture. Phone galleries use the existing eight-panel artwork and localized wordmarks. Tablet and desktop galleries show the app at their own screen size. Each screenshot gallery includes an extra Home capture in `source/home/` for review. The images are prepared from the web build. Apple uploads use the native iPhone/iPad assets described below.
 
 Publication reads `stores/google-play/<instrument>/<locale>/<device>/` inside the archive from the same run. It verifies the commit, file order and all eight images for each selected slot. Captures of the home screen remain in `source/home/` for review. When Google Play has no listing for a selected language, the publisher creates it in the same Play edit using the app name, short description and full description from that instrument’s localized README. Existing listings keep their current text. Changes to tracked banners and other final artwork use the synchronization described below.
 
