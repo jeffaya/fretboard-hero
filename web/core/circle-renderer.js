@@ -8,20 +8,20 @@
   function mount(svg){
     svg.setAttribute('viewBox','0 0 600 600');svg.replaceChildren();
     const labels=[],dial={angle:0,target:0,selected:0,frame:0,onSelect:null,drag:null};
-    svg.append(el('circle',{cx:300,cy:300,r:286,fill:'#071021',stroke:'#ba65ff','stroke-width':2}));
-    [270,210,150,92].forEach((r,i)=>svg.append(el('circle',{cx:300,cy:300,r,fill:'none',stroke:i%2?'#c458ee':'#376b91','stroke-width':1.5})));
+    svg.append(el('circle',{cx:300,cy:300,r:286,fill:'#071021',stroke:'var(--ui-blue)','stroke-width':2}));
+    [270,210,150,92].forEach((r,i)=>svg.append(el('circle',{cx:300,cy:300,r,fill:'none',stroke:i%2?'#25618c':'#376b91','stroke-width':1.5})));
     for(let i=0;i<12;i++){const a=point(92,i*30-15),b=point(270,i*30-15);svg.append(el('path',{d:`M${a}L${b}`,stroke:'#ffffff18'}))}
     // The material, windows and degrees never rotate; only note positions move.
-    svg.append(el('path',{d:sector(150,270,-45,45),fill:'#70208055',stroke:'#ff74ef','stroke-width':2}));
+    svg.append(el('path',{d:sector(150,270,-45,45),fill:'#12649666',stroke:'var(--ui-blue)','stroke-width':2}));
     svg.append(el('path',{d:sector(92,150,-15,15),fill:'#136e8055',stroke:'#70f7ff','stroke-width':2}));
     [[-30,'IV','ii'],[0,'I','vi'],[30,'V','iii']].forEach(([a,major,minor])=>{
-      [[260,major],[200,minor]].forEach(([r,text])=>{const [x,y]=point(r,a);svg.append(el('text',{x,y,fill:'#edb5fa','text-anchor':'middle','dominant-baseline':'central','font-size':14},text))});
+      [[260,major],[200,minor]].forEach(([r,text])=>{const [x,y]=point(r,a);svg.append(el('text',{x,y,fill:'#a8dfff','text-anchor':'middle','dominant-baseline':'central','font-size':14},text))});
     });
     const [dx,dy]=point(139,0);svg.append(el('text',{x:dx,y:dy,fill:'#70f7ff','text-anchor':'middle','font-size':13},'vii°'));
     for(let i=0;i<12;i++)for(let ring=0;ring<3;ring++){
       const text=el('text',{'data-no-i18n':'','text-anchor':'middle','dominant-baseline':'central',fill:'#7d8ca8','font-size':ring===0?26:ring===1?20:16,'font-weight':800,'pointer-events':'none'});svg.append(text);labels.push({i,ring,text});
     }
-    svg.append(el('circle',{cx:300,cy:300,r:86,fill:'#090e21',stroke:'#ba65ff','stroke-width':2}));
+    svg.append(el('circle',{cx:300,cy:300,r:86,fill:'#090e21',stroke:'var(--ui-blue)','stroke-width':2}));
     svg.append(el('text',{x:300,y:282,fill:'#aabbd4','text-anchor':'middle','font-size':13,'letter-spacing':2},'CIRCLE OF FIFTHS'));
     const title=el('text',{'data-no-i18n':'',x:300,y:322,fill:'#fff','text-anchor':'middle','font-size':34,'font-weight':800});svg.append(title);
     const subtitle=el('text',{'data-no-i18n':'',x:300,y:346,fill:'#70f7ff','text-anchor':'middle','font-size':15});svg.append(subtitle);

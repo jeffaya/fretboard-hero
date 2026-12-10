@@ -108,6 +108,88 @@
     });
   }
 
+  function createTransitions(panel, instrument, svgEl, advance) {
+    const {text,note}=FretboardI18n;
+    const section=document.createElement('section');
+    section.className='fh-transitions';
+    section.innerHTML='<h3>Chord transitions</h3><div class="fh-transition-pair"></div><div class="fh-transition-modes" role="group"></div><div class="fh-transition-position"><button type="button" data-shape-prev aria-label="Previous position">‹</button><span data-shape-label></span><button type="button" data-shape-next aria-label="Next position">›</button></div><div class="fh-transition-board"><p data-scale></p><svg role="img" aria-label="Fretboard"></svg><div class="fh-transition-legend"></div></div><div class="fh-transition-levels" role="group"></div><div class="fh-transition-result"><h3>Suggested transition</h3><div class="fh-transition-notes"></div><svg role="img" aria-label="Tablature"></svg><p data-target></p></div><button type="button" class="fh-transition-next">Next transition →</button>';
+    panel.querySelector('.fh-sequence').after(section);
+    const get=s=>section.querySelector(s);
+    let mode='overlay', level='intermediate', position=0, selection;
+    const modes=[['penta','Penta'],['barre',instrument.family==='guitar'?'Barre chord':instrument.family==='bass'?'Arpeggio':'Chord'],['positions',instrument.family==='guitar'?'CAGED':'Positions'],['overlay','Overlay']];
+    function buttons(selector,items,choose) {
+      return items.map(([id,label])=>{
+        const b=document.createElement('button');b.type='button';b.textContent=text(label);
+        b.dataset.value=id;b.addEventListener('click',()=>choose(id));get(selector).append(b);return b;
+      });
+    }
+    const modeButtons=buttons('.fh-transition-modes',modes,value=>{mode=value;if(mode==='barre')position=0;render()});
+    const levels=buttons('.fh-transition-levels',[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']],value=>{level=value;render()});
+    get('[data-shape-prev]').addEventListener('click',()=>{position=(position+selection.data.alternatives.length-1)%selection.data.alternatives.length;render()});
+    get('[data-shape-next]').addEventListener('click',()=>{position=(position+1)%selection.data.alternatives.length;render()});
+    get('.fh-transition-next').addEventListener('click',advance);
+    const pcLabel=(key,pc)=>note(key.scale[key.scalePCs.findIndex(p=>(p+9)%12===pc)]||FretboardChords.roots[pc]);
+    function render() {
+      if(!selection)return;
+      const {key,from,to}=selection;
+      const data=CircleHarmonyData.transition(key,from,to,instrument,position,level);selection.data=data;
+      const {start,end,alternatives,board,penta,tones,maxFret,phrase}=data;
+      modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===mode)));
+      levels.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===level)));
+      get('.fh-transition-position').hidden=!['overlay','positions'].includes(mode);
+      get('[data-shape-label]').textContent=note(to.symbol)+' · '+(end.shape?end.shape+' · ':'')+(position+1)+' / '+alternatives.length;
+      const pair=get('.fh-transition-pair');pair.replaceChildren();
+      for(const [chord,grip] of [[from,start],[to,end]]) {
+        const figure=document.createElement('figure'), title=document.createElement('strong');
+        title.textContent=note(chord.symbol);figure.append(title);
+        const svg=svgEl('svg',{viewBox:'0 0 177 128',role:'img','data-no-i18n':''});
+        drawDiagram(svg,{...chord,frets:grip.frets},null,chord.symbol,note,svgEl);
+        // Render the index barre using the existing diagram geometry and curated fingering.
+        const pressed=grip.frets.filter(f=>f>0), first=Math.max(...pressed)>4?Math.min(...pressed):1;
+        const rows=Math.max(4,...pressed.map(f=>f-first+1));
+        for(const barre of grip.barres||[]) {
+          const y=22+(barre.fret-first+.5)*76/rows;
+          svg.insertBefore(svgEl('line',{x1:28+120*barre.from/(chord.tuning.length-1),x2:28+120*barre.to/(chord.tuning.length-1),y1:y,y2:y,stroke:'var(--ui-blue)','stroke-width':5,'stroke-linecap':'round'}),svg.children[rows+2]);
+        }
+        figure.append(svg);pair.append(figure);
+      }
+      const showPenta=mode==='penta'||mode==='overlay', showChord=mode!=='penta';
+      get('[data-scale]').textContent=(showPenta?FretboardI18n.keyName(key.scale[5],'minor')+' '+text('Pentatonic'):'')+(showPenta&&showChord?' + ':'')+(showChord?note(to.symbol):'');
+      const svg=get('.fh-transition-board svg'), strings=from.tuning.length, height=40+strings*27, dx=330/maxFret;
+      svg.setAttribute('viewBox','0 0 370 '+height);svg.replaceChildren();
+      const add=(tag,attrs,label)=>svg.append(svgEl(tag,attrs,label));
+      const x=f=>28+f*dx,y=s=>30+(strings-1-s)*27;
+      for(let f=0;f<=maxFret;f++){
+        add('text',{x:x(f),y:13,'text-anchor':'middle',class:'fh-board-label'},String(f));
+        if(f)add('line',{x1:x(f)-dx/2,x2:x(f)-dx/2,y1:20,y2:height-16,stroke:'#425a73'});
+      }
+      from.stringNames.forEach((name,s)=>{add('line',{x1:18,x2:366,y1:y(s),y2:y(s),stroke:'#8299b2'});add('text',{x:3,y:y(s)+4,class:'fh-board-label'},note(name));});
+      const chordAt=n=>instrument.family==='bass'?tones.includes(n.pc):end.frets[n.string]===n.fret;
+      const marker=(n,fill,stroke,ink)=>{add('circle',{cx:x(n.fret),cy:y(n.string),r:Math.min(10,dx*.43),fill,stroke,'stroke-width':1.7});add('text',{x:x(n.fret),y:y(n.string)+3.5,'text-anchor':'middle',fill:ink,'font-size':10,'font-weight':800},pcLabel(key,n.pc));};
+      for(const n of board){
+        const p=showPenta&&penta.includes(n.pc),c=showChord&&chordAt(n);
+        if(p||c)marker(n,c?'var(--ui-green)':n.pc===(key.scalePCs[5]+9)%12?'var(--ui-purple)':'#702060',p&&c?'var(--ui-purple)':'none',c?'#06251e':'#fff');
+      }
+      if(mode==='overlay'){
+        add('polyline',{points:phrase.map(n=>x(n.fret)+','+y(n.string)).join(' '),fill:'none',stroke:'var(--feedback-close)','stroke-width':2,'stroke-dasharray':'3 3'});
+        phrase.forEach((n,i)=>{const color=i===phrase.length-1?'var(--ui-green)':'var(--feedback-close)';marker(n,'#101d30',color,color)});
+      }
+      const legend=get('.fh-transition-legend');legend.replaceChildren();
+      for(const [label,color,visible] of [['Pentatonic','var(--ui-purple)',showPenta],[instrument.family==='bass'?'Arpeggio':'Chord','var(--ui-green)',showChord],['Transition','var(--feedback-close)',mode==='overlay']])if(visible){const item=document.createElement('span');item.style.setProperty('--legend-color',color);item.textContent=text(label);legend.append(item)}
+      const chips=get('.fh-transition-notes');chips.replaceChildren();
+      phrase.forEach((n,i)=>{const chip=document.createElement('b');chip.textContent=pcLabel(key,n.pc);if(i===phrase.length-1)chip.className='is-target';chips.append(chip)});
+      const tab=get('.fh-transition-result svg');tab.setAttribute('viewBox','0 0 370 '+(strings*20+35));tab.replaceChildren();
+      const tadd=(tag,attrs,label)=>tab.append(svgEl(tag,attrs,label)), ty=s=>34+(strings-1-s)*20;
+      tadd('text',{x:40,y:15,fill:'var(--ui-blue)','text-anchor':'middle','font-weight':800},note(from.symbol));
+      tadd('text',{x:345,y:15,fill:'var(--ui-green)','text-anchor':'middle','font-weight':800},note(to.symbol));
+      const num=(x,s,value,color)=>{tadd('rect',{x:x-10,y:ty(s)-9,width:20,height:18,fill:'#0d192b'});tadd('text',{x,y:ty(s)+4,fill:color,'text-anchor':'middle','font-weight':800},String(value))};
+      from.stringNames.forEach((name,s)=>{tadd('line',{x1:20,x2:365,y1:ty(s),y2:ty(s),stroke:'#48617b'});tadd('text',{x:3,y:ty(s)+4,class:'fh-board-label'},note(name));for(const [grip,x,color] of [[start,40,'var(--ui-blue)'],[end,345,'var(--ui-green)']])if(grip.frets[s]>=0||instrument.family!=='bass')num(x,s,grip.frets[s]<0?'×':grip.frets[s],color)});
+      phrase.forEach((n,i)=>num(90+i*200/Math.max(1,phrase.length-1),n.string,n.fret,i===phrase.length-1?'var(--ui-green)':'var(--feedback-close)'));
+      get('[data-target]').textContent=text('Target note')+' · '+pcLabel(key,to.rootMidiClass)+' · '+text('Root')+' · '+note(to.symbol);
+    }
+    return {update(key,from,to){if(!selection||selection.key.index!==key.index||selection.from.symbol!==from.symbol||selection.to.symbol!==to.symbol)position=0;selection={key,from,to};render()}};
+  }
+
   function create(panel, {instrument, selectKey, svgEl}) {
     const get = selector => panel.querySelector(selector);
     const {text, note, keyName} = FretboardI18n;
@@ -185,6 +267,12 @@
       }
     }
 
+    const transitions = createTransitions(panel,instrument,svgEl,()=>{
+      stop();
+      const next=((step??-1)+1)%patterns[pattern].length;
+      selectChord(patterns[pattern][next],next);
+    });
+
     function renderSelection() {
       const chord = chords[degree], prior = chords[previous];
       for (const [i, button] of family.entries()) button.setAttribute('aria-pressed', String(i === degree));
@@ -214,6 +302,7 @@
       }));
       drawDiagram(get('[data-diagram]'), chord, prior, name, note, svgEl);
       describeChange(chord, prior);
+      transitions.update(key,chord,chords[patterns[pattern][((step??-1)+1)%patterns[pattern].length]]);
     }
 
     function renderTrack() {

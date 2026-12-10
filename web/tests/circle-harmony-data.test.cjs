@@ -37,3 +37,26 @@ for (const instrument of Object.values(context.FRETBOARD_INSTRUMENTS)) {
     }
   });
 }
+
+for (const instrument of Object.values(context.FRETBOARD_INSTRUMENTS)) {
+  test('Transitions reach the selected root on '+instrument.label,()=>{
+    for(let k=0;k<12;k++){
+      const key=context.CircleOfFifths.getKey(k);
+      for(const progression of key.progressions) for(let i=0;i<progression.length;i++){
+        const chordAt=j=>context.CircleHarmonyData.chord(key,key.chords.findIndex(c=>c.degree===progression[j]),instrument);
+        const from=chordAt(i),to=chordAt((i+1)%progression.length);
+        for(const [level,count] of [['beginner',2],['intermediate',3],['advanced',5]]) {
+          const shapes=context.CircleHarmonyData.positions(to,instrument);
+          for(let shape=0;shape<shapes.length;shape++){
+            const data=context.CircleHarmonyData.transition(key,from,to,instrument,shape,level);
+            assert.equal(data.phrase.length,count);
+            assert.equal(data.phrase.at(-1).pc,to.rootMidiClass);
+            assert.equal(data.end.frets[data.phrase.at(-1).string],data.phrase.at(-1).fret);
+            assert.ok(data.phrase.slice(0,-1).every(n=>data.penta.includes(n.pc)));
+            assert.ok(data.phrase.every(n=>n.fret>=0&&n.fret<=data.maxFret));
+          }
+        }
+      }
+    }
+  });
+}

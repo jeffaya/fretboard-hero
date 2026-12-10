@@ -79,3 +79,20 @@ test('Circle plays the selected voicing, advances through a cadence and cancels 
   await page.clock.runFor(5200);
   expect(await page.evaluate(() => window.circleNotesStarted)).toBe(notesAtExit);
 });
+
+for(const route of ['guitar','bass','ukulele']) {
+  test('Chord transitions update on '+route,async ({page})=>{
+    await page.goto('/'+route+'/circle-of-fifths?lang=en');
+    const panel=page.locator('.fh-transitions');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.fh-transition-notes b')).toHaveCount(3);
+    await panel.locator('[data-value=beginner]').click();
+    await expect(panel.locator('.fh-transition-notes b')).toHaveCount(2);
+    await panel.locator('[data-value=advanced]').click();
+    await expect(panel.locator('.fh-transition-notes b')).toHaveCount(5);
+    await panel.locator('[data-value=penta]').click();
+    await expect(panel.locator('[data-value=penta]')).toHaveAttribute('aria-pressed','true');
+    await panel.locator('.fh-transition-next').click();
+    await expect(panel.locator('.fh-transition-pair strong')).toHaveText(['F','C']);
+  });
+}
