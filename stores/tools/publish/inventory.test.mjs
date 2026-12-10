@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -41,10 +42,46 @@ test('a generated Play publication consumes the requested artifact slots and che
   assert.deepEqual(result.files.map(file => file.name), names);
   await assert.rejects(generatedGroups(selection, root, 'newer'), /another commit/);
   await assert.rejects(generatedGroups({...selection, slots: [...selection.slots, {locale: 'fr-FR', device: 'tablet-7'}]}, root, 'abc'), /Missing/);
-  await assert.rejects(generatedGroups({...selection, slots: [{locale: 'fr-FR', device: 'feature-graphic'}]}, root, 'abc'), /screenshot slots/);
+  await assert.rejects(generatedGroups({...selection, slots: [{locale: 'fr-FR', device: 'feature-graphic'}]}, root, 'abc'), /manifest entry/);
+  await assert.rejects(generatedGroups({...selection, slots: [{locale: 'fr-FR', device: 'desktop'}]}, root, 'abc'), /image slots/);
   await assert.rejects(generatedGroups({...selection, provider: 'app-store'}, root, 'abc'), /Google Play/);
   await rm(path.join(dir, names[0]));
   await assert.rejects(generatedGroups(selection, root, 'abc'), /differs from its manifest/);
+});
+
+test('publishes only the selected localized feature graphic with the exact manifest path, hash and dimensions', async t => {
+  const root = await rootFor(t);
+  const folder = 'google-play/bass/ja-JP/icon';
+  const name = 'feature-graphic-1024x500.png';
+  const dir = await images(root, folder, [name], 1024, 500);
+  const file = 'stores/' + folder + '/' + name;
+  const sha256 = createHash('sha256').update(await readFile(path.join(dir, name))).digest('hex');
+  const slot = {locale: 'ja-JP', device: 'feature-graphic'};
+  const selection = {provider: 'google-play', instrument: 'bass', slots: [slot]};
+  const frame = {scene: 'feature-graphic', file, sha256};
+  const group = {instrument: 'bass', ...slot, frames: [frame]};
+  const write = groups => writeFile(path.join(root, 'manifest-ja-JP.json'), JSON.stringify({commit: 'abc', groups}));
+  const generated = () => generatedGroups(selection, root, 'abc');
+  await write([group]);
+  const result = await generated();
+  assert.equal(result.length, 1);
+  assert.equal(result[0].appId, 'com.bass.fretboardhero');
+  assert.equal(result[0].type, 'featureGraphic');
+  assert.deepEqual(result[0].files.map(image => image.sha256), [sha256]);
+  await write([group, group]);
+  await assert.rejects(generated(), /duplicate generated manifest entry/);
+  for (const frames of [[frame, frame], [{...frame, file: file.replace('/bass/', '/guitar/')}],
+    [{...frame, scene: '00-home'}], [{...frame, sha256: 'wrong hash'}]]) {
+    await write([{...group, frames}]);
+    await assert.rejects(generated(), /feature graphic differs from its manifest/);
+  }
+  await write([group]);
+  await images(root, folder, [name], 1024, 500, 4);
+  await assert.rejects(generated(), /alpha channel/);
+  await images(root, folder, [name], 1024, 499);
+  await assert.rejects(generated(), /Expected 1024x500/);
+  await rm(path.join(dir, name));
+  await assert.rejects(generated(), /Missing/);
 });
 
 test('captures only supported destination sets, in numeric carousel order, from source bytes', async t => {

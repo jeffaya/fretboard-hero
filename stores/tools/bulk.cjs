@@ -10,10 +10,23 @@ const root = path.resolve(__dirname, '../..');
 // The poster master displays its 9:16 capture at 672 × 1195; render the insert at native density.
 const {createCaptureWorker, variants: legacyVariants, scenes} = require('./capture.cjs');
 const variants = Object.fromEntries(legacyVariants
-  .filter(v => ['phone','tablet-7','tablet-10'].includes(v.id))
+  .filter(v => ['phone','tablet-7','tablet-10','desktop'].includes(v.id))
   .map(v => [v.id, v.id === 'phone' ? {...v, dpr:1.5625} : v]));
-const gallery = Object.keys(scenes).filter(scene => scene !== '00-home');
+const feature = 'feature-graphic';
+variants[feature] = {id:feature};
+const sceneIdsFor = device => device === feature ? [feature] : Object.keys(scenes);
 const dimensions = v => Math.round(v.width * v.dpr) + 'x' + Math.round(v.height * v.dpr);
+
+function imageCounts(groups) {
+  let storeImages = 0, homeImages = 0;
+  for (const group of groups) {
+    for (const frame of group.frames) {
+      if (frame.scene === '00-home') homeImages++;
+      else storeImages++;
+    }
+  }
+  return {storeImages, homeImages};
+}
 
 function selection(args, env = process.env) {
   const {values} = parseArgs({args, options:{
@@ -49,7 +62,10 @@ async function runQueue(jobs, count, work) {
 }
 
 function shotsFor(prefix, scene, devices, tracked) {
-  return devices.map(variant => {
+  return devices.filter(v => sceneIdsFor(v.id).includes(scene)).map(variant => {
+    if (variant.id === feature) {
+      return {variant, format:'png', file:path.posix.join(prefix, 'icon/feature-graphic-1024x500.png')};
+    }
     const phone = variant.id === 'phone';
     const home = scene === '00-home';
     const size = phone ? '1080x1920' : dimensions(variant);
@@ -62,16 +78,14 @@ function shotsFor(prefix, scene, devices, tracked) {
   });
 }
 
-async function captureListing(listing, {browser,baseURL,stage,tracked,devices,render}) {
-  const start = performance.now();
-  const prefix = path.posix.join('stores/google-play', listing.instrument, listing.locale);
+async function captureScreenshots(listing, prefix, devices, {browser,baseURL,stage,tracked,render}) {
   const groups = devices.map(variant => ({instrument:listing.instrument, locale:listing.locale, device:variant.id, frames:[]}));
   for (const variant of devices) await fs.mkdir(path.join(stage, prefix, variant.id), {recursive:true});
   await fs.mkdir(path.join(stage, prefix, 'source/home'), {recursive:true});
   const worker = await createCaptureWorker(browser, {...listing, variant:devices[0], baseURL});
   let scene, finishing = Promise.resolve();
   try {
-    for (scene of ['00-home', ...gallery]) {
+    for (scene of Object.keys(scenes)) {
       const currentScene = scene;
       const home = currentScene === '00-home';
       const shots = shotsFor(prefix,currentScene,devices,tracked);
@@ -87,14 +101,50 @@ async function captureListing(listing, {browser,baseURL,stage,tracked,devices,re
       }));
     }
     await finishing;
-    const seconds = Math.round((performance.now() - start) / 100) / 10;
-    console.log(listing.instrument + '/' + listing.locale + ': ' + (groups.length * (gallery.length + 1)) + ' images in ' + seconds + 's');
     return groups;
   } catch (error) {
     throw Error([listing.instrument,listing.locale,scene].filter(Boolean).join('/') + ': ' + error.message, {cause:error});
   } finally {
     await Promise.allSettled([finishing, worker.close()]);
   }
+}
+
+async function captureFeature(listing, prefix, {browser,baseURL,stage,devices}) {
+  const {renderFeatureGraphic} = require('./bulk/feature-graphic.cjs');
+  const {discoverInventory} = await import('./publish/inventory.mjs');
+  const [{file}] = shotsFor(prefix, feature, devices);
+  // The banner composes the live home menu in an isolated page so it cannot alter any gallery.
+  const worker = await createCaptureWorker(browser, {...listing, variant:variants.desktop, baseURL});
+  try {
+    const {bytes, evidence} = await worker.captureScene('00-home', {
+      renderHome: page => renderFeatureGraphic({page, listing})
+    });
+    const destination = path.join(stage, file);
+    await fs.mkdir(path.dirname(destination), {recursive:true});
+    await fs.writeFile(destination, bytes);
+    // Run the same full PNG decode and dimension checks even for preview-only runs.
+    const {groups} = await discoverInventory({root:stage, provider:'google-play', instrument:listing.instrument,
+      locale:listing.locale, device:feature});
+    const {sha256} = groups[0].files[0];
+    return {instrument:listing.instrument, locale:listing.locale, device:feature,
+      frames:[{scene:feature, file, url:evidence.url, screen:evidence.screen, sha256}]};
+  } catch (error) {
+    throw Error([listing.instrument,listing.locale,feature].join('/') + ': ' + error.message, {cause:error});
+  } finally {
+    await worker.close();
+  }
+}
+
+async function captureListing(listing, settings) {
+  const start = performance.now();
+  const prefix = path.posix.join('stores/google-play', listing.instrument, listing.locale);
+  const screens = settings.devices.filter(device => device.id !== feature);
+  const groups = screens.length ? await captureScreenshots(listing, prefix, screens, settings) : [];
+  if (settings.devices.some(device => device.id === feature)) groups.push(await captureFeature(listing, prefix, settings));
+  const seconds = Math.round((performance.now() - start) / 100) / 10;
+  const {storeImages, homeImages} = imageCounts(groups);
+  console.log(listing.instrument + '/' + listing.locale + ': ' + (storeImages + homeImages) + ' images in ' + seconds + 's');
+  return groups;
 }
 
 async function captureBatch(options) {
@@ -126,7 +176,7 @@ async function captureBatch(options) {
     await browser.close(); browser = null;
     await server.close(); server = null;
     const seconds = Math.round((performance.now() - started) / 10) / 100;
-    const manifest = {commit, seconds, listings:options.listings.length, storeImages:groups.length * gallery.length, homeImages:groups.length, groups};
+    const manifest = {commit, seconds, listings:options.listings.length, ...imageCounts(groups), groups};
     await fs.writeFile(path.join(stage,'manifest.json'), JSON.stringify(manifest,null,2) + '\n');
     await fs.rename(stage, destination);
     console.log(manifest.storeImages + ' store images + ' + manifest.homeImages + ' home captures in ' + seconds + 's: ' + destination);
@@ -148,4 +198,4 @@ async function main() {
   if (process.env.GITHUB_OUTPUT) await fs.appendFile(process.env.GITHUB_OUTPUT, 'matrix=' + matrix + '\n');
 }
 if (require.main === module) main().catch(error => {console.error(error); process.exitCode=1;});
-module.exports = {selection, shotsFor, runQueue, captureBatch};
+module.exports = {selection, sceneIdsFor, shotsFor, imageCounts, runQueue, captureBatch};

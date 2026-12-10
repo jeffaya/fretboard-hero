@@ -1,0 +1,62 @@
+/* This style sheet is injected only into the isolated Play capture page.
+   Keep the app's wordmark, action buttons, SVGs, typefaces and family colors. */
+#home.home-screen {
+  width: 1024px;
+  height: 500px;
+  min-height: 0;
+  padding: 0 58px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 40% 58%, #04041b61, transparent 74%),
+    linear-gradient(#03051d3b, #03051d52),
+    var(--ui-scene) center bottom / cover, var(--ui-bg);
+}
+
+#home .home-content {
+  width: 100%;
+  grid-template-areas: "brand actions";
+  grid-template-columns: 396px 1fr;
+  align-items: center;
+  gap: 32px;
+}
+
+#home .home-setup,
+#home .home-footer,
+#home .home-action-group > .home-section-label,
+#home .hero-btn small,
+#home .home-chevron { display: none; }
+
+#home .home-identity { width: 100%; }
+#home .hero-logo { width: 100%; }
+#home .tagline {
+  margin-top: 10px;
+  font-size: 26px;
+  letter-spacing: .035em;
+  color: white;
+  text-wrap: balance;
+  text-shadow: 0 2px 4px #03051d, 0 0 16px #5d2bc9;
+}
+
+#home .home-actions { grid-area: actions; gap: 18px; margin: 0; }
+#home .home-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+body #app #home .hero-btn {
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 11px;
+  padding-inline: 0 9px;
+  height: 64px;
+  min-height: 0;
+  border-color: color-mix(in srgb, var(--ui-accent) 80%, #31415b);
+  box-shadow: var(--ui-button-shadow), 0 2px 8px #010013a8;
+  pointer-events: none;
+}
+#home .hero-btn .hero-icon { border-right: none; border-inline-end: 1px solid color-mix(in srgb, var(--ui-accent) 30%, transparent); }
+#home .hero-icon img { width: 36px; height: 36px; }
+#home .home-card-copy { display: block; padding: 0; }
+#home .hero-btn strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+#home:is(:lang(ja),:lang(ko),:lang(zh),:lang(ru)) .hero-btn strong { font-size: 21px; }

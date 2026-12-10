@@ -18,7 +18,7 @@ function plan({ listings, devices }) {
     locales.get(extra).forEach((listing, index) => locales.get(hosts[index % hosts.length]).push(listing));
     locales.delete(extra);
   }
-  const withPosters = devices.some(device => device.id === 'phone');
+  const withPosters = devices.some(device => device.id === 'phone' || device.id === 'feature-graphic');
   const include = Array.from(locales, ([id, members]) => ({
     id, listings: members.map(listingKey),
     fonts: withPosters ? [...new Set(members.map(listing => fontPackageFor(listing.locale)).filter(Boolean))] : [],
