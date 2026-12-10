@@ -44,7 +44,7 @@
     }
     const quality = chord.quality === 'diminished' ? 'dim' : chord.quality;
     const grips = FretboardChords.voicings(profile.family, chord.rootMidiClass, quality)
-      .filter(grip => Math.max(...grip.frets) <= profile.maxFret);
+      .filter(grip => Math.max(...grip.frets) <= (profile.maxFret ?? 21));
     return grips.sort((a,b) => (profile.family === 'guitar' ? Number(b.kind === 'barre') - Number(a.kind === 'barre') : 0)
       || Math.max(...a.frets) - Math.max(...b.frets));
   }

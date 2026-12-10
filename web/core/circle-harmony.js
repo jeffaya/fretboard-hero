@@ -89,7 +89,7 @@
     frets.forEach((fret, i) => {
       const x = left + width * i / (frets.length - 1);
       const root = (tuning[i] + fret) % 12 === rootMidiClass;
-      const color = root ? 'var(--harmony-mint)' : '#dce8ea';
+      const color = root ? 'var(--harmony-blue)' : '#dce8ea';
       place('line', {x1:x, x2:x, y1:top, y2:bottom, stroke:'#95a8b4', 'stroke-width':1.6-i*.15});
       if (fret > 0) {
         const cy = top + (fret - start + .5) * spacing;
