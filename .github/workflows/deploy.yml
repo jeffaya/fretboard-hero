@@ -173,6 +173,7 @@ jobs:
       - name: Prepare hardware acceleration and the emulator audio device
         run: |
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sudo apt-get update
           sudo apt-get install -y pulseaudio
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=android_audio
