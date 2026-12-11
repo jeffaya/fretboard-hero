@@ -359,7 +359,16 @@ for(const platform of ['web','android','ios'])test(`Japanese editorial notes and
  await expect(page.locator('.theory-note-sequence')).toContainText('ド♯');
  await expect(page.locator('.neck-diagram svg text').first()).toBeVisible();
  const origin=new URL(page.url()).origin;
- await page.locator('[data-exercise-link]').click();await ready(page);
+ await page.locator('[data-exercise-link]').click();
+ // The article links directly to the training screen, not the home page.
+ await expect(page.locator('body')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#startupLoader')).toBeHidden();
+ await expect(page.locator('body')).toHaveAttribute('data-screen','pentatonic');
+ await expect(page.locator('#featureBoard')).toBeVisible();
+ await expect(page.locator('#home')).toBeHidden();
+ await expect(page.locator('#rootControls button[data-root="A"]')).toHaveClass(/\bactive\b/);
+ await expect(page.locator('#qualityControls button[data-quality="major"]')).toHaveClass(/\bactive\b/);
+ await visibleDrawing(page,'#featureFretboard',{strings:4});
  await expect(page.locator('html')).toHaveAttribute('data-instrument','bass-4');
  await expect(page.locator('html')).toHaveAttribute('lang','ja');
  expect(new URL(page.url()).origin).toBe(origin);
