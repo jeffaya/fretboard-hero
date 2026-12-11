@@ -44,6 +44,9 @@ if (Test-Path $wwwPath) {
 }
 New-Item -ItemType Directory -Path $wwwPath -Force | Out-Null
 Copy-Item -Path (Join-Path $webSource "*") -Destination $wwwPath -Recurse -Force
+# Build the full localized static library directly in the disposable bundle.
+& node (Join-Path $RepoPath "scripts/build-seo.mjs") --editorial --output $wwwPath
+if ($LASTEXITCODE -ne 0) { throw "Music Theory generation failed ($LASTEXITCODE)" }
 
 # 2. Force the instrument selection for this build
 $siteConfigPath = Join-Path $wwwPath "site.config.json"

@@ -169,7 +169,10 @@ ${entries.map(({url,lastmod,alternates=[]})=>{
 }
 async function main(){
  const check=process.argv.includes('--check'),files=generatedFiles({editorial:process.argv.includes('--editorial')}),stale=[];
- for(const [relative,content] of files){const filename=path.join(root,relative);
+ const outputIndex=process.argv.indexOf('--output');
+ const output=outputIndex<0?null:process.argv[outputIndex+1];
+ if(outputIndex>=0&&(!output||output.startsWith('--')))throw new Error('--output requires a directory');
+ for(const [relative,content] of files){const filename=output?path.resolve(output,relative.slice('web/'.length)):path.join(root,relative);
   if(check){if(await fs.readFile(filename,'utf8').catch(()=>null)!==content)stale.push(relative);}
   else{await fs.mkdir(path.dirname(filename),{recursive:true});await fs.writeFile(filename,content);}
  }

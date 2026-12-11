@@ -261,6 +261,8 @@ jobs:
               ;;
             *) echo "Unsupported audio runner: $RUNNER_OS" >&2; exit 1 ;;
           esac
+      - name: Generate Music Theory library
+        run: node ../../scripts/build-seo.mjs --editorial
       - run: npm test -- --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0} --workers=1', matrix.shard) || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
@@ -301,6 +303,9 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+
+      - name: Generate Music Theory library
+        run: node scripts/build-seo.mjs --editorial
 
       - name: Deploy with Wrangler
         uses: cloudflare/wrangler-action@v4
