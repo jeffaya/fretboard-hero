@@ -213,14 +213,19 @@
       const edge=scroll.getBoundingClientRect().top+24;
       const max=scroll.scrollHeight-scroll.clientHeight;
       if(max>1&&scroll.scrollTop>=max-2){select(entries.at(-1).target);return;}
-      let current=entries[0].target;
-      for(const {target} of entries)if(target.getBoundingClientRect().top<=edge)current=target;
-      select(current);
+      let current=entries[0],lastTop=-Infinity;
+      for(const entry of entries){
+        const top=entry.target.getBoundingClientRect().top;
+        if(top<=edge&&(top>lastTop+1||(Math.abs(top-lastTop)<=1&&entry.button.hasAttribute('aria-current')))){
+          current=entry;lastTop=top;
+        }
+      }
+      select(current.target);
     }
     for(const {button,target} of entries)button.addEventListener('click',()=>{
       target.focus({preventScroll:true});
       const offset=target.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
-      scroll.scrollTo({top:Math.max(0,scroll.scrollTop+offset-8),behavior:'instant'});
+      scroll.scrollTo({top:Math.max(0,scroll.scrollTop+offset-8),behavior:'auto'});
       select(target);
     });
     scroll.addEventListener('scroll',sync,{passive:true});

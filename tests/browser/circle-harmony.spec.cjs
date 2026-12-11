@@ -128,3 +128,16 @@ test('Mobile circle footer stays visible and jumps to each section without chang
   await expect(footer).toBeInViewport();
   await expect(header).toBeInViewport();
 });
+
+test('Mobile circle footer uses the selected language',async({page})=>{
+  await page.goto('/guitar/circle-of-fifths?lang=ja');
+  await expect(page.locator('#circle')).toBeVisible();
+  const footer=page.locator('.circle-footer');
+  if(!await footer.isVisible())return;
+  await expect(footer.locator('[data-circle-target="circleWheelPanel"]')).toHaveText('五度圏');
+  await expect(footer.locator('[data-circle-target="circleTransitions"]')).toHaveText('つなぎ');
+  await footer.locator('[data-circle-target="circleTransitions"]').click();
+  await expect(page.locator('#circleTransitions > h3')).toHaveText('コード間のつなぎ');
+  await expect(page.locator('#circleTransitions > h3')).toBeInViewport();
+  await expect(footer).toBeInViewport();
+});

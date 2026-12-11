@@ -331,7 +331,7 @@
     width: 100%;
     border-top: 1px solid color-mix(in srgb,var(--ui-blue) 30%,var(--ui-bg));
     background: var(--ui-bg);
-    padding: 6px max(8px,var(--sa-right)) max(8px,var(--sa-bottom)) max(8px,var(--sa-left));
+    padding: 6px max(8px,var(--sa-right)) max(8px,var(--sa-bottom),env(safe-area-inset-bottom,0px)) max(8px,var(--sa-left));
   }
   .circle-section-nav {
     display: grid;
@@ -370,6 +370,6 @@
 }
 @media (orientation: landscape) and (max-width: 1000px) and (max-height: 599px) {
   .circle-content { max-width: none; }
-  .circle-footer { padding-block: 3px max(4px,var(--sa-bottom)); }
+  .circle-footer { padding-block: 3px max(4px,var(--sa-bottom),env(safe-area-inset-bottom,0px)); }
   body #app .circle-section-nav button { flex-direction: row; gap: 6px; min-height: 44px; }
 }

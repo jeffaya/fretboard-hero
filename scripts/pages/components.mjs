@@ -41,7 +41,7 @@ export function renderPage({locale,head,body,header,navigation = '',skipLabel,ma
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#030b17">
 ${head}
-<link rel="stylesheet" href="${assetBase}theme.css?v=10.52.0">
+<link rel="stylesheet" href="${assetBase}theme.css?v=${family==='theory'?'10.65.0':'10.52.0'}">
 <link rel="stylesheet" href="${assetBase}locales.css?v=10.58.0">
 <link rel="stylesheet" href="${assetBase}public-pages.css?v=10.56.0">
 ${styles.map(src => `<link rel="stylesheet" href="${escape(src)}">`).join('\n')}
