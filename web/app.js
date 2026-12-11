@@ -194,6 +194,12 @@
   function renderCircle(){
     const wheel=$('#circleWheel');if(!wheel)return;
     const key=CircleOfFifths.getKey(state.circleKey);
+    const i18n=window.FretboardI18n;
+    for(const [selector,offset,label] of [['#circlePrevious',-1,'Previous key'],['#circleNext',1,'Next key']]){
+      const button=$(selector),neighbor=CircleOfFifths.getKey(key.index+offset);
+      button.textContent=i18n?.note(neighbor.name)||neighbor.name;
+      button.setAttribute('aria-label',(i18n?.text(label)||label)+' · '+(i18n?.keyName(neighbor.name,'major')||neighbor.name+' major'));
+    }
     CircleRenderer.render({svg:wheel,selected:state.circleKey,onSelect:selectCircleKey,interactive:access.allows('circle')});
     circleHarmony ??= CircleHarmony.create($('#circleHarmony'),{instrument,selectKey:selectCircleKey,svgEl});
     circleHarmony.setKey(key);
