@@ -96,3 +96,35 @@ for(const route of ['guitar','bass','ukulele']) {
     await expect(panel.locator('.fh-transition-pair strong')).toHaveText(['F','C']);
   });
 }
+
+test('Mobile circle footer stays visible and jumps to each section without changing the route',async({page})=>{
+  await page.goto('/guitar/circle-of-fifths?lang=en');
+  const footer=page.locator('.circle-footer'),content=page.locator('.circle-content');
+  const mobile=await page.evaluate(()=>matchMedia('(max-width:850px), (orientation:landscape) and (max-width:1000px) and (max-height:599px)').matches);
+  if(!mobile){await expect(footer).toBeHidden();return;}
+  await expect(footer).toBeInViewport();
+  await expect(page.locator('#circleWheel')).toBeInViewport();
+  const originalURL=page.url();
+  const viewport=await page.evaluate(()=>innerHeight);
+  const footerBox=await footer.boundingBox();
+  expect(footerBox.y+footerBox.height).toBeLessThanOrEqual(viewport+1);
+  const header=page.locator('#circle > .topbar');
+  await footer.locator('[data-circle-target="circleTransitions"]').click();
+  await expect(page.locator('.fh-transitions > h3')).toBeInViewport();
+  await expect(footer).toBeInViewport();
+  await expect(header).toBeInViewport();
+  await expect.poll(()=>content.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  await footer.locator('[data-circle-target="circleProgression"]').click();
+  await expect(page.locator('#circleProgressionTitle')).toBeInViewport();
+  await footer.locator('[data-circle-target="circleHarmony"]').click();
+  await expect(page.locator('#circleKeyTitle')).toBeInViewport();
+  await footer.locator('[data-circle-target="circleWheelPanel"]').click();
+  await expect(page.locator('#circleWheel')).toBeInViewport();
+  await expect.poll(()=>content.evaluate(node=>node.scrollTop)).toBeLessThanOrEqual(1);
+  await expect(footer.locator('[data-circle-target="circleWheelPanel"]')).toHaveAttribute('aria-current','location');
+  expect(page.url()).toBe(originalURL);
+  await content.evaluate(node=>node.scrollTop=node.scrollHeight);
+  await expect(page.locator('.fh-transition-next')).toBeInViewport();
+  await expect(footer).toBeInViewport();
+  await expect(header).toBeInViewport();
+});

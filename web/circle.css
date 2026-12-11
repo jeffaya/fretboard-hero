@@ -274,3 +274,102 @@
 .fh-transition-notes b { color:var(--feedback-close); background:#192331; border:1px solid var(--feedback-close); min-width:34px; padding:6px; border-radius:7px; text-align:center; font-size:1.25rem; }
 .fh-transition-notes b.is-target { color:var(--ui-green); border-color:var(--ui-green); background:#103a33; }
 .fh-transition-result p { color:var(--ui-green); }
+
+/* The mobile screen has one scrolling region and a persistent section footer.
+   Keep the wheel and all harmony content mounted so selection and playback
+   survive navigation. Desktop retains its two-column layout. */
+.circle-footer { display: none; }
+
+@media (max-width: 850px), (orientation: landscape) and (max-width: 1000px) and (max-height: 599px) {
+  .circle-screen {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .circle-screen > .topbar { flex: 0 0 auto; }
+  .circle-content {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin: 0 auto;
+    align-content: start;
+    align-items: start;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 8px max(12px,var(--sa-right)) 12px max(12px,var(--sa-left));
+    gap: 12px;
+  }
+  .circle-wheel-panel {
+    width: 100%;
+    max-width: 380px;
+    justify-self: center;
+    padding: 4px 8px;
+  }
+  .circle-wheel-svg {
+    max-width: min(100%, clamp(260px, 42dvh, 360px));
+    margin-inline: auto;
+  }
+  .circle-navigation { gap: 6px; }
+  .circle-navigation p { font-size: 13px; }
+  .fh-module { --harmony-gutter: 12px; }
+  .fh-head { padding-block: 12px 10px; }
+  .fh-family { padding-block-end: 10px; }
+  .fh-detail { padding-block: 10px; }
+  .fh-shape svg { max-height: 124px; }
+  .fh-sequence { padding-block: 10px 12px; }
+  .fh-track { margin-block: 8px; }
+  .fh-transitions { padding-block: 12px; gap: 8px; }
+  .fh-transition-pair { gap: 8px; }
+  .fh-transition-pair figure { padding: 6px; }
+  .fh-transition-pair svg { max-height: 112px; }
+
+  .circle-footer {
+    display: block;
+    flex: 0 0 auto;
+    z-index: 2;
+    width: 100%;
+    border-top: 1px solid color-mix(in srgb,var(--ui-blue) 30%,var(--ui-bg));
+    background: var(--ui-bg);
+    padding: 6px max(8px,var(--sa-right)) max(8px,var(--sa-bottom)) max(8px,var(--sa-left));
+  }
+  .circle-section-nav {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 4px;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  body #app .circle-section-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    min-width: 0;
+    padding: 4px 2px;
+    font: 700 12px/1.15 var(--ui-font);
+    text-align: center;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-muted);
+  }
+  body #app .circle-section-nav button:is(:hover,:focus-visible,[aria-current="location"]) {
+    border-color: var(--ui-blue);
+    background: color-mix(in srgb,var(--ui-blue) 12%,var(--ui-bg));
+    color: var(--ui-text);
+    box-shadow: none;
+  }
+  .circle-section-nav svg { width: 21px; height: 21px; flex: none; fill: none; stroke: var(--ui-blue); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .circle-content :is(#circleWheelPanel,#circleHarmony,#circleProgression,#circleTransitions) { scroll-margin-block-start: 8px; }
+  .circle-content :is(#circleWheelPanel,#circleHarmony,#circleProgression,#circleTransitions):focus-visible { outline: 2px solid var(--ui-blue); outline-offset: -2px; }
+}
+@media (orientation: landscape) and (max-width: 1000px) and (max-height: 599px) {
+  .circle-content { max-width: none; }
+  .circle-footer { padding-block: 3px max(4px,var(--sa-bottom)); }
+  body #app .circle-section-nav button { flex-direction: row; gap: 6px; min-height: 44px; }
+}

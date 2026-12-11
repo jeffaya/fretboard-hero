@@ -19,12 +19,12 @@
     'routine-encouragement','routine-session','tuning','fretboard-engine','fretboard-layout',
     'fretboard-appearance','fretboard-map','pentatonic-renderer','triad-engine','arpeggio-engine',
     'chord-engine','chord-library','circle-harmony-data','circle-harmony','quiz-engine','controls','product-shell'
-  ].map(name=>`./core/${name}.js?v=10.64.0`);
+  ].map(name=>`./core/${name}.js?v=10.64.0${name==='circle-harmony'?'.1':''}`);
   const load=(src,type='text/javascript')=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.type=type;s.src=src.replace(/^\./,'');s.onload=resolve;s.onerror=()=>reject(new Error(`Unable to load ${src}`));document.head.appendChild(s);});
   const fail=err=>{document.body.setAttribute('aria-busy','false');console.error(err);document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;background:#05080b;color:#f8fbff;font-family:system-ui;padding:24px"><div><h1 style="color:#ff3ec9">CONFIGURATION ERROR</h1><p>${String(err.message||err)}</p><p>Check <code>site.config.json</code> and README.md.</p></div></main>`;};
   (async()=>{
     try{
-      await Promise.all([load('./core/i18n.js?v=10.64.0'),load('./core/product-wordmarks.js')]);
+      await Promise.all([load('./core/i18n.js?v=10.65.0'),load('./core/product-wordmarks.js')]);
       await FretboardI18n.initialize();
       const response=await fetch('/site.config.json',{cache:'no-store'});if(!response.ok)throw new Error(`site.config.json returned HTTP ${response.status}`);
       const config=await response.json();
