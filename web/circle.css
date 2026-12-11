@@ -275,28 +275,29 @@
 .fh-transition-notes b.is-target { color:var(--ui-green); border-color:var(--ui-green); background:#103a33; }
 .fh-transition-result p { color:var(--ui-green); }
 
-/* The mobile screen has one scrolling region and a persistent section footer.
-   Keep the wheel and all harmony content mounted so selection and playback
-   survive navigation. Desktop retains its two-column layout. */
+/* Mobile Circle uses the normal document scroll. Header, musical content and
+   footer all stay in document order; desktop retains its two-column layout. */
 .circle-footer { display: none; }
 
 @media (max-width: 850px), (orientation: landscape) and (max-width: 1000px) and (max-height: 599px) {
+  /* Override the shared landscape viewport lock only while Circle is open. */
+  html:has(body[data-screen="circle"]) { height: auto; overflow-x: hidden; overflow-y: auto; }
+  body[data-screen="circle"] { height: auto; overflow: visible; }
   .circle-screen {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
     padding-bottom: 0;
   }
   .circle-screen > .topbar { flex: 0 0 auto; }
   .circle-content {
-    flex: 1 1 0;
+    flex: 1 0 auto;
     min-height: 0;
     width: 100%;
     margin: 0 auto;
     align-content: start;
     align-items: start;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+    overflow: visible;
     padding: 8px max(12px,var(--sa-right)) 12px max(12px,var(--sa-left));
     gap: 12px;
   }
@@ -309,6 +310,8 @@
   .circle-wheel-svg {
     max-width: min(100%, clamp(260px, 42dvh, 360px));
     margin-inline: auto;
+    /* Vertical touch gestures scroll the page; horizontal drags rotate. */
+    touch-action: pan-y;
   }
   .circle-navigation { gap: 6px; }
   .circle-navigation p { font-size: 13px; }
@@ -326,8 +329,8 @@
 
   .circle-footer {
     display: block;
+    position: static;
     flex: 0 0 auto;
-    z-index: 2;
     width: 100%;
     border-top: 1px solid color-mix(in srgb,var(--ui-blue) 30%,var(--ui-bg));
     background: var(--ui-bg);
@@ -358,7 +361,7 @@
     box-shadow: none;
     color: var(--ui-muted);
   }
-  body #app .circle-section-nav button:is(:hover,:focus-visible,[aria-current="location"]) {
+  body #app .circle-section-nav button:is(:hover,:focus-visible) {
     border-color: var(--ui-blue);
     background: color-mix(in srgb,var(--ui-blue) 12%,var(--ui-bg));
     color: var(--ui-text);

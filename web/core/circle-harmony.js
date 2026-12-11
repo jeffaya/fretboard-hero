@@ -194,43 +194,16 @@
   }
 
   function mountSectionNavigation(panel) {
-    const screen=panel.closest('.circle-screen');
-    const scroll=screen?.querySelector('.circle-content');
-    const nav=screen?.querySelector('.circle-section-nav');
-    if(!scroll||!nav)return;
-    const entries=[...nav.querySelectorAll('[data-circle-target]')].map(button=>({
-      button,target:document.getElementById(button.dataset.circleTarget)
-    })).filter(entry=>entry.target);
-    if(!entries.length)return;
-    const select=target=>{
-      for(const entry of entries){
-        if(entry.target===target)entry.button.setAttribute('aria-current','location');
-        else entry.button.removeAttribute('aria-current');
-      }
-    };
-    function sync(){
-      if(!nav.getClientRects().length)return;
-      const edge=scroll.getBoundingClientRect().top+24;
-      const max=scroll.scrollHeight-scroll.clientHeight;
-      if(max>1&&scroll.scrollTop>=max-2){select(entries.at(-1).target);return;}
-      let current=entries[0],lastTop=-Infinity;
-      for(const entry of entries){
-        const top=entry.target.getBoundingClientRect().top;
-        if(top<=edge&&(top>lastTop+1||(Math.abs(top-lastTop)<=1&&entry.button.hasAttribute('aria-current')))){
-          current=entry;lastTop=top;
-        }
-      }
-      select(current.target);
+    const nav=panel.closest('.circle-screen')?.querySelector('.circle-section-nav');
+    if(!nav)return;
+    for(const button of nav.querySelectorAll('[data-circle-target]')){
+      const target=document.getElementById(button.dataset.circleTarget);
+      if(!target)continue;
+      button.addEventListener('click',()=>{
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'auto'});
+      });
     }
-    for(const {button,target} of entries)button.addEventListener('click',()=>{
-      target.focus({preventScroll:true});
-      const offset=target.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
-      scroll.scrollTo({top:Math.max(0,scroll.scrollTop+offset-8),behavior:'auto'});
-      select(target);
-    });
-    scroll.addEventListener('scroll',sync,{passive:true});
-    window.addEventListener('resize',sync);
-    sync();
   }
 
   function create(panel, {instrument, selectKey, svgEl}) {

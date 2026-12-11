@@ -42,7 +42,10 @@
     svg.addEventListener('pointerdown',e=>{if(e.button!==0||!dial.interactive)return;cancelAnimationFrame(dial.frame);dial.drag={id:e.pointerId,last:angle(e),start:dial.angle};svg.setPointerCapture(e.pointerId)});
     svg.addEventListener('pointermove',e=>{if(dial.drag?.id!==e.pointerId)return;const a=angle(e);let delta=a-dial.drag.last;if(delta>180)delta-=360;if(delta< -180)delta+=360;dial.angle+=delta;dial.drag.last=a;paint()});
     const finish=e=>{if(dial.drag?.id!==e.pointerId)return;dial.drag=null;const index=((Math.round(-dial.angle/30)%12)+12)%12;dial.onSelect(index)};
-    svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
+    // A vertical page swipe can cancel a touch gesture. Restore the selected
+    // key rather than committing a partially dragged wheel during scrolling.
+    const cancel=e=>{if(dial.drag?.id!==e.pointerId)return;dial.drag=null;dial.update(dial.selected)};
+    svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',cancel);svg.addEventListener('lostpointercapture',finish);
     svg.addEventListener('keydown',e=>{if(dial.interactive&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();dial.onSelect((dial.selected+(e.key==='ArrowRight'?1:11))%12)}});
     paint();return dial;
   }

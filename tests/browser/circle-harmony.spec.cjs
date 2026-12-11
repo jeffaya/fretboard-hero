@@ -97,35 +97,41 @@ for(const route of ['guitar','bass','ukulele']) {
   });
 }
 
-test('Mobile circle footer stays visible and jumps to each section without changing the route',async({page})=>{
+test('Mobile circle scrolls as a normal page with its footer at the end',async({page})=>{
   await page.goto('/guitar/circle-of-fifths?lang=en');
   const footer=page.locator('.circle-footer'),content=page.locator('.circle-content');
+  await expect(page.locator('#circleKeyTitle')).toHaveText(/^C major$/i);
   const mobile=await page.evaluate(()=>matchMedia('(max-width:850px), (orientation:landscape) and (max-width:1000px) and (max-height:599px)').matches);
   if(!mobile){await expect(footer).toBeHidden();return;}
-  await expect(footer).toBeInViewport();
-  await expect(page.locator('#circleWheel')).toBeInViewport();
-  const originalURL=page.url();
-  const viewport=await page.evaluate(()=>innerHeight);
-  const footerBox=await footer.boundingBox();
-  expect(footerBox.y+footerBox.height).toBeLessThanOrEqual(viewport+1);
   const header=page.locator('#circle > .topbar');
-  await footer.locator('[data-circle-target="circleTransitions"]').click();
-  await expect(page.locator('.fh-transitions > h3')).toBeInViewport();
-  await expect(footer).toBeInViewport();
   await expect(header).toBeInViewport();
-  await expect.poll(()=>content.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
-  await footer.locator('[data-circle-target="circleProgression"]').click();
-  await expect(page.locator('#circleProgressionTitle')).toBeInViewport();
-  await footer.locator('[data-circle-target="circleHarmony"]').click();
-  await expect(page.locator('#circleKeyTitle')).toBeInViewport();
+  await expect(page.locator('#circleWheel')).toBeInViewport();
+  await expect(page.locator('#circleWheel')).toHaveCSS('touch-action','pan-y');
+  await expect(content).toHaveCSS('overflow-y','visible');
+  await expect(page.locator('#circle')).toHaveCSS('overflow-y','visible');
+  await expect(footer).toHaveCSS('position','static');
+  const layout=await page.evaluate(()=>{
+    const footer=document.querySelector('.circle-footer').getBoundingClientRect();
+    const last=document.querySelector('.fh-transition-next').getBoundingClientRect();
+    const root=document.scrollingElement;
+    return {footerTop:footer.top,lastBottom:last.bottom,scrollRange:root.scrollHeight-root.clientHeight,viewport:innerHeight};
+  });
+  expect(layout.footerTop).toBeGreaterThanOrEqual(layout.lastBottom);
+  expect(layout.footerTop-layout.lastBottom).toBeLessThan(80);
+  if(layout.footerTop>=layout.viewport)await expect(footer).not.toBeInViewport();
+  const originalURL=page.url();
+  await page.evaluate(()=>window.scrollTo(0,document.scrollingElement.scrollHeight));
+  await expect(footer).toBeInViewport();
+  await expect(page.locator('.fh-transition-next')).toBeInViewport();
+  if(layout.scrollRange>100)await expect(header).not.toBeInViewport();
+  expect(await content.evaluate(node=>node.scrollTop)).toBe(0);
+  expect(await page.locator('#circle').evaluate(node=>node.scrollTop)).toBe(0);
+  expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
   await footer.locator('[data-circle-target="circleWheelPanel"]').click();
   await expect(page.locator('#circleWheel')).toBeInViewport();
-  await expect.poll(()=>content.evaluate(node=>node.scrollTop)).toBeLessThanOrEqual(1);
-  await expect(footer.locator('[data-circle-target="circleWheelPanel"]')).toHaveAttribute('aria-current','location');
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(150);
   expect(page.url()).toBe(originalURL);
-  await content.evaluate(node=>node.scrollTop=node.scrollHeight);
-  await expect(page.locator('.fh-transition-next')).toBeInViewport();
-  await expect(footer).toBeInViewport();
+  await page.evaluate(()=>window.scrollTo(0,0));
   await expect(header).toBeInViewport();
 });
 
@@ -139,5 +145,6 @@ test('Mobile circle footer uses the selected language',async({page})=>{
   await footer.locator('[data-circle-target="circleTransitions"]').click();
   await expect(page.locator('#circleTransitions > h3')).toHaveText('コード間のつなぎ');
   await expect(page.locator('#circleTransitions > h3')).toBeInViewport();
+  await footer.scrollIntoViewIfNeeded();
   await expect(footer).toBeInViewport();
 });
