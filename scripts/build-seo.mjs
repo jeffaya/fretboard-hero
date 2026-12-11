@@ -8,7 +8,7 @@ import {languages as legacy} from './seo/content.mjs';
 import {copy,lessonCopy} from './lessons/translations.mjs';
 import {lessonBody} from './lessons/render.mjs';
 import {editorialTopics} from './lessons/editorial-topics.mjs';
-import {editorialLocales,editorialLesson,editorialRoute,editorialScreen,renderEditorialBody,renderEditorialLibrary,renderEditorialRelated} from './lessons/editorial-render.mjs';
+import {editorialLocales,editorialLesson,editorialRoute,editorialScreen,renderEditorialBody,renderEditorialLibrary,renderEditorialRelated,renderTheoryNavigation} from './lessons/editorial-render.mjs';
 import wordmarks from '../web/core/product-wordmarks.js';
 import {escape,renderPage,renderSection,renderRelated} from './pages/components.mjs';
 import {routeURL,screensForInstrument} from '../web/core/routes.js';
@@ -44,9 +44,9 @@ function render(locale,instrument,topic,aboutPage,editorialEnabled=false){
  const library=!isAbout&&editorialEnabled&&topic==='home'&&editorialLocales.includes(locale);
  const routeFor=lang=>editorial?editorialRoute(lang,instrument,topic):routes.route(lang,instrument,topic);
  const route=isAbout?legacy[locale].about:routeFor(locale),url=origin+route;
- const topicLabel=editorial?.title||(topic==='home'?catalog.Fundamentals:text.nav[routes.topics.indexOf(topic)]);
+ const topicLabel=editorial?.title||(topic==='home'?(library?catalog['Music theory']:catalog.Fundamentals):text.nav[routes.topics.indexOf(topic)]);
  const title=isAbout?aboutPage.title:`${topicLabel} · ${name}`;
- const heading=isAbout?aboutPage.heading:editorial?.title||text[topic][0],intro=isAbout?aboutPage.intro:editorial?.definition||text[topic][1];
+ const heading=isAbout?aboutPage.heading:library?catalog['Music theory']:editorial?.title||text[topic][0],intro=isAbout?aboutPage.intro:editorial?.definition||text[topic][1];
  const tuning=tunings[instrument].labels.slice().reverse().map(note=>text.notation[note]).join('–');
  let summary=intro;
  if(topic==='chords'&&instrument==='bass-4')summary=text.bass[0];
@@ -93,14 +93,15 @@ ${pageLanguages.map(lang=>`<link rel="alternate" hreflang="${lang.locale}" href=
  const related=editorial?renderEditorialRelated(locale,instrument,editorial,text):library?renderEditorialLibrary(locale,instrument,text):renderRelated(text.ui.choose,routes.topics.filter(t=>t!=='home'&&t!==topic).map(t=>({label:text.nav[routes.topics.indexOf(t)],description:text[t][1],href:routes.route(locale,instrument,t)})));
  const extraTraining = topic==='routine' ? 'rhythm' : (topic==='triads' && instrument==='ukulele' ? 'arpeggios' : null);
  const relatedTrainer = extraTraining ? `<a class="button" data-app-screen="${extraTraining}" href="${escape(exercise(locale,instrument,extraTraining))}">${escape(catalog[extraTraining==='rhythm'?'Rhythm':'Arpeggios'])}</a>` : '';
- const body=`<section class="page-hero"><p class="eyebrow">${escape(isAbout?aboutPage.label:topicLabel)}</p><h1>${escape(heading)}</h1><p class="page-intro">${escape(intro)}</p><div class="actions"><a class="button ui-primary" data-exercise-link data-app-screen="${screen}" href="${escape(appURL)}">${escape(text.ui.try)} <span aria-hidden="true">↗</span></a>${relatedTrainer}</div></section>
+ const body=library?`<section class="page-hero theory-library-hero"><p class="eyebrow">${escape(name)}</p><h1>${escape(heading)}</h1><p class="page-intro">${escape(intro)}</p><a class="button ui-primary" href="#theory-catalogue">${escape(text.ui.choose)} <span aria-hidden="true">↓</span></a></section>${related}`:`<section class="page-hero"><p class="eyebrow">${escape(isAbout?aboutPage.label:topicLabel)}</p><h1>${escape(heading)}</h1><p class="page-intro">${escape(intro)}</p><div class="actions"><a class="button ui-primary" data-exercise-link data-app-screen="${screen}" href="${escape(appURL)}">${escape(text.ui.try)} <span aria-hidden="true">↗</span></a>${relatedTrainer}</div></section>
 ${topic==='home'&&!isAbout?related:''}
 ${isAbout?`<article class="lesson-body">${aboutPage.sections.map(renderSection).join('\n')}</article>`:editorial?renderEditorialBody(editorial,instrument,text):lessonBody(topic,instrument,text)}
 ${topic!=='home'&&!isAbout?related:''}`;
- const nav=editorial?`<nav class="page-nav" aria-label="${escape(text.nav[0])}"><a href="${routes.route(locale,instrument)}">${escape(text.nav[0])}</a><a href="${route}" aria-current="page">${escape(editorial.title)}</a></nav>`:`<nav class="page-nav" aria-label="${escape(text.nav[0])}">${routes.topics.map((t,i)=>`<a href="${routes.route(locale,instrument,t)}"${!isAbout&&t===topic?' aria-current="page"':''}>${escape(i===0?catalog.Fundamentals:text.nav[i])}</a>`).join('')}</nav>`;
+ const nav=editorialEnabled&&!isAbout?renderTheoryNavigation(locale,instrument,topic,text,topicLabel):`<nav class="page-nav" aria-label="${escape(text.nav[0])}">${routes.topics.map((t,i)=>`<a href="${routes.route(locale,instrument,t)}"${!isAbout&&t===topic?' aria-current="page"':''}>${escape(i===0?catalog.Fundamentals:text.nav[i])}</a>`).join('')}</nav>`;
  return renderPage({locale,head,body,skipLabel:text.ui.skip,header:{home,branding:brand},navigation:nav,
-  styles:documentStyles,
-  scripts:[...documentScripts,'/core/chord-library.js?v=10.53.0','/core/lesson-diagrams.js?v=10.57.0','/guide.js?v=10.61.0'],
+  family:editorialEnabled&&!isAbout?'theory':undefined,
+  styles:[...documentStyles,...(editorialEnabled&&!isAbout?['/theory.css?v=10.62.0']:[])],
+  scripts:[...documentScripts,'/core/chord-library.js?v=10.53.0','/core/lesson-diagrams.js?v=10.57.0',editorialEnabled&&!isAbout?'/guide.js?v=10.62.0':'/guide.js?v=10.61.0'],
   footerHTML:renderDocumentFooter({locale,instrument,languages:pageLanguages,ui:text.ui,configId:'guideConfig',notation:topic==='chords'?text.notation:undefined})
  });
 }

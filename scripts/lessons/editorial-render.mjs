@@ -121,11 +121,70 @@ const categories={
     "Импровизация"
   ]
 };
+const searchLabels={
+  "en": [
+    "Search lessons",
+    "Lessons found"
+  ],
+  "fr": [
+    "Rechercher un cours",
+    "Cours trouvés"
+  ],
+  "es": [
+    "Buscar lecciones",
+    "Lecciones encontradas"
+  ],
+  "de": [
+    "Lektionen suchen",
+    "Gefundene Lektionen"
+  ],
+  "it": [
+    "Cerca lezioni",
+    "Lezioni trovate"
+  ],
+  "pt-BR": [
+    "Buscar aulas",
+    "Aulas encontradas"
+  ],
+  "hi": [
+    "पाठ खोजें",
+    "मिले पाठ"
+  ],
+  "id": [
+    "Cari pelajaran",
+    "Pelajaran ditemukan"
+  ],
+  "ja": [
+    "レッスンを検索",
+    "見つかったレッスン"
+  ],
+  "ko": [
+    "레슨 검색",
+    "검색된 레슨"
+  ],
+  "zh-CN": [
+    "搜索课程",
+    "找到的课程"
+  ],
+  "ar": [
+    "ابحث عن درس",
+    "الدروس الموجودة"
+  ],
+  "bn": [
+    "পাঠ খুঁজুন",
+    "পাওয়া পাঠ"
+  ],
+  "ru": [
+    "Поиск уроков",
+    "Найдено уроков"
+  ]
+};
 const categoryIds=['fundamentals','scales','harmony','fretboard','rhythm','improvisation'];
+const frenchSlugs=['accordage','intervalles','octaves','gamme-chromatique','gamme-majeure','gamme-mineure-naturelle','pentatonique-majeure','gamme-blues','modes','relier-les-positions','renversements','accords-majeurs','accords-mineurs','accords-de-septieme','harmonisation','progressions-d-accords','cercle-des-quintes','caged','memoriser-le-manche','fondamentales','tempo','subdivisions','signatures-rythmiques','rythme-main-droite','notes-cibles','phrases-musicales'];
 const legacyCategories={notes:'fretboard',penta:'scales',triads:'harmony',chords:'harmony',routine:'rhythm',tabs:'fundamentals'};
 export function editorialRoute(locale,instrument,id){
  if(!editorialLocales.includes(locale)||!editorialTopics.some(topic=>topic.id===id))throw new Error('Unknown editorial route: '+locale+'/'+id);
- return routes.route(locale,instrument)+id+'/';
+ return routes.route(locale,instrument)+(locale==='fr'?frenchSlugs[editorialTopics.findIndex(topic=>topic.id===id)]:id)+'/';
 }
 export function localizeMusic(value,notation){
  return value.replace(/\{\{([A-G][♯♭]{0,2})\}\}/g,(_,note)=>{
@@ -147,10 +206,13 @@ export function editorialScreen(lesson,instrument){
  if(lesson.screen==='caged'&&instrument!=='guitar')return 'chords';
  return lesson.screen;
 }
+export function editorialCategoryLinks(locale){
+ return categoryIds.map((id,index)=>({id,label:categories[locale][index]}));
+}
 export function renderEditorialLibrary(locale,instrument,text){
  if(!editorialLocales.includes(locale))return '';
- const headings=categories[locale];
- return categoryIds.map((id,index)=>{
+ const [search,results]=searchLabels[locale];
+ const cards=editorialCategoryLinks(locale).map(({id,label})=>{
   const existing=Object.entries(legacyCategories).filter(([,category])=>category===id).map(([topic])=>({
    label:text.nav[routes.topics.indexOf(topic)],description:text[topic][1],href:routes.route(locale,instrument,topic)
   }));
@@ -158,8 +220,21 @@ export function renderEditorialLibrary(locale,instrument,text){
    const lesson=editorialLesson(locale,id,text.notation);
    return {label:lesson.title,description:lesson.definition,href:editorialRoute(locale,instrument,id)};
   });
-  return renderRelated(headings[index],[...existing,...lessons]);
+  return '<section id="theory-'+id+'" class="related-pages theory-category" data-theory-category><h2>'+e(label)+'</h2><div class="cards">'+[...existing,...lessons].map(page=>
+   '<a class="card" data-theory-card href="'+e(page.href)+'"><h3>'+e(page.label)+' <span aria-hidden="true">→</span></h3><p>'+e(page.description)+'</p></a>'
+  ).join('')+'</div></section>';
  }).join('\n');
+ return '<div id="theory-catalogue"><form class="theory-search" role="search" data-theory-search hidden><label for="theory-query">'+e(search)+'</label><input id="theory-query" type="search" autocomplete="off"><output for="theory-query" aria-live="polite" data-results-label="'+e(results)+'"></output></form>'+cards+'</div>';
+}
+export function renderTheoryNavigation(locale,instrument,topic,text,topicLabel){
+ const home=routes.route(locale,instrument),links=editorialCategoryLinks(locale);
+ const current=topic==='home'?' aria-current="page"':'';
+ const root='<a href="'+e(home)+'"'+current+'>'+e(text.nav[0])+'</a>';
+ const category=editorialTopics.find(item=>item.id===topic)?.category||legacyCategories[topic];
+ const categoryLink=links.find(item=>item.id===category);
+ return '<nav class="page-nav" aria-label="'+e(text.nav[0])+'">'+root+(topic==='home'?
+ links.map(item=>'<a href="#theory-'+item.id+'">'+e(item.label)+'</a>').join(''):
+ (categoryLink?'<a href="'+e(home)+'#theory-'+categoryLink.id+'">'+e(categoryLink.label)+'</a>':'')+'<a href="#main-content" aria-current="page">'+e(topicLabel)+'</a>')+'</nav>';
 }
 export function renderEditorialRelated(locale,instrument,lesson,text){
  const pages=editorialTopics.filter(topic=>topic.category===lesson.category&&topic.id!==lesson.id).slice(0,4).map(({id})=>{

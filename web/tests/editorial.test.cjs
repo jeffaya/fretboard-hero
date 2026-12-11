@@ -13,6 +13,8 @@ test('Editorial preview generates distinct translated articles with real links a
  const sitemap=preview.get('web/sitemap.xml');
  for(const locale of editorialLocales)for(const instrument of routes.instruments){
   const home=preview.get('web'+routes.route(locale,instrument)+'index.html');
+  assert.equal((home.match(/data-theory-card\b/g)||[]).length,32);
+  assert.match(home,/data-family="theory"/);
   for(const topic of editorialTopics){
    const path=editorialRoute(locale,instrument,topic.id),html=preview.get('web'+path+'index.html');
    assert.ok(home.includes('href="'+path+'"'),path);

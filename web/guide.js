@@ -30,6 +30,25 @@
  // relabel a guitar lesson as bass or display the wrong number of strings.
  window.FretboardDocumentBranding.apply(data.instrument,'/').catch(error=>console.error('Guide branding unavailable',error));
  window.FretboardDocumentShell.mount(data).catch(error=>console.error('Guide controls unavailable',error));
+ const search=document.querySelector('[data-theory-search]');
+ if(search){
+  const input=search.querySelector('input'),output=search.querySelector('output');
+  const groups=[...document.querySelectorAll('[data-theory-category]')];
+  const normal=value=>value.normalize('NFKC').toLocaleLowerCase(data.locale);
+  function filter(){
+   const query=normal(input.value.trim());let count=0;
+   for(const group of groups){
+    let matches=0;
+    for(const card of group.querySelectorAll('[data-theory-card]')){
+     card.hidden=!!query&&!normal(card.textContent).includes(query);
+     if(!card.hidden)matches++;
+    }
+    group.hidden=matches===0;count+=matches;
+   }
+   output.textContent=output.dataset.resultsLabel+': '+count;
+  }
+  search.hidden=false;search.addEventListener('submit',event=>event.preventDefault());input.addEventListener('input',filter);filter();
+ }
  const positions=document.querySelector('#chord-positions');if(!positions)return;
  const diagrams=window.FretboardLessonDiagrams,buttons=[...document.querySelectorAll('[data-chord-root]')];
  let root=7;
