@@ -242,3 +242,13 @@
     background: none; padding: 0; border: 0;
   }
 }
+
+/* Native text-based editorial examples and an accessible article index. */
+.theory-toc { border:1px solid var(--page-border); border-radius:var(--ui-radius); padding:16px 22px; background:var(--ui-surface); }
+.theory-toc ol { margin:0; padding-inline-start:24px; }
+.theory-toc a { text-decoration:underline; text-underline-offset:.2em; }
+.theory-toc li::marker { color:var(--ui-accent); font-weight:700; }
+.theory-note-sequence { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.theory-note-sequence span { display:inline-grid; place-items:center; min-width:38px; min-height:38px; padding:4px 10px; border:1px solid var(--page-border); border-radius:999px; color:var(--ui-text); }
+.theory-note-sequence .theory-root { border-color:var(--ui-accent); font-weight:800; }
+.theory-example { margin-block:24px; }

@@ -1,0 +1,32 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const routes=require('../core/guide-routes.js');
+const origin='https://fretboard-hero.com';
+test('Editorial preview generates distinct translated articles with real links and native musical diagrams',async()=>{
+ const {generatedFiles}=await import('../../scripts/build-seo.mjs');
+ const {editorialTopics}=await import('../../scripts/lessons/editorial-topics.mjs');
+ const {editorialLocales,editorialRoute}=await import('../../scripts/lessons/editorial-render.mjs');
+ const {lessonCopy}=await import('../../scripts/lessons/translations.mjs');
+ assert.equal(editorialTopics.length,26);
+ const stable=generatedFiles(),preview=generatedFiles({editorial:true});
+ assert.equal(preview.size-stable.size,editorialTopics.length*editorialLocales.length*routes.instruments.length);
+ const sitemap=preview.get('web/sitemap.xml');
+ for(const locale of editorialLocales)for(const instrument of routes.instruments){
+  const home=preview.get('web'+routes.route(locale,instrument)+'index.html');
+  for(const topic of editorialTopics){
+   const path=editorialRoute(locale,instrument,topic.id),html=preview.get('web'+path+'index.html');
+   assert.ok(home.includes('href="'+path+'"'),path);
+   assert.ok(html.includes('rel="canonical" href="'+origin+path+'"'));
+   assert.ok(sitemap.includes('<loc>'+origin+path+'</loc>'));
+   assert.equal((html.match(/<h1>/g)||[]).length,1);
+   assert.match(html,/data-app-screen=/);
+   assert.doesNotMatch(html,/\{\{[A-G][♯♭]{0,2}\}\}/);
+   if(topic.diagram){
+    assert.match(html,/class="theory-note-sequence"/);
+    assert.match(html,/class="diagram neck-diagram"/);
+    for(const note of topic.diagram.notes)assert.ok(html.includes(lessonCopy(locale).notation[note]),path+' '+note);
+   }
+   for(const other of editorialLocales)assert.ok(html.includes('hreflang="'+other+'" href="'+origin+editorialRoute(other,instrument,topic.id)+'"'));
+  }
+ }
+ assert.equal(preview.get('web/privacy.html'),stable.get('web/privacy.html'));
+});

@@ -1,6 +1,7 @@
 import {createRequire} from 'node:module';
 import {escape as e,renderRelated} from '../pages/components.mjs';
 import {editorialTopics,editorialCopy} from './editorial-topics.mjs';
+import {tunings} from './tablature.mjs';
 const require=createRequire(import.meta.url);
 const diagrams=require('../../web/core/lesson-diagrams.js');
 const routes=require('../../web/core/guide-routes.js');
@@ -73,12 +74,12 @@ function nativeExample(lesson,instrument,text){
  return '<div class="theory-example"><h3>'+e(text.pedagogy.example)+'</h3>'+list+'<div class="note-map">'+views.join('')+'</div></div>';
 }
 export function renderEditorialBody(lesson,instrument,text){
- const {ui,pedagogy}=text,index=routes.instruments.indexOf(instrument);
+ const {ui}=text;
  const headings=[['understand',ui.understand],['practice',ui.play],['check',ui.listen]];
  const nav='<nav class="theory-toc" aria-label="'+e(ui.choose)+'"><ol>'+headings.map(([id,label])=>'<li><a href="#'+id+'">'+e(label)+'</a></li>').join('')+'</ol></nav>';
  const section=(id,label,body,extra='')=>'<section class="content-section" id="'+id+'"><h2>'+e(label)+'</h2><p>'+e(body)+'</p>'+extra+'</section>';
  return '<article class="lesson-body">'+nav+
-  section('understand',ui.understand,lesson.definition,lesson.id==='tuning'?'<p class="tuning-note">'+e(text.tuning[index])+'</p>':'')+
+  section('understand',ui.understand,lesson.definition,lesson.id==='tuning'?'<p class="tuning-note">'+e(tunings[instrument].labels.slice().reverse().map(note=>text.notation[note]).join(' · '))+'</p>':'')+
   nativeExample(lesson,instrument,text)+
   section('practice',ui.play,lesson.exercise)+
   section('check',ui.listen,lesson.check)+'</article>';

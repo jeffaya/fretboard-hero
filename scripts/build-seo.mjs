@@ -7,6 +7,8 @@ import {createRequire} from 'node:module';
 import {languages as legacy} from './seo/content.mjs';
 import {copy,lessonCopy} from './lessons/translations.mjs';
 import {lessonBody} from './lessons/render.mjs';
+import {editorialTopics} from './lessons/editorial-topics.mjs';
+import {editorialLocales,editorialLesson,editorialRoute,editorialScreen,renderEditorialBody,renderEditorialLibrary,renderEditorialRelated} from './lessons/editorial-render.mjs';
 import wordmarks from '../web/core/product-wordmarks.js';
 import {escape,renderPage,renderSection,renderRelated} from './pages/components.mjs';
 import {routeURL,screensForInstrument} from '../web/core/routes.js';
@@ -25,8 +27,7 @@ function exerciseScreen(instrument, topic) {
  return {notes:'fretmap',penta:'pentatonic',triads:instrument==='bass-4'?'arpeggios':'triads',
   chords:instrument==='guitar'?'caged':'chords',routine:'routine',rhythm:'rhythm',arpeggios:'arpeggios'}[topic] || 'home';
 }
-function exercise(locale, instrument, topic) {
- const screen=exerciseScreen(instrument,topic);
+function exercise(locale, instrument, topic, screen=exerciseScreen(instrument,topic)) {
  if(screen==='home')return '/?'+new URLSearchParams({instrument,lang:locale});
  const url=routeURL(screen,origin,instrument);
  url.searchParams.set('lang',locale);
@@ -36,26 +37,37 @@ function documentAlternates(locales,routeFor){
  const links=locales.map(lang=>({lang,href:origin+routeFor(lang)}));
  return [...links,{lang:'x-default',href:origin+routeFor('en')}];
 }
-function render(locale,instrument,topic,aboutPage){
+function render(locale,instrument,topic,aboutPage,editorialEnabled=false){
  const catalog=require(`../web/locales/${locale}.json`);
  const text=lessonCopy(locale),isAbout=!!aboutPage,index=routes.instruments.indexOf(instrument),name=text.instruments[index];
- const route=isAbout?legacy[locale].about:routes.route(locale,instrument,topic),url=origin+route;
- const topicLabel=topic==='home'?catalog.Fundamentals:text.nav[routes.topics.indexOf(topic)];
+ const editorial=!isAbout&&editorialEnabled?editorialLesson(locale,topic,text.notation):null;
+ const library=!isAbout&&editorialEnabled&&topic==='home'&&editorialLocales.includes(locale);
+ const routeFor=lang=>editorial?editorialRoute(lang,instrument,topic):routes.route(lang,instrument,topic);
+ const route=isAbout?legacy[locale].about:routeFor(locale),url=origin+route;
+ const topicLabel=editorial?.title||(topic==='home'?catalog.Fundamentals:text.nav[routes.topics.indexOf(topic)]);
  const title=isAbout?aboutPage.title:`${topicLabel} · ${name}`;
- const heading=isAbout?aboutPage.heading:text[topic][0],intro=isAbout?aboutPage.intro:text[topic][1];
+ const heading=isAbout?aboutPage.heading:editorial?.title||text[topic][0],intro=isAbout?aboutPage.intro:editorial?.definition||text[topic][1];
  const tuning=tunings[instrument].labels.slice().reverse().map(note=>text.notation[note]).join('–');
  let summary=intro;
  if(topic==='chords'&&instrument==='bass-4')summary=text.bass[0];
  if(topic==='chords'&&instrument==='ukulele')summary=text.uke;
  if(topic==='routine'&&instrument==='bass-4')summary=text.bass[2];
  const description=isAbout?intro:`${name} (${tuning}) · ${summary}`;
- const pageLanguages=(isAbout?Object.keys(legacy):routes.languages).map(lang=>({locale:lang,label:copy[lang].label,href:isAbout?legacy[lang].about:routes.route(lang,instrument,topic)}));
+ const pageLanguages=(isAbout?Object.keys(legacy):editorial?editorialLocales:routes.languages).map(lang=>({locale:lang,label:copy[lang].label,href:isAbout?legacy[lang].about:routeFor(lang)}));
  const product=products[family(instrument)],brand={...wordmarks.get(locale,product.branding.instrumentName),viewport:product.assets.heroLogoViewport};
  const pageTitle=title+' | '+brand.name;
- const appURL=exercise(locale,instrument,topic),home={href:exercise(locale,instrument,'home'),label:text.ui.back};
+ const screen=editorial?editorialScreen(editorial,instrument):exerciseScreen(instrument,topic);
+ let appURL=exercise(locale,instrument,topic,screen);
+ if(editorial?.diagram&&['pentatonic','triads','arpeggios','chords','caged','fretmap'].includes(screen)){
+  const target=new URL(appURL,origin),key=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][editorial.diagram.root];
+  target.searchParams.set('key',key);
+  if(screen!=='fretmap')target.searchParams.set('quality',['major-pentatonic','major-chords','seventh-chords'].includes(topic)?'major':'minor');
+  appURL=target.pathname+target.search;
+ }
+ const home={href:exercise(locale,instrument,'home'),label:text.ui.back};
  const image=origin+`/assets/instruments/${family(instrument)}/og.jpg`;
  const graph={'@context':'https://schema.org','@graph':[
-  {'@type':isAbout?'AboutPage':topic==='home'?'WebPage':'LearningResource','@id':url+'#page',url,name:title,headline:heading,description,inLanguage:locale,dateModified:publicPagesModified,image,...(!isAbout&&topic!=='home'?{learningResourceType:'lesson'}:{}),isAccessibleForFree:true},
+  {'@type':isAbout?'AboutPage':library?'CollectionPage':topic==='home'?'WebPage':editorial?['Article','LearningResource']:'LearningResource','@id':url+'#page',url,name:title,headline:heading,description,inLanguage:locale,dateModified:editorial||library?'2026-12-11':publicPagesModified,image,...(!isAbout&&topic!=='home'?{learningResourceType:'lesson'}:{}),isAccessibleForFree:true},
   {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:brand.name,item:origin+home.href},{'@type':'ListItem',position:2,name:isAbout?aboutPage.label:catalog.Fundamentals+' · '+name,item:isAbout?url:origin+routes.route(locale,instrument)},...(!isAbout&&topic!=='home'?[{'@type':'ListItem',position:3,name:title,item:url}]:[])]}
  ]};
  const head=`<title>${escape(pageTitle)}</title>
@@ -78,21 +90,21 @@ ${pageLanguages.map(lang=>`<link rel="alternate" hreflang="${lang.locale}" href=
 <meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${image}">
 <link rel="icon" href="/assets/instruments/${family(instrument)}/favicon.ico">
 <script type="application/ld+json">${json(graph)}</script>`;
- const related=renderRelated(text.ui.choose,routes.topics.filter(t=>t!=='home'&&t!==topic).map(t=>({label:text.nav[routes.topics.indexOf(t)],description:text[t][1],href:routes.route(locale,instrument,t)})));
+ const related=editorial?renderEditorialRelated(locale,instrument,editorial,text):library?renderEditorialLibrary(locale,instrument,text):renderRelated(text.ui.choose,routes.topics.filter(t=>t!=='home'&&t!==topic).map(t=>({label:text.nav[routes.topics.indexOf(t)],description:text[t][1],href:routes.route(locale,instrument,t)})));
  const extraTraining = topic==='routine' ? 'rhythm' : (topic==='triads' && instrument==='ukulele' ? 'arpeggios' : null);
  const relatedTrainer = extraTraining ? `<a class="button" data-app-screen="${extraTraining}" href="${escape(exercise(locale,instrument,extraTraining))}">${escape(catalog[extraTraining==='rhythm'?'Rhythm':'Arpeggios'])}</a>` : '';
- const body=`<section class="page-hero"><p class="eyebrow">${escape(isAbout?aboutPage.label:topicLabel)}</p><h1>${escape(heading)}</h1><p class="page-intro">${escape(intro)}</p><div class="actions"><a class="button ui-primary" data-exercise-link data-app-screen="${exerciseScreen(instrument,topic)}" href="${escape(appURL)}">${escape(text.ui.try)} <span aria-hidden="true">↗</span></a>${relatedTrainer}</div></section>
+ const body=`<section class="page-hero"><p class="eyebrow">${escape(isAbout?aboutPage.label:topicLabel)}</p><h1>${escape(heading)}</h1><p class="page-intro">${escape(intro)}</p><div class="actions"><a class="button ui-primary" data-exercise-link data-app-screen="${screen}" href="${escape(appURL)}">${escape(text.ui.try)} <span aria-hidden="true">↗</span></a>${relatedTrainer}</div></section>
 ${topic==='home'&&!isAbout?related:''}
-${isAbout?`<article class="lesson-body">${aboutPage.sections.map(renderSection).join('\n')}</article>`:lessonBody(topic,instrument,text)}
+${isAbout?`<article class="lesson-body">${aboutPage.sections.map(renderSection).join('\n')}</article>`:editorial?renderEditorialBody(editorial,instrument,text):lessonBody(topic,instrument,text)}
 ${topic!=='home'&&!isAbout?related:''}`;
- const nav=`<nav class="page-nav" aria-label="${escape(text.nav[0])}">${routes.topics.map((t,i)=>`<a href="${routes.route(locale,instrument,t)}"${!isAbout&&t===topic?' aria-current="page"':''}>${escape(i===0?catalog.Fundamentals:text.nav[i])}</a>`).join('')}</nav>`;
+ const nav=editorial?`<nav class="page-nav" aria-label="${escape(text.nav[0])}"><a href="${routes.route(locale,instrument)}">${escape(text.nav[0])}</a><a href="${route}" aria-current="page">${escape(editorial.title)}</a></nav>`:`<nav class="page-nav" aria-label="${escape(text.nav[0])}">${routes.topics.map((t,i)=>`<a href="${routes.route(locale,instrument,t)}"${!isAbout&&t===topic?' aria-current="page"':''}>${escape(i===0?catalog.Fundamentals:text.nav[i])}</a>`).join('')}</nav>`;
  return renderPage({locale,head,body,skipLabel:text.ui.skip,header:{home,branding:brand},navigation:nav,
   styles:documentStyles,
   scripts:[...documentScripts,'/core/chord-library.js?v=10.53.0','/core/lesson-diagrams.js?v=10.57.0','/guide.js?v=10.61.0'],
   footerHTML:renderDocumentFooter({locale,instrument,languages:pageLanguages,ui:text.ui,configId:'guideConfig',notation:topic==='chords'?text.notation:undefined})
  });
 }
-export function generatedFiles(){
+export function generatedFiles({editorial=false}={}){
  const files=new Map([['web/privacy.html',renderPrivacy()]]);
  const summaries = {
   home: ['Learn the fretboard','Learn notes, scales, triads and chords. Build a daily routine and test your fretboard knowledge.'],
@@ -133,8 +145,13 @@ export function generatedFiles(){
  }
  for(const locale of routes.languages)for(const instrument of routes.instruments)for(const topic of routes.topics){
   const route=routes.route(locale,instrument,topic);
-  files.set('web'+route+'index.html',render(locale,instrument,topic));
-  entries.push({url:origin+route,lastmod:publicPagesModified,alternates:documentAlternates(routes.languages,lang=>routes.route(lang,instrument,topic))});
+  files.set('web'+route+'index.html',render(locale,instrument,topic,null,editorial));
+  entries.push({url:origin+route,lastmod:editorial&&topic==='home'&&editorialLocales.includes(locale)?'2026-12-11':publicPagesModified,alternates:documentAlternates(routes.languages,lang=>routes.route(lang,instrument,topic))});
+ }
+ if(editorial)for(const locale of editorialLocales)for(const instrument of routes.instruments)for(const {id} of editorialTopics){
+  const route=editorialRoute(locale,instrument,id);
+  files.set('web'+route+'index.html',render(locale,instrument,id,null,true));
+  entries.push({url:origin+route,lastmod:'2026-12-11',alternates:documentAlternates(editorialLocales,lang=>editorialRoute(lang,instrument,id))});
  }
  for(const locale of Object.keys(legacy)){
   files.set('web'+legacy[locale].about+'index.html',render(locale,'guitar','home',legacy[locale].pages.find(p=>p.id==='about')));
@@ -150,7 +167,7 @@ ${entries.map(({url,lastmod,alternates=[]})=>{
  return files;
 }
 async function main(){
- const check=process.argv.includes('--check'),files=generatedFiles(),stale=[];
+ const check=process.argv.includes('--check'),files=generatedFiles({editorial:process.argv.includes('--editorial')}),stale=[];
  for(const [relative,content] of files){const filename=path.join(root,relative);
   if(check){if(await fs.readFile(filename,'utf8').catch(()=>null)!==content)stale.push(relative);}
   else{await fs.mkdir(path.dirname(filename),{recursive:true});await fs.writeFile(filename,content);}
