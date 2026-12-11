@@ -1,15 +1,28 @@
 (() => {
  'use strict';
  const data=JSON.parse(document.querySelector('#guideConfig').textContent);
- // Open the bundled HTML files when Capacitor serves this lesson.
+ // Keep editorial links as crawlable web URLs in the initial document.
+ // Capacitor needs explicit bundled files and its local application entry point.
  if (['android','ios'].includes(window.Capacitor?.getPlatform?.())) {
-  for (const link of document.querySelectorAll('.page-nav a, .related-pages a, .language-picker a')) {
-   link.setAttribute('href', link.getAttribute('href') + 'index.html');
+  const localDocument=href=>{
+   const url=new URL(href,location.href);
+   if(url.origin!==location.origin||!url.pathname.endsWith('/'))return href;
+   url.pathname+='index.html';
+   return url.pathname+url.search+url.hash;
+  };
+  for (const link of document.querySelectorAll('.page-nav a, .related-pages a, .language-picker a, [data-theory-link]')) {
+   const href=link.getAttribute('href');
+   if(href&&!href.startsWith('#'))link.setAttribute('href',localDocument(href));
   }
-  for (const language of data.languages) language.href += 'index.html';
-  for (const link of document.querySelectorAll('[data-app-screen]')) {
+  for (const language of data.languages) language.href=localDocument(language.href);
+  for (const link of document.querySelectorAll('.brand, [data-app-screen]')) {
+   const target=new URL(link.getAttribute('href'),location.href);
+   if(target.origin!==location.origin)continue;
    const entry=new URL('/index.html',location.href);
-   entry.search=new URLSearchParams({instrument:data.instrument,lang:data.locale,screen:link.dataset.appScreen});
+   entry.search=target.search;
+   entry.searchParams.set('instrument',data.instrument);
+   entry.searchParams.set('lang',data.locale);
+   entry.searchParams.set('screen',link.dataset.appScreen||'home');
    link.href=entry.href;
   }
  }
