@@ -9,6 +9,11 @@ for (const [route, tuning] of [
     await page.goto(`/${route}/circle-of-fifths?lang=en`);
     const panel = page.locator('#circleHarmony');
     const family = panel.locator('.fh-family button');
+    const previousKey = page.locator('#circlePrevious'), nextKey = page.locator('#circleNext');
+    await expect(previousKey).toHaveText('F');
+    await expect(nextKey).toHaveText('G');
+    await expect(previousKey).toHaveAccessibleName('Previous key · F major');
+    await expect(nextKey).toHaveAccessibleName('Next key · G major');
     await expect(family.locator('strong')).toHaveText(['C', 'Dm', 'Em', 'F', 'G', 'Am', 'B°']);
     await expect(family.nth(5)).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.locator('.fh-tones span')).toHaveText(['A', 'C', 'E']);
@@ -24,14 +29,44 @@ for (const [route, tuning] of [
 
     await panel.locator('[data-next]').click();
     await expect(panel.locator('[data-key]')).toHaveText(/^G major$/i);
+    await expect(previousKey).toHaveText('C');
+    await expect(nextKey).toHaveText('D');
     await expect(family.locator('strong')).toHaveText(['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F♯°']);
     await family.last().click();
     await expect(panel.locator('.fh-tones span')).toHaveText(['F♯', 'A', 'C']);
     await page.locator('#circleWheel').press('ArrowLeft');
     await expect(panel.locator('[data-key]')).toHaveText(/^C major$/i);
     await expect(panel.locator('.fh-tones span')).toHaveText(['B', 'D', 'F']);
+    await expect(previousKey).toHaveText('F');
+    await expect(nextKey).toHaveText('G');
+    await previousKey.click();
+    await expect(panel.locator('[data-key]')).toHaveText(/^F major$/i);
+    await expect(previousKey).toHaveText('B♭');
+    await expect(nextKey).toHaveText('C');
+    await nextKey.click();
+    await expect(panel.locator('[data-key]')).toHaveText(/^C major$/i);
+    await expect(previousKey).toHaveText('F');
+    await expect(nextKey).toHaveText('G');
     const overflow = await panel.evaluate(node => node.scrollWidth - node.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+}
+
+for (const [lang, initial, afterPrevious] of [
+  ['fr', ['Fa', 'Sol'], ['Si♭', 'Do']],
+  ['ja', ['ファ', 'ソ'], ['シ♭', 'ド']]
+]) {
+  test('Circle wheel navigation uses localized note names in '+lang, async ({page}) => {
+    await page.goto('/guitar/circle-of-fifths?lang='+lang);
+    const previous = page.locator('#circlePrevious'), next = page.locator('#circleNext');
+    await expect(previous).toHaveText(initial[0]);
+    await expect(next).toHaveText(initial[1]);
+    await previous.click();
+    await expect(previous).toHaveText(afterPrevious[0]);
+    await expect(next).toHaveText(afterPrevious[1]);
+    await next.click();
+    await expect(previous).toHaveText(initial[0]);
+    await expect(next).toHaveText(initial[1]);
   });
 }
 

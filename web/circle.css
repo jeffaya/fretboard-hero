@@ -36,16 +36,22 @@
 
 .circle-navigation {
   display: flex;
+  direction: ltr;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
 .circle-navigation button {
-  width: 44px;
+  flex: none;
+  min-width: 44px;
+  width: auto;
   height: 44px;
+  padding-inline: 8px;
   border-radius: 50%;
   font-size: 24px;
+  white-space: nowrap;
+  unicode-bidi: isolate;
 }
 
 .circle-navigation p {
