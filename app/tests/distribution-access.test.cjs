@@ -28,6 +28,28 @@ function write(root, name, content) {
   return file;
 }
 
+// Keep the isolated native build fixture complete enough to run the real SEO
+// generator, rather than bypassing generation in tests.
+function copyTheorySources(dir) {
+  fs.cpSync(path.join(root, 'scripts', 'lessons'), path.join(dir, 'scripts', 'lessons'), {recursive:true});
+  fs.cpSync(path.join(root, 'scripts', 'pages'), path.join(dir, 'scripts', 'pages'), {recursive:true});
+  fs.cpSync(path.join(root, 'scripts', 'seo'), path.join(dir, 'scripts', 'seo'), {recursive:true});
+  for (const file of ['scripts/build-seo.mjs','web/core/product-wordmarks.js','web/core/routes.js','web/core/route-seo.js','web/core/feature-menu.js','web/core/guide-routes.js','web/core/lesson-diagrams.js','web/core/chord-library.js','web/core/i18n.js','web/theory.css']) {
+    write(dir,file,fs.readFileSync(path.join(root,file)));
+  }
+  for (const folder of ['web/locales','web/products']) {
+    fs.cpSync(path.join(root,folder),path.join(dir,folder),{recursive:true});
+  }
+}
+function assertTheoryBundle(dir) {
+  const page = fs.readFileSync(path.join(dir,'app/www/ja/bass/major-pentatonic/index.html'),'utf8');
+  assert.match(page, /data-family="theory"/);
+  assert.match(page, /ド♯/);
+  assert.match(page, /data-app-screen="pentatonic"/);
+  assert.match(fs.readFileSync(path.join(dir,'app/www/sitemap.xml'),'utf8'), /https:\/\/fretboard-hero\.com\/ja\/bass\/major-pentatonic\//);
+  assert.equal(fs.existsSync(path.join(dir,'web/ja/bass/major-pentatonic/index.html')),false);
+}
+
 // Tiny stored ZIP fixtures exercise the same archive reader as real APKs/AABs.
 function zip(entries) {
   const local = [], central = []; let offset = 0;
@@ -59,10 +81,12 @@ test('Real sync separates Store and Preview on both platforms and preserves the 
   fs.mkdirSync(path.join(dir, 'app/resources'), {recursive: true});
   fs.mkdirSync(path.join(dir, 'app/ios/App/App/Assets.xcassets/AppIcon.appiconset'), {recursive: true});
   for (const icon of ['guitar', 'bass', 'ukulele']) write(dir, `web/assets/instruments/${icon}/icon-1024.png`, Buffer.from(icon));
+  copyTheorySources(dir);
   // Reuse the same directory: an iOS/demo build must not contaminate Android.
   for (const profile of ['Preview', 'Store']) for (const platform of ['iOS', 'Android']) for (const instrument of instruments) {
     const result = run('sync-web.ps1', ['-Instrument', instrument, '-RepoPath', dir, '-Platform', platform, '-Profile', profile]);
     assert.equal(result.status, 0, result.output);
+    assertTheoryBundle(dir);
     const config = JSON.parse(fs.readFileSync(path.join(dir, 'app/www/site.config.json'), 'utf8'));
     const html = fs.readFileSync(path.join(dir, 'app/www/index.html'), 'utf8');
     assert.equal(html.includes('data-native-insets="android"'), platform === 'Android');
@@ -123,9 +147,11 @@ test('iOS preparation switches bundle ID, display name, icon and access together
   fs.mkdirSync(path.join(dir,'app/resources'),{recursive:true});
   fs.mkdirSync(path.join(dir,'app/ios/App/App/Assets.xcassets/AppIcon.appiconset'),{recursive:true});
   for (const item of Object.values(catalog)) write(dir,`web/assets/instruments/${item.iconKey}/icon-1024.png`,item.iconKey);
+  copyTheorySources(dir);
   const script=write(dir,'prepare-test.ps1',`param($Instrument,$Profile,$RepoPath)\nfunction npx { $global:LASTEXITCODE = 0 }\n& '${path.join(root,'scripts/prepare-ios.ps1').replace(/'/g,"''")}' -Instrument $Instrument -Profile $Profile -RepoPath $RepoPath\n`);
   for (const profile of ['Preview','Store']) for (const instrument of instruments) {
     const result=run(script,['-Instrument',instrument,'-Profile',profile,'-RepoPath',dir]);assert.equal(result.status,0,result.output);
+    assertTheoryBundle(dir);
     const config=JSON.parse(fs.readFileSync(path.join(dir,'app/capacitor.config.json'))), expected=appId(instrument,profile);
     assert.equal(config.appId,expected);assert.equal(config.appName,catalog[instrument].name+(profile==='Preview'?' Preview':''));
     const project=fs.readFileSync(path.join(dir,'app/ios/App/App.xcodeproj/project.pbxproj'),'utf8');
