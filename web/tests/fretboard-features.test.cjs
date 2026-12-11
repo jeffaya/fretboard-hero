@@ -147,6 +147,10 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   assert.equal(wheel.capturedPointer,1);
   wheel.emit('pointermove',{pointerId:1,clientX:200,clientY:300-100*Math.sqrt(3)});
   wheel.emit('pointerup',{pointerId:1});assertKey(1);
+  // A cancelled drag (for example a vertical touch scroll) must not select a key.
+  wheel.emit('pointerdown',{button:0,pointerId:2,clientX:300,clientY:100});
+  wheel.emit('pointermove',{pointerId:2,clientX:400,clientY:300-100*Math.sqrt(3)});
+  wheel.emit('pointercancel',{pointerId:2});assertKey(1);
   wheel.click();assert.equal(r.c.opens,0);
   for(const id of ['circlePrevious','circleNext'])assert.equal(r.get('#'+id).dataset.premiumLocked,'false');
   assert.doesNotMatch(wheel.getAttribute('aria-label')||'',/preview|unlock/i);

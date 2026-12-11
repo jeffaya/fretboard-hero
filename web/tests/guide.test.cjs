@@ -57,3 +57,30 @@ test('Chord families follow validated roots, legacy URLs and browser history on 
   }
  }
 });
+
+test('Theory navigation keeps internal links bundled in Capacitor and crawlable on web',()=>{
+ for(const platform of ['web','android','ios']){
+  const makeLink=(href,screen)=>({href,dataset:screen?{appScreen:screen}:{},getAttribute(){return this.href},setAttribute(_,value){this.href=value}});
+  const article=makeLink('/ja/bass/triads/?root=9#example'),external=makeLink('https://example.com/'),anchor=makeLink('#example');
+  const trainer=makeLink('/bass/arpeggios?lang=ja&key=A&quality=minor','arpeggios'),brand=makeLink('/?instrument=bass-4&lang=ja');
+  const config={locale:'ja',instrument:'bass-4',languages:[{locale:'fr',href:'/fr/basse/triades/'}]};
+  const origin=platform==='web'?'https://fretboard-hero.com':'https://localhost';
+  const context={URL,URLSearchParams,console,location:new URL(origin+'/ja/bass/triads/index.html'),document:{
+   querySelector:s=>s==='#guideConfig'?{textContent:JSON.stringify(config)}:null,
+   querySelectorAll:s=>s.includes('.page-nav')?[article,external,anchor]:s.includes('.brand')?[brand,trainer]:[]
+  },window:{Capacitor:{getPlatform:()=>platform},FretboardDocumentBranding:{apply:async()=>{}},FretboardDocumentShell:{mount:async data=>{
+   assert.equal(data.languages[0].href,platform==='web'?'/fr/basse/triades/':'/fr/basse/triades/index.html');
+  }}}};
+  vm.runInNewContext(fs.readFileSync('web/guide.js','utf8'),context);
+  assert.equal(external.href,'https://example.com/');assert.equal(anchor.href,'#example');
+  if(platform==='web'){
+   assert.equal(article.href,'/ja/bass/triads/?root=9#example');
+   assert.equal(trainer.href,'/bass/arpeggios?lang=ja&key=A&quality=minor');
+  }else{
+   assert.equal(article.href,'/ja/bass/triads/index.html?root=9#example');
+   const url=new URL(trainer.href);assert.equal(url.origin,origin);assert.equal(url.pathname,'/index.html');
+   for(const [key,value] of Object.entries({screen:'arpeggios',lang:'ja',instrument:'bass-4',key:'A',quality:'minor'}))assert.equal(url.searchParams.get(key),value);
+   assert.equal(new URL(brand.href).searchParams.get('screen'),'home');
+  }
+ }
+});

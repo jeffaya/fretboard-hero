@@ -441,5 +441,9 @@
   "Subdominant": "Субдоминанта",
   "Dominant": "Доминанта",
   "Submediant": "Субмедианта",
-  "Leading tone": "Восходящий вводный тон"
+  "Leading tone": "Восходящий вводный тон",
+  "Transitions": "Переходы",
+  "Chord transitions": "Переходы между аккордами",
+  "Suggested transition": "Предлагаемый переход",
+  "Next transition →": "Следующий переход →"
 }

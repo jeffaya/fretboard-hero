@@ -441,5 +441,9 @@
   "Subdominant": "Sottodominante",
   "Dominant": "Dominante",
   "Submediant": "Sopradominante",
-  "Leading tone": "Sensibile"
+  "Leading tone": "Sensibile",
+  "Transitions": "Transizioni",
+  "Chord transitions": "Transizioni tra accordi",
+  "Suggested transition": "Transizione suggerita",
+  "Next transition →": "Transizione successiva →"
 }

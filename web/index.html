@@ -47,10 +47,10 @@
   <link rel="stylesheet" href="/controls.css?v=10.61.0">
   <link rel="stylesheet" href="/fretboard.css?v=10.61.0">
   <link rel="stylesheet" href="/quiz.css?v=10.60.3">
-  <link rel="stylesheet" href="/circle.css?v=10.62.0">
+  <link rel="stylesheet" href="/circle.css?v=10.65.1">
   <link rel="stylesheet" href="/footer.css?v=10.52.0">
   <link rel="stylesheet" href="/home.css?v=10.61.0">
-  <link rel="stylesheet" href="/theme.css?v=10.61.0">
+  <link rel="stylesheet" href="/theme.css?v=10.65.0">
   <link rel="stylesheet" href="/routine.css?v=10.64.0">
   <link rel="stylesheet" href="/rhythm.css?v=10.64.0">
   <link rel="stylesheet" href="/premium.css?v=10.52.0">
@@ -327,11 +327,11 @@
         <span class="topbar-spacer" aria-hidden="true"></span>
       </header>
       <div class="circle-content">
-        <section class="circle-wheel-panel" aria-label="Rotate the circle of fifths">
+        <section id="circleWheelPanel" class="circle-wheel-panel" aria-label="Rotate the circle of fifths" tabindex="-1">
           <svg id="circleWheel" class="circle-wheel-svg" role="group" tabindex="0" aria-label="Circle of fifths. Drag to rotate or use left and right arrow keys."></svg>
           <div class="circle-navigation"><button id="circlePrevious" data-premium-icon-only class="ui-secondary" aria-label="Previous key">←</button><p>Drag to rotate · Fourths ← → Fifths</p><button id="circleNext" data-premium-icon-only class="ui-secondary" aria-label="Next key">→</button></div>
         </section>
-        <section id="circleHarmony" class="circle-info-panel fh-module" aria-labelledby="circleKeyTitle">
+        <section id="circleHarmony" class="circle-info-panel fh-module" aria-labelledby="circleKeyTitle" tabindex="-1">
           <header class="fh-head">
             <div>
               <span class="fh-kicker">Chords in this key</span>
@@ -367,7 +367,7 @@
             </figure>
             <p class="fh-shared" data-shared data-no-i18n></p>
           </div>
-          <section class="fh-sequence" aria-labelledby="circleProgressionTitle">
+          <section id="circleProgression" class="fh-sequence" aria-labelledby="circleProgressionTitle" tabindex="-1">
             <div class="fh-seq-head">
               <h3 id="circleProgressionTitle">Progression</h3>
               <label class="fh-select-label">
@@ -386,6 +386,14 @@
           <p class="fh-audio-message" role="status" hidden>Audio unavailable</p>
         </section>
       </div>
+      <footer class="circle-footer">
+        <nav class="circle-section-nav" aria-label="Circle of Fifths">
+          <button type="button" data-circle-target="circleWheelPanel" aria-controls="circleWheelPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m9 4h-5m-4 9v-5M3 12h5"/></svg><span>Circle of Fifths</span></button>
+          <button type="button" data-circle-target="circleHarmony" aria-controls="circleHarmony"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM5 10h14M5 15h14M10 5v14m4-14v14"/><circle cx="10" cy="7.5" r="1.5" fill="currentColor"/><circle cx="14" cy="12.5" r="1.5" fill="currentColor"/></svg><span>Chords</span></button>
+          <button type="button" data-circle-target="circleProgression" aria-controls="circleProgression"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="8" rx="1"/><rect x="17" y="8" width="4" height="8" rx="1"/><path d="M7 12h3m4 0h3"/></svg><span>Progression</span></button>
+          <button type="button" data-circle-target="circleTransitions" aria-controls="circleTransitions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c6 0 6 12 12 12h3m-4-4 4 4-4 4M3 18h3c6 0 6-12 12-12h3m-4-4 4 4-4 4"/></svg><span>Transitions</span></button>
+        </nav>
+      </footer>
     </section>
 
     <section id="quiz" class="screen quiz-screen" aria-label="Quiz">
@@ -444,7 +452,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.64.0" defer></script>
+  <script src="/bootstrap.js?v=10.65.1" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

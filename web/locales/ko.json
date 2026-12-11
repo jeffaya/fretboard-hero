@@ -441,5 +441,9 @@
   "Subdominant": "버금딸림음",
   "Dominant": "딸림음",
   "Submediant": "버금가온음",
-  "Leading tone": "이끎음"
+  "Leading tone": "이끎음",
+  "Transitions": "전환",
+  "Chord transitions": "코드 전환",
+  "Suggested transition": "추천 전환",
+  "Next transition →": "다음 전환 →"
 }

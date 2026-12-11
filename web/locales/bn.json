@@ -441,5 +441,9 @@
   "Subdominant": "সাবডমিন্যান্ট",
   "Dominant": "ডমিন্যান্ট",
   "Submediant": "সাবমিডিয়ান্ট",
-  "Leading tone": "লিডিং টোন"
+  "Leading tone": "লিডিং টোন",
+  "Transitions": "ট্রানজিশন",
+  "Chord transitions": "কর্ড ট্রানজিশন",
+  "Suggested transition": "প্রস্তাবিত ট্রানজিশন",
+  "Next transition →": "পরবর্তী ট্রানজিশন →"
 }

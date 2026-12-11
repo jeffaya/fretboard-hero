@@ -1,15 +1,28 @@
 (() => {
  'use strict';
  const data=JSON.parse(document.querySelector('#guideConfig').textContent);
- // Open the bundled HTML files when Capacitor serves this lesson.
+ // Keep editorial links as crawlable web URLs in the initial document.
+ // Capacitor needs explicit bundled files and its local application entry point.
  if (['android','ios'].includes(window.Capacitor?.getPlatform?.())) {
-  for (const link of document.querySelectorAll('.page-nav a, .related-pages a, .language-picker a')) {
-   link.setAttribute('href', link.getAttribute('href') + 'index.html');
+  const localDocument=href=>{
+   const url=new URL(href,location.href);
+   if(url.origin!==location.origin||!url.pathname.endsWith('/'))return href;
+   url.pathname+='index.html';
+   return url.pathname+url.search+url.hash;
+  };
+  for (const link of document.querySelectorAll('.page-nav a, .related-pages a, .language-picker a, [data-theory-link]')) {
+   const href=link.getAttribute('href');
+   if(href&&!href.startsWith('#'))link.setAttribute('href',localDocument(href));
   }
-  for (const language of data.languages) language.href += 'index.html';
-  for (const link of document.querySelectorAll('[data-app-screen]')) {
+  for (const language of data.languages) language.href=localDocument(language.href);
+  for (const link of document.querySelectorAll('.brand, [data-app-screen]')) {
+   const target=new URL(link.getAttribute('href'),location.href);
+   if(target.origin!==location.origin)continue;
    const entry=new URL('/index.html',location.href);
-   entry.search=new URLSearchParams({instrument:data.instrument,lang:data.locale,screen:link.dataset.appScreen});
+   entry.search=target.search;
+   entry.searchParams.set('instrument',data.instrument);
+   entry.searchParams.set('lang',data.locale);
+   entry.searchParams.set('screen',link.dataset.appScreen||'home');
    link.href=entry.href;
   }
  }
@@ -17,6 +30,25 @@
  // relabel a guitar lesson as bass or display the wrong number of strings.
  window.FretboardDocumentBranding.apply(data.instrument,'/').catch(error=>console.error('Guide branding unavailable',error));
  window.FretboardDocumentShell.mount(data).catch(error=>console.error('Guide controls unavailable',error));
+ const search=document.querySelector('[data-theory-search]');
+ if(search){
+  const input=search.querySelector('input'),output=search.querySelector('output');
+  const groups=[...document.querySelectorAll('[data-theory-category]')];
+  const normal=value=>value.normalize('NFKC').toLocaleLowerCase(data.locale);
+  function filter(){
+   const query=normal(input.value.trim());let count=0;
+   for(const group of groups){
+    let matches=0;
+    for(const card of group.querySelectorAll('[data-theory-card]')){
+     card.hidden=!!query&&!normal(card.textContent).includes(query);
+     if(!card.hidden)matches++;
+    }
+    group.hidden=matches===0;count+=matches;
+   }
+   output.textContent=output.dataset.resultsLabel+': '+count;
+  }
+  search.hidden=false;search.addEventListener('submit',event=>event.preventDefault());input.addEventListener('input',filter);filter();
+ }
  const positions=document.querySelector('#chord-positions');if(!positions)return;
  const diagrams=window.FretboardLessonDiagrams,buttons=[...document.querySelectorAll('[data-chord-root]')];
  let root=7;

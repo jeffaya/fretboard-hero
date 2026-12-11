@@ -441,5 +441,9 @@
   "Subdominant": "Subdominante",
   "Dominant": "Dominante",
   "Submediant": "Submediante",
-  "Leading tone": "Leitton"
+  "Leading tone": "Leitton",
+  "Transitions": "Übergänge",
+  "Chord transitions": "Akkordübergänge",
+  "Suggested transition": "Vorgeschlagener Übergang",
+  "Next transition →": "Nächster Übergang →"
 }

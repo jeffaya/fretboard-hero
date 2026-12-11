@@ -441,5 +441,9 @@
   "Subdominant": "下属音",
   "Dominant": "属音",
   "Submediant": "下中音",
-  "Leading tone": "導音"
+  "Leading tone": "導音",
+  "Transitions": "つなぎ",
+  "Chord transitions": "コード間のつなぎ",
+  "Suggested transition": "おすすめのつなぎ",
+  "Next transition →": "次のつなぎ →"
 }

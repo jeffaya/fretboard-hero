@@ -1,0 +1,45 @@
+/* Music Theory is an editorial layout, separate from Legal/About. */
+.theory-page {
+  --page-reading-width: 760px;
+  --page-border: color-mix(in srgb, var(--ui-theory-accent) 18%, var(--ui-bg));
+}
+.theory-page .page-nav {
+  gap: 8px; padding-block: 12px; border-bottom: 0;
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+}
+.theory-page .page-nav a {
+  flex: 0 0 auto; padding: 10px 14px; border: 1px solid var(--page-border);
+  border-radius: var(--ui-radius); font-size: .95rem; line-height: 1.4;
+}
+.theory-page .page-nav a[aria-current="page"] {
+  color: var(--ui-theory-accent); border-color: var(--ui-theory-accent);
+  background: color-mix(in srgb, var(--ui-theory-tint) 75%, var(--ui-bg));
+}
+.theory-page .page-hero {
+  padding: clamp(24px, 5vw, 48px); margin-block: 16px 24px;
+  border: 1px solid var(--page-border); border-radius: var(--ui-radius);
+  background: linear-gradient(125deg, var(--ui-theory-tint), var(--ui-bg) 85%);
+}
+.theory-page .eyebrow { color: var(--ui-theory-accent); }
+.theory-page .related-pages { padding-block: 16px 40px; }
+.theory-page .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.theory-page .card { padding: 20px; transition: border-color .15s ease; }
+.theory-page .card:focus-visible { border-color: var(--ui-theory-accent); }
+.theory-page .card p { font-size: .95rem; line-height: 1.5; }
+.theory-page .lesson-body { max-width: var(--page-reading-width); margin-inline: auto; }
+.theory-page :is(.theory-category,.lesson-body section) { scroll-margin-block-start: 24px; }
+.theory-search { display:grid; gap:8px; max-width:760px; margin-block:24px; }
+.theory-search label { color:var(--ui-text); font-weight:700; }
+.theory-search input { font:inherit; color:var(--ui-text); background:var(--ui-bg); border:1px solid var(--page-border); border-radius:var(--ui-radius); min-height:48px; padding:10px 14px; min-width:0; }
+.theory-search input:focus-visible { outline:2px solid var(--ui-theory-accent); outline-offset:3px; }
+.theory-search output { font-size:.9rem; color:var(--ui-muted); }
+.theory-toc { border:1px solid var(--page-border); border-radius:var(--ui-radius); padding:16px 22px; background:var(--ui-surface); }
+.theory-toc ol { margin:0; padding-inline-start:24px; }
+.theory-toc a { text-decoration:underline; text-underline-offset:.2em; }
+.theory-toc li::marker { color:var(--ui-theory-accent); font-weight:700; }
+.theory-note-sequence { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.theory-note-sequence span { display:inline-grid; place-items:center; min-width:38px; min-height:38px; padding:4px 10px; border:1px solid var(--page-border); border-radius:999px; color:var(--ui-text); }
+.theory-note-sequence .theory-root { border-color:var(--ui-theory-accent); font-weight:800; }
+.theory-example { margin-block:24px; }
+@media (prefers-reduced-motion: reduce) { .theory-page .card { transition:none; } }
+@media print { .theory-page .page-hero { background:none; padding:0; border:0; } .theory-toc,.theory-search { display:none; } }
