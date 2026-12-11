@@ -96,7 +96,8 @@ body[data-screen]:not([data-screen="home"]) .stage-light { opacity: .08; animati
 
 [data-family="fretboard"] { --ui-accent: var(--ui-purple); --ui-tint: #2b073e; }
 [data-family="training"] { --ui-accent: var(--ui-orange); --ui-tint: #32140a; }
-[data-family="theory"] { --ui-accent: #25eaff; --ui-tint: #052c39; }
+:root { --ui-theory-accent: #25eaff; --ui-theory-tint: #052c39; }
+[data-family="theory"] { --ui-accent: var(--ui-theory-accent); --ui-tint: var(--ui-theory-tint); }
 
 [data-family] {
   --ui-button-fill: linear-gradient(110deg, var(--ui-tint), #090817 94%);
