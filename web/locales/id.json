@@ -441,5 +441,9 @@
   "Subdominant": "Subdominan",
   "Dominant": "Dominan",
   "Submediant": "Submedian",
-  "Leading tone": "Nada pengantar"
+  "Leading tone": "Nada pengantar",
+  "Transitions": "Transisi",
+  "Chord transitions": "Transisi akor",
+  "Suggested transition": "Transisi yang disarankan",
+  "Next transition →": "Transisi berikutnya →"
 }

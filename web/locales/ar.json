@@ -441,5 +441,9 @@
   "Subdominant": "تحت المسيطر",
   "Dominant": "المسيطر",
   "Submediant": "تحت الوسيط",
-  "Leading tone": "الحسّاس"
+  "Leading tone": "الحسّاس",
+  "Transitions": "الانتقالات",
+  "Chord transitions": "الانتقالات بين التآلفات",
+  "Suggested transition": "الانتقال المقترح",
+  "Next transition →": "الانتقال التالي ←"
 }
