@@ -1,3 +1,14 @@
+import es from './editorial-locales/es.mjs';
+import it from './editorial-locales/it.mjs';
+import pt_BR from './editorial-locales/pt-BR.mjs';
+import de from './editorial-locales/de.mjs';
+import id from './editorial-locales/id.mjs';
+import ru from './editorial-locales/ru.mjs';
+import ko from './editorial-locales/ko.mjs';
+import zh_CN from './editorial-locales/zh-CN.mjs';
+import hi from './editorial-locales/hi.mjs';
+import ar from './editorial-locales/ar.mjs';
+import bn from './editorial-locales/bn.mjs';
 // Original editorial lessons. Note placeholders are resolved through lessonNotation.
 // A locale is published only when all its topic rows are complete.
 export const editorialTopics = [
@@ -461,6 +472,17 @@ export const editorialTopics = [
   }
 ];
 export const editorialCopy = {
+  "es": es,
+  "it": it,
+  "pt-BR": pt_BR,
+  "de": de,
+  "id": id,
+  "ru": ru,
+  "ko": ko,
+  "zh-CN": zh_CN,
+  "hi": hi,
+  "ar": ar,
+  "bn": bn,
   "en": [
     [
       "Standard tuning",

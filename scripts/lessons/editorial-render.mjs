@@ -8,9 +8,118 @@ const routes=require('../../web/core/guide-routes.js');
 
 export const editorialLocales=routes.languages.filter(locale=>Object.hasOwn(editorialCopy,locale));
 const categories={
- en:['Fundamentals','Scales','Harmony','Fretboard','Rhythm','Improvisation'],
- fr:['Fondamentaux','Gammes','Harmonie','Manche','Rythme','Improvisation'],
- ja:['基礎知識','スケール','和声','指板','リズム','即興演奏']
+  "en": [
+    "Fundamentals",
+    "Scales",
+    "Harmony",
+    "Fretboard",
+    "Rhythm",
+    "Improvisation"
+  ],
+  "fr": [
+    "Fondamentaux",
+    "Gammes",
+    "Harmonie",
+    "Manche",
+    "Rythme",
+    "Improvisation"
+  ],
+  "ja": [
+    "基礎知識",
+    "スケール",
+    "和声",
+    "指板",
+    "リズム",
+    "即興演奏"
+  ],
+  "es": [
+    "Fundamentos",
+    "Escalas",
+    "Armonía",
+    "Diapasón",
+    "Ritmo",
+    "Improvisación"
+  ],
+  "de": [
+    "Grundlagen",
+    "Tonleitern",
+    "Harmonie",
+    "Griffbrett",
+    "Rhythmus",
+    "Improvisation"
+  ],
+  "it": [
+    "Fondamenti",
+    "Scale",
+    "Armonia",
+    "Tastiera",
+    "Ritmo",
+    "Improvvisazione"
+  ],
+  "pt-BR": [
+    "Fundamentos",
+    "Escalas",
+    "Harmonia",
+    "Braço",
+    "Ritmo",
+    "Improvisação"
+  ],
+  "hi": [
+    "बुनियादी ज्ञान",
+    "स्केल",
+    "हार्मनी",
+    "फ्रेटबोर्ड",
+    "ताल",
+    "तात्कालिक रचना"
+  ],
+  "id": [
+    "Dasar-dasar",
+    "Tangga nada",
+    "Harmoni",
+    "Papan nada",
+    "Ritme",
+    "Improvisasi"
+  ],
+  "ko": [
+    "기초",
+    "음계",
+    "화성",
+    "지판",
+    "리듬",
+    "즉흥 연주"
+  ],
+  "zh-CN": [
+    "基础知识",
+    "音阶",
+    "和声",
+    "指板",
+    "节奏",
+    "即兴演奏"
+  ],
+  "ar": [
+    "الأساسيات",
+    "السلالم",
+    "الهارموني",
+    "لوحة الأصابع",
+    "الإيقاع",
+    "الارتجال"
+  ],
+  "bn": [
+    "মৌলিক বিষয়",
+    "স্কেল",
+    "হারমনি",
+    "ফ্রেটবোর্ড",
+    "ছন্দ",
+    "তাৎক্ষণিক সুর"
+  ],
+  "ru": [
+    "Основы",
+    "Гаммы",
+    "Гармония",
+    "Гриф",
+    "Ритм",
+    "Импровизация"
+  ]
 };
 const categoryIds=['fundamentals','scales','harmony','fretboard','rhythm','improvisation'];
 const legacyCategories={notes:'fretboard',penta:'scales',triads:'harmony',chords:'harmony',routine:'rhythm',tabs:'fundamentals'};

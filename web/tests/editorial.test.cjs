@@ -7,6 +7,7 @@ test('Editorial preview generates distinct translated articles with real links a
  const {editorialLocales,editorialRoute}=await import('../../scripts/lessons/editorial-render.mjs');
  const {lessonCopy}=await import('../../scripts/lessons/translations.mjs');
  assert.equal(editorialTopics.length,26);
+ assert.deepEqual(editorialLocales,routes.languages);
  const stable=generatedFiles(),preview=generatedFiles({editorial:true});
  assert.equal(preview.size-stable.size,editorialTopics.length*editorialLocales.length*routes.instruments.length);
  const sitemap=preview.get('web/sitemap.xml');
