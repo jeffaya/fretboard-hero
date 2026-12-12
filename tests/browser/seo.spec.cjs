@@ -106,7 +106,8 @@ test('Privacy and guides retain the shared responsive shell and logo with separa
    const style=getComputedStyle(header),footer=getComputedStyle(document.querySelector('.site-footer,.home-footer'));
    return {font:style.fontFamily,color:style.color,width:style.width,footerFont:footer.fontFamily,footerWidth:footer.width};
   });
-  if(expected)expect(shell).toEqual(expected);else expected=shell;
+  expect(shell.footerWidth).toBe(shell.width);
+  if(expected)expect({font:shell.font,color:shell.color,footerFont:shell.footerFont}).toEqual(expected);else expected={font:shell.font,color:shell.color,footerFont:shell.footerFont};
   if(route.includes('/triades/'))await expect(page.locator('body')).toHaveAttribute('data-family','theory');
   else await expect(page.locator('body')).not.toHaveAttribute('data-family','theory');
   expect(shell.font).toContain('Hero Condensed');
@@ -290,8 +291,9 @@ for(const [instrument,frSlug,strings]of [['guitar','guitare',6],['bass','basse',
   await expect(page.locator('.tab-diagram')).toHaveCount(2);
   await expect(page.locator('.orientation-diagram')).toHaveCount(3);
   for(const diagram of await page.locator('.orientation-diagram').all()){
-   await expect(diagram.locator('path[data-string]')).toHaveCount(strings);
-   await expect(diagram.locator('g[data-fret]')).toHaveCount(3);
+   await expect(diagram.locator('[data-string]')).toHaveCount(strings);
+   await expect(diagram.locator('[data-fret]')).toHaveCount(3);
+   await expect(diagram.locator('svg,img')).toHaveCount(0);
   }
   await expect(page.locator('.tab-diagram').first().locator('.tab-string')).toHaveCount(strings);
   await expect(page.locator('.symbol-table tbody tr')).toHaveCount(10);
@@ -373,4 +375,24 @@ for(const platform of ['web','android','ios'])test(`Japanese editorial notes and
  await expect(page.locator('html')).toHaveAttribute('lang','ja');
  expect(new URL(page.url()).origin).toBe(origin);
  expect(context.pages()).toHaveLength(1);
+});
+
+test('Theory uses the full responsive layout, family icons and one shared footer',async({page})=>{
+ await page.goto('/fr/guitare/');await page.evaluate(()=>document.fonts.ready);
+ const categories=page.locator('.theory-category');
+ await expect(categories).toHaveCount(6);
+ for(const category of await categories.all()){
+  await expect(category.locator('h2 .theory-icon')).toBeVisible();
+  await expect(category.locator('.theory-card .theory-icon').first()).toBeVisible();
+  expect(await category.getAttribute('data-family')).toMatch(/^(theory|fretboard|training)$/);
+ }
+ await page.goto('/ja/guitar/major-pentatonic/');await page.evaluate(()=>document.fonts.ready);
+ await expect(page.locator('footer')).toHaveCount(1);
+ await expect(page.locator('footer.home-footer')).toBeVisible();
+ const sizes=await page.evaluate(()=>({viewport:innerWidth,main:document.querySelector('main').getBoundingClientRect().width,article:document.querySelector('.lesson-body').getBoundingClientRect().width,scroll:document.documentElement.scrollWidth}));
+ expect(sizes.scroll).toBeLessThanOrEqual(sizes.viewport+1);
+ expect(sizes.main).toBeGreaterThanOrEqual(Math.min(sizes.viewport-80,1500));
+ expect(sizes.article).toBeGreaterThanOrEqual(sizes.main-2);
+ if(sizes.viewport>=1100)await expect(page.locator('.theory-toc')).toHaveCSS('position','sticky');
+ await page.screenshot({path:'test-results/theory-responsive-'+sizes.viewport+'.png',fullPage:true});
 });

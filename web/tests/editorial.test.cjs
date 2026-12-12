@@ -33,3 +33,26 @@ test('Editorial preview generates distinct translated articles with real links a
  }
  assert.equal(preview.get('web/privacy.html'),stable.get('web/privacy.html'));
 });
+
+test('Editorial catalogue and articles reuse the home icons and the single shared footer; orientation is localized HTML',async()=>{
+ const {generatedFiles}=await import('../../scripts/build-seo.mjs');
+ const {lessonCopy}=await import('../../scripts/lessons/translations.mjs');
+ const {tunings}=await import('../../scripts/lessons/tablature.mjs');
+ const {renderTabOrientationCSS}=await import('../../scripts/lessons/tab-orientation.mjs');
+ const preview=generatedFiles({editorial:true});
+ for(const locale of routes.languages)for(const instrument of routes.instruments){
+  const home=preview.get('web'+routes.route(locale,instrument)+'index.html');
+  assert.equal((home.match(/data-theory-category data-family=/g)||[]).length,6);
+  assert.match(home,/src="\/assets\/home\/penta\.svg"/);
+  assert.match(home,/src="\/assets\/home\/rhythm\.svg"/);
+  assert.equal((home.match(/<footer\b/g)||[]).length,1);
+  const text=lessonCopy(locale),orientation=renderTabOrientationCSS(instrument,text);
+  assert.doesNotMatch(orientation,/<(?:svg|img)\b/);
+  assert.equal((orientation.match(/data-string=/g)||[]).length,tunings[instrument].labels.length*3);
+  assert.equal((orientation.match(/data-fret="0"/g)||[]).length,3);
+  for(const note of tunings[instrument].labels)assert.ok(orientation.includes(text.notation[note]));
+  const tabs=preview.get('web'+routes.route(locale,instrument,'tabs')+'index.html');
+  assert.ok(tabs.includes(orientation));
+  assert.equal((tabs.match(/<footer\b/g)||[]).length,1);
+ }
+});

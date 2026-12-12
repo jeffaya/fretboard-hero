@@ -51,3 +51,12 @@ export function renderTabOrientation(instrument,lesson){
  const drawings=[front,turned,tab],boxes=['0 0 300 350','0 0 350 300','0 0 350 300'];
  return `<section class="tab-orientation" aria-labelledby="tab-orientation-title"><h2 id="tab-orientation-title">${e(copy.title)}</h2><p>${e(copy.intro)}</p><div class="orientation-steps">${drawings.map((drawing,i)=>`<figure class="orientation-step"><h3><span>${i+1}</span> ${e(copy.steps[i])}</h3><svg class="orientation-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="${boxes[i]}" role="img" aria-labelledby="orientation-${i}-title orientation-${i}-desc"><title id="orientation-${i}-title">${e(copy.steps[i])}</title><desc id="orientation-${i}-desc">${e(copy.captions[i])}</desc>${drawing}</svg><figcaption>${e(copy.captions[i])}</figcaption></figure>`).join('')}</div><p class="orientation-key">${e(copy.key)}</p></section>`;
 }
+
+ 
+// Static HTML, with the same tuning order and a single neck grid for both orientations.
+// The visual surface follows the app's ebony/steel fretboard palette; text remains real HTML.
+export function renderTabOrientationCSS(instrument,lesson){
+ const copy=lesson.orientation,labels=tunings[instrument].labels.map(note=>lesson.notation[note]);
+ const board=kind=>`<div class="orientation-diagram orientation-board orientation-${kind}" dir="ltr" role="group" aria-label="${e(copy.steps[['front','turned','tab'].indexOf(kind)])}" style="--strings:${labels.length}">${labels.map((note,index)=>`<div class="orientation-string" data-string="${index+1}"><span class="orientation-string-label">${e(note)} <small>${index+1}</small></span><div class="orientation-track">${[0,1,2,3].map(fret=>`<span class="orientation-cell">${index===0&&[0,2,3].includes(fret)?`<b class="orientation-note" data-fret="${fret}">${fret}</b>`:''}</span>`).join('')}</div></div>`).join('')}</div>`;
+ return `<section class="tab-orientation" aria-labelledby="tab-orientation-title"><h2 id="tab-orientation-title">${e(copy.title)}</h2><p>${e(copy.intro)}</p><div class="orientation-steps">${['front','turned','tab'].map((kind,i)=>`<figure class="orientation-step"><h3><span>${i+1}</span> ${e(copy.steps[i])}</h3>${board(kind)}<figcaption>${e(copy.captions[i])}</figcaption></figure>`).join('')}</div><p class="orientation-key">${e(copy.key)}</p></section>`;
+}

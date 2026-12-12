@@ -1,7 +1,8 @@
 import {createRequire} from 'node:module';
-import {escape as e,renderRelated} from '../pages/components.mjs';
+import {escape as e} from '../pages/components.mjs';
 import {editorialTopics,editorialCopy} from './editorial-topics.mjs';
 import {tunings} from './tablature.mjs';
+import {homeFeature} from '../../web/core/feature-menu.js';
 const require=createRequire(import.meta.url);
 const diagrams=require('../../web/core/lesson-diagrams.js');
 const routes=require('../../web/core/guide-routes.js');
@@ -182,6 +183,27 @@ const searchLabels={
 const categoryIds=['fundamentals','scales','harmony','fretboard','rhythm','improvisation'];
 const frenchSlugs=['accordage','intervalles','octaves','gamme-chromatique','gamme-majeure','gamme-mineure-naturelle','pentatonique-majeure','gamme-blues','modes','relier-les-positions','renversements','accords-majeurs','accords-mineurs','accords-de-septieme','harmonisation','progressions-d-accords','cercle-des-quintes','caged','memoriser-le-manche','fondamentales','tempo','subdivisions','signatures-rythmiques','rythme-main-droite','notes-cibles','phrases-musicales'];
 const legacyCategories={notes:'fretboard',penta:'scales',triads:'harmony',chords:'harmony',routine:'rhythm',tabs:'fundamentals'};
+const categoryFeatures={fundamentals:['theory','fundamentals'],scales:['fretboard','pentatonic'],harmony:['theory','circle'],fretboard:['fretboard','fretmap'],rhythm:['training','rhythm'],improvisation:['fretboard','pentatonic']};
+const featureFamilies={fundamentals:'theory',circle:'theory',pentatonic:'fretboard',triads:'fretboard',arpeggios:'fretboard',caged:'fretboard',chords:'fretboard',fretmap:'fretboard',rhythm:'training',routine:'training',tuner:'training',quiz:'training'};
+const legacyFeatures={notes:'fretmap',penta:'pentatonic',triads:'triads',chords:'chords',routine:'routine',tabs:'fundamentals',home:'fundamentals'};
+export function theoryTheme(topic,instrument){
+ const category=categoryFeatures[topic];
+ const slot=category?.[1]||legacyFeatures[topic]||editorialTopics.find(item=>item.id===topic)?.screen||'fundamentals';
+ const feature=homeFeature(Object.hasOwn(featureFamilies,slot)?slot:'fundamentals',instrument);
+ return {family:category?.[0]||featureFamilies[slot]||'theory',icon:feature.icon};
+}
+export function theoryIcon(topic,instrument){
+ const {icon}=theoryTheme(topic,instrument);
+ return '<img class="theory-icon" src="'+e(icon)+'" alt="" width="48" height="48" loading="lazy" decoding="async">';
+}
+function theoryCard(page,instrument,searchable=false){
+ const {family}=theoryTheme(page.topic,instrument);
+ return '<a class="card theory-card" data-family="'+family+'"'+(searchable?' data-theory-card':'')+' href="'+e(page.href)+'">'+
+  '<div class="theory-card-heading">'+theoryIcon(page.topic,instrument)+'<h3>'+e(page.label)+'</h3><span class="theory-card-arrow" aria-hidden="true">→</span></div><p>'+e(page.description)+'</p></a>';
+}
+export function renderTheoryRelated(title,pages,instrument){
+ return '<section class="related-pages theory-related"><h2>'+theoryIcon('home',instrument)+e(title)+'</h2><div class="cards">'+pages.map(page=>theoryCard(page,instrument)).join('')+'</div></section>';
+}
 export function editorialRoute(locale,instrument,id){
  if(!editorialLocales.includes(locale)||!editorialTopics.some(topic=>topic.id===id))throw new Error('Unknown editorial route: '+locale+'/'+id);
  return routes.route(locale,instrument)+(locale==='fr'?frenchSlugs[editorialTopics.findIndex(topic=>topic.id===id)]:id)+'/';
@@ -214,35 +236,33 @@ export function renderEditorialLibrary(locale,instrument,text){
  const [search,results]=searchLabels[locale];
  const cards=editorialCategoryLinks(locale).map(({id,label})=>{
   const existing=Object.entries(legacyCategories).filter(([,category])=>category===id).map(([topic])=>({
-   label:text.nav[routes.topics.indexOf(topic)],description:text[topic][1],href:routes.route(locale,instrument,topic)
+   topic,label:text.nav[routes.topics.indexOf(topic)],description:text[topic][1],href:routes.route(locale,instrument,topic)
   }));
   const lessons=editorialTopics.filter(topic=>topic.category===id).map(({id})=>{
    const lesson=editorialLesson(locale,id,text.notation);
-   return {label:lesson.title,description:lesson.definition,href:editorialRoute(locale,instrument,id)};
+   return {topic:id,label:lesson.title,description:lesson.definition,href:editorialRoute(locale,instrument,id)};
   });
-  return '<section id="theory-'+id+'" class="related-pages theory-category" data-theory-category><h2>'+e(label)+'</h2><div class="cards">'+[...existing,...lessons].map(page=>
-   '<a class="card" data-theory-card href="'+e(page.href)+'"><h3>'+e(page.label)+' <span aria-hidden="true">→</span></h3><p>'+e(page.description)+'</p></a>'
-  ).join('')+'</div></section>';
+  const {family}=theoryTheme(id,instrument);
+  return '<section id="theory-'+id+'" class="related-pages theory-category" data-theory-category data-family="'+family+'"><h2>'+theoryIcon(id,instrument)+e(label)+' <span class="theory-count">'+(existing.length+lessons.length)+'</span></h2><div class="cards">'+[...existing,...lessons].map(page=>theoryCard(page,instrument,true)).join('')+'</div></section>';
  }).join('\n');
  return '<div id="theory-catalogue"><form class="theory-search" role="search" data-theory-search hidden><label for="theory-query">'+e(search)+'</label><input id="theory-query" type="search" autocomplete="off"><output for="theory-query" aria-live="polite" data-results-label="'+e(results)+'"></output></form>'+cards+'</div>';
 }
 export function renderTheoryNavigation(locale,instrument,topic,text,topicLabel){
  const home=routes.route(locale,instrument),links=editorialCategoryLinks(locale);
  const current=topic==='home'?' aria-current="page"':'';
- const root='<a href="'+e(home)+'"'+current+'>'+e(text.nav[0])+'</a>';
+ const root='<a href="'+e(home)+'" data-family="theory"'+current+'>'+theoryIcon('home',instrument)+e(text.nav[0])+'</a>';
  const category=editorialTopics.find(item=>item.id===topic)?.category||legacyCategories[topic];
  const categoryLink=links.find(item=>item.id===category);
  return '<nav class="page-nav" aria-label="'+e(text.nav[0])+'">'+root+(topic==='home'?
- links.map(item=>'<a href="#theory-'+item.id+'">'+e(item.label)+'</a>').join(''):
- (categoryLink?'<a href="'+e(home)+'#theory-'+categoryLink.id+'">'+e(categoryLink.label)+'</a>':'')+'<a href="#main-content" aria-current="page">'+e(topicLabel)+'</a>')+'</nav>';
+ links.map(item=>'<a data-family="'+theoryTheme(item.id,instrument).family+'" href="#theory-'+item.id+'">'+theoryIcon(item.id,instrument)+e(item.label)+'</a>').join(''):
+ (categoryLink?'<a data-family="'+theoryTheme(categoryLink.id,instrument).family+'" href="'+e(home)+'#theory-'+categoryLink.id+'">'+theoryIcon(categoryLink.id,instrument)+e(categoryLink.label)+'</a>':'')+'<a data-family="'+theoryTheme(topic,instrument).family+'" href="#main-content" aria-current="page">'+theoryIcon(topic,instrument)+e(topicLabel)+'</a>')+'</nav>';
 }
 export function renderEditorialRelated(locale,instrument,lesson,text){
  const pages=editorialTopics.filter(topic=>topic.category===lesson.category&&topic.id!==lesson.id).slice(0,4).map(({id})=>{
   const related=editorialLesson(locale,id,text.notation);
-  return {label:related.title,description:related.definition,href:editorialRoute(locale,instrument,id)};
+  return {topic:id,label:related.title,description:related.definition,href:editorialRoute(locale,instrument,id)};
  });
- pages.push({label:text.nav[0],description:text.home[1],href:routes.route(locale,instrument)});
- return renderRelated(text.ui.choose,pages);
+ return renderTheoryRelated(text.ui.choose,pages,instrument);
 }
 function nativeExample(lesson,instrument,text){
  const {notation,ui}=text;
