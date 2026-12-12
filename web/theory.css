@@ -70,7 +70,7 @@
 }
 .theory-page .lesson-body > section.content-section h2 { color: var(--ui-accent); }
 .theory-page .lesson-body > section.content-section > p { max-width: var(--page-reading-width); color: var(--ui-text); }
-.theory-page .lesson-body .tuning-note { border-inline-start: 3px solid var(--ui-accent); border-left: 0; padding: 10px 16px; }
+.theory-page .lesson-body .tuning-note { border-left: 0; border-inline-start: 3px solid var(--ui-accent); padding: 10px 16px; }
 .theory-page .lesson-body .diagram,.theory-page .lesson-body .tab-bar,.theory-page .theory-example {
   max-width: none; border-color: color-mix(in srgb,var(--ui-accent) 32%,var(--ui-bg));
 }
@@ -123,7 +123,7 @@
   display:flex; flex-direction:column; justify-content:center; width:100%; min-width:0;
   height:250px; margin:auto 0; padding:6px 0; gap:0;
 }
-.orientation-string { --string-color:#bacbd2; display:grid; grid-template-columns:minmax(40px,auto) minmax(0,1fr); align-items:center; min-width:0; min-height:28px; }
+.orientation-string { --string-color:#bacbd2; display:grid; grid-template-columns:clamp(44px,5vw,64px) minmax(0,1fr); align-items:center; min-width:0; min-height:28px; }
 .orientation-string:first-child { --string-color:#7ce5fa; }
 .orientation-string:last-child { --string-color:#ff73c7; }
 .orientation-string-label { display:flex; align-items:center; justify-content:flex-start; gap:4px; padding-inline:4px; color:var(--string-color); font-weight:800; font-size:clamp(.85rem,1.4vw,1.15rem); white-space:nowrap; }

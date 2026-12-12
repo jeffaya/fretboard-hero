@@ -259,7 +259,21 @@ export function renderTheoryNavigation(locale,instrument,topic,text,topicLabel){
  (categoryLink?'<a data-family="'+theoryTheme(categoryLink.id,instrument).family+'" href="'+e(home)+'#theory-'+categoryLink.id+'">'+theoryIcon(categoryLink.id,instrument)+e(categoryLink.label)+'</a>':'')+'<a data-family="'+theoryTheme(topic,instrument).family+'" href="#main-content" aria-current="page">'+theoryIcon(topic,instrument)+e(topicLabel)+'</a>')+'</nav>';
 }
 export function renderEditorialRelated(locale,instrument,lesson,text){
- const pages=editorialTopics.filter(topic=>topic.category===lesson.category&&topic.id!==lesson.id).slice(0,4).map(({id})=>{
+ const connections={
+  'relative-keys':['circle-of-fifths','major-scale','minor-scale','harmonization'],
+  'harmonic-minor':['minor-scale','major-scale','seventh-chords','chord-progressions'],
+  'arpeggio-basics':['inversions','major-chords','minor-chords','voice-leading'],
+  'voice-leading':['inversions','arpeggio-basics','chord-progressions','target-notes'],
+  'syncopation':['subdivisions','tempo','time-signatures','strumming'],
+  'call-and-response':['phrasing','target-notes','connecting-positions','blues-scale'],
+  'minor-scale':['harmonic-minor','relative-keys','major-scale','modes'],
+  'inversions':['voice-leading','arpeggio-basics','major-chords','minor-chords'],
+  'phrasing':['call-and-response','target-notes','connecting-positions','syncopation'],
+  'subdivisions':['syncopation','tempo','time-signatures','strumming'],
+  'circle-of-fifths':['relative-keys','harmonization','chord-progressions','major-scale']
+ };
+ const ids=connections[lesson.id]||editorialTopics.filter(topic=>topic.category===lesson.category&&topic.id!==lesson.id).slice(0,4).map(topic=>topic.id);
+ const pages=ids.map(id=>{
   const related=editorialLesson(locale,id,text.notation);
   return {topic:id,label:related.title,description:related.definition,href:editorialRoute(locale,instrument,id)};
  });

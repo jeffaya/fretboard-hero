@@ -377,7 +377,7 @@ for(const platform of ['web','android','ios'])test(`Japanese editorial notes and
  expect(context.pages()).toHaveLength(1);
 });
 
-test('Theory uses the full responsive layout, family icons and one shared footer',async({page})=>{
+test('Theory uses the full responsive layout, family icons and one shared footer',async({page},testInfo)=>{
  await page.goto('/fr/guitare/');await page.evaluate(()=>document.fonts.ready);
  const categories=page.locator('.theory-category');
  await expect(categories).toHaveCount(6);
@@ -394,5 +394,5 @@ test('Theory uses the full responsive layout, family icons and one shared footer
  expect(sizes.main).toBeGreaterThanOrEqual(Math.min(sizes.viewport-80,1500));
  expect(sizes.article).toBeGreaterThanOrEqual(sizes.main-2);
  if(sizes.viewport>=1100)await expect(page.locator('.theory-toc')).toHaveCSS('position','sticky');
- await page.screenshot({path:'test-results/theory-responsive-'+sizes.viewport+'.png',fullPage:true});
+ await page.screenshot({path:testInfo.outputPath('theory-responsive-'+sizes.viewport+'.png'),fullPage:true});
 });

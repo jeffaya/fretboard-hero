@@ -4,6 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 const production = 'https://fretboard-hero.com';
 const feature = '/bass/arpeggios?lang=fr';
 const legacy = '/practice/learn?instrument=bass-4&mode=arpeggio&lang=fr';
+const theoryPages = ['/fr/guitare/','/fr/guitare/gamme-mineure-harmonique/','/ja/bass/arpeggio-basics/','/en/ukulele/syncopation/'];
 
 export async function checkSite(origin = production) {
   async function request(path, status) {
@@ -23,6 +24,15 @@ export async function checkSite(origin = production) {
     if (path === '/') assert.match(html, /data-feature-slot=["']rhythm["']/, 'Missing Rhythm on the home page');
   }
 
+  async function checkTheory(path) {
+    const response = await request(path, 200);
+    const html = await response.text();
+    assert.ok(html.includes('rel="canonical" href="'+production+path+'"'), 'Wrong theory canonical on '+path);
+    assert.match(html, /data-family="theory"/, 'Missing theory shell on '+path);
+    assert.match(html, /<h1>/, 'Missing lesson heading on '+path);
+    assert.equal((html.match(/<footer\b/g)||[]).length,1,'Duplicate or missing shared footer on '+path);
+  }
+
   async function checkRedirect() {
     const response = await request(legacy, 301);
     const location = response.headers.get('location');
@@ -35,16 +45,17 @@ export async function checkSite(origin = production) {
     const xml = await response.text();
     assert.match(xml, /<urlset\b/, 'Missing sitemap root element');
     assert.ok(xml.includes(`<loc>${production}${feature}</loc>`), 'Missing bass arpeggios in sitemap');
+    for (const path of theoryPages) assert.ok(xml.includes(`<loc>${production}${path}</loc>`), 'Missing theory route in sitemap: '+path);
   }
 
-  await Promise.all([checkPage('/'), checkPage(feature), checkRedirect(), checkSitemap()]);
+  await Promise.all([checkPage('/'), checkPage(feature), checkRedirect(), checkSitemap(), ...theoryPages.map(checkTheory)]);
 }
 
 if (import.meta.main) {
   for (let attempt = 1; ; attempt++) {
     try {
       await checkSite(process.argv[2]);
-      console.log('Home, bass arpeggios, legacy redirect and sitemap passed.');
+      console.log('Home, bass arpeggios, theory articles, legacy redirect and sitemap passed.');
       break;
     } catch (error) {
       if (attempt === 3) throw error;
