@@ -17,14 +17,14 @@ for(const [locale,route,description,heading,triads,penta] of [
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await guide.focus();await page.keyboard.press('Enter');
  await expect(page).toHaveURL(new RegExp(route+'$'));await expect(page.getByRole('heading',{level:1,name:require('../../web/locales/'+locale+'.json')['Music theory']})).toBeVisible();
- await expect(page.locator('[data-theory-card]')).toHaveCount(32);
+ await expect(page.locator('[data-theory-card]')).toHaveCount(38);
  await expect(page.locator('.theory-category')).toHaveCount(6);
  await expect(page.locator('body')).toHaveAttribute('data-family','theory');
  await expect(page.locator('#theory-query')).toBeVisible();
  await page.locator('#theory-query').fill('zzzzzzzz');
  await expect(page.locator('[data-theory-card]:visible')).toHaveCount(0);
  await page.locator('#theory-query').fill('');
- await expect(page.locator('[data-theory-card]:visible')).toHaveCount(32);
+ await expect(page.locator('[data-theory-card]:visible')).toHaveCount(38);
  await page.locator(`.related-pages a[href="${route+triads}"]`).click();
  await expect(page).toHaveURL(new RegExp(route+triads+'$'));
  await page.locator(`.related-pages a[href="${route+penta}"]`).click();
@@ -74,7 +74,7 @@ test.describe('Public guides without JavaScript',()=>{
    await expect(page.locator('html')).toHaveAttribute('lang',url.startsWith('/fr/')?'fr':'en');
    await expect(page.locator('h1')).toBeVisible();
    if(await page.locator('[data-theory-card]').count()){
-    await expect(page.locator('[data-theory-card]')).toHaveCount(32);
+    await expect(page.locator('[data-theory-card]')).toHaveCount(38);
     await expect(page.locator('[data-theory-card]').first()).toBeVisible();
    }else{
     await expect(page.locator('.content-section').first()).toBeVisible();

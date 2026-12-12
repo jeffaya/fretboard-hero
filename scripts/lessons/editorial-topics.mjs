@@ -1,3 +1,4 @@
+import {expansionTopics,expansionCopy} from './editorial-expansion.mjs';
 import es from './editorial-locales/es.mjs';
 import it from './editorial-locales/it.mjs';
 import pt_BR from './editorial-locales/pt-BR.mjs';
@@ -958,3 +959,11 @@ export const editorialCopy = {
     ]
   ]
 };
+
+// Append only complete localized curricula; the existing routes remain stable.
+for(const [locale,lessons] of Object.entries(editorialCopy)){
+ const additions=expansionCopy[locale];
+ if(!additions||additions.length!==expansionTopics.length||additions.some(row=>row.length!==4||row.some(value=>!value.trim())))throw new Error('Incomplete expansion: '+locale);
+ editorialCopy[locale]=[...lessons,...additions];
+}
+editorialTopics.push(...expansionTopics);

@@ -61,7 +61,7 @@ function render(locale,instrument,topic,aboutPage,editorialEnabled=false){
  if(editorial?.diagram&&['pentatonic','triads','arpeggios','chords','caged','fretmap'].includes(screen)){
   const target=new URL(appURL,origin),key=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][editorial.diagram.root];
   target.searchParams.set('key',key);
-  if(screen!=='fretmap')target.searchParams.set('quality',['major-pentatonic','major-chords','seventh-chords'].includes(topic)?'major':'minor');
+  if(screen!=='fretmap')target.searchParams.set('quality',editorial.diagram.offsets.includes(4)&&!editorial.diagram.offsets.includes(3)?'major':'minor');
   appURL=target.pathname+target.search;
  }
  const home={href:exercise(locale,instrument,'home'),label:text.ui.back};

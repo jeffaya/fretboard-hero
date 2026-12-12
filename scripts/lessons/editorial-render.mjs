@@ -1,3 +1,4 @@
+import {expansionFrenchSlugs} from './editorial-expansion.mjs';
 import {createRequire} from 'node:module';
 import {escape as e} from '../pages/components.mjs';
 import {editorialTopics,editorialCopy} from './editorial-topics.mjs';
@@ -181,7 +182,7 @@ const searchLabels={
   ]
 };
 const categoryIds=['fundamentals','scales','harmony','fretboard','rhythm','improvisation'];
-const frenchSlugs=['accordage','intervalles','octaves','gamme-chromatique','gamme-majeure','gamme-mineure-naturelle','pentatonique-majeure','gamme-blues','modes','relier-les-positions','renversements','accords-majeurs','accords-mineurs','accords-de-septieme','harmonisation','progressions-d-accords','cercle-des-quintes','caged','memoriser-le-manche','fondamentales','tempo','subdivisions','signatures-rythmiques','rythme-main-droite','notes-cibles','phrases-musicales'];
+const frenchSlugs=['accordage','intervalles','octaves','gamme-chromatique','gamme-majeure','gamme-mineure-naturelle','pentatonique-majeure','gamme-blues','modes','relier-les-positions','renversements','accords-majeurs','accords-mineurs','accords-de-septieme','harmonisation','progressions-d-accords','cercle-des-quintes','caged','memoriser-le-manche','fondamentales','tempo','subdivisions','signatures-rythmiques','rythme-main-droite','notes-cibles','phrases-musicales',...expansionFrenchSlugs];
 const legacyCategories={notes:'fretboard',penta:'scales',triads:'harmony',chords:'harmony',routine:'rhythm',tabs:'fundamentals'};
 const categoryFeatures={fundamentals:['theory','fundamentals'],scales:['fretboard','pentatonic'],harmony:['theory','circle'],fretboard:['fretboard','fretmap'],rhythm:['training','rhythm'],improvisation:['fretboard','pentatonic']};
 const featureFamilies={fundamentals:'theory',circle:'theory',pentatonic:'fretboard',triads:'fretboard',arpeggios:'fretboard',caged:'fretboard',chords:'fretboard',fretmap:'fretboard',rhythm:'training',routine:'training',tuner:'training',quiz:'training'};
