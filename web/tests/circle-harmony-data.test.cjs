@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const context = vm.createContext({});
 context.window = context;
 for (const module of ['core/music-theory', 'core/circle-of-fifths', 'core/chord-library', 'core/fretboard-engine', 'core/triad-engine',
-  'instruments/guitar', 'instruments/bass-4', 'instruments/ukulele', 'core/circle-harmony-data']) {
+  'instruments/guitar', 'instruments/bass-4', 'instruments/ukulele', 'core/pentatonic-renderer', 'core/circle-harmony-data']) {
   vm.runInContext(fs.readFileSync(`web/${module}.js`, 'utf8'), context, {filename: module});
 }
 
@@ -54,9 +54,35 @@ for (const instrument of Object.values(context.FRETBOARD_INSTRUMENTS)) {
             assert.equal(data.end.frets[data.phrase.at(-1).string],data.phrase.at(-1).fret);
             assert.ok(data.phrase.slice(0,-1).every(n=>data.penta.includes(n.pc)));
             assert.ok(data.phrase.every(n=>n.fret>=0&&n.fret<=data.maxFret));
+            const {spans,active,phrasePositions}=data.pentaPositions;
+            assert.ok(active);
+            assert.ok(spans.some(s=>s.id===active.id&&s.from===active.from&&s.to===active.to));
+            assert.equal(phrasePositions.length,data.phrase.length);
+            const anchor=(key.scalePCs[5]-instrument.courses[instrument.pentatonic.anchorCourse].pc+12)%12;
+            const windows=context.PentatonicRenderer.visiblePairs({profile:instrument,anchor,maxFret:data.maxFret});
+            assert.deepEqual(spans,context.PentatonicRenderer.positionSpans(windows,data.maxFret));
+            for(let n=0;n<data.phrase.length;n++){
+              const note=data.phrase[n],ids=Array.from(phrasePositions[n]);
+              const expected=data.penta.includes(note.pc)?[...new Set(windows.filter(w=>w.pairs[note.string].includes(note.fret)).map(w=>w.id))]:[];
+              assert.deepEqual(ids,expected);
+              if(data.penta.includes(note.pc))assert.ok(ids.length>0);
+            }
           }
         }
       }
     }
   });
 }
+
+test('A minor pentatonic identifies the low F major E-shape as P4',()=>{
+  const profile=context.FRETBOARD_INSTRUMENTS.guitar,key=context.CircleOfFifths.getKey(0);
+  const from=context.CircleHarmonyData.chord(key,0,profile),to=context.CircleHarmonyData.chord(key,3,profile);
+  const grips=context.CircleHarmonyData.positions(to,profile);
+  const index=grips.findIndex(g=>g.shape==='E'&&g.frets[0]===1);
+  assert.ok(index>=0);
+  const data=context.CircleHarmonyData.transition(key,from,to,profile,index);
+  assert.equal(data.pentaPositions.active.id,4);
+  assert.equal(data.pentaPositions.active.from,0);
+  assert.equal(data.pentaPositions.active.to,3);
+  assert.equal(data.pentaPositions.phrasePositions.at(-1).length,0,'F is not in A minor pentatonic');
+});
