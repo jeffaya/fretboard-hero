@@ -273,6 +273,11 @@
 .fh-transition-board,.fh-transition-result { background:#0d192b; border:1px solid #29415b; border-radius:12px; padding:8px; min-width:0; }
 .fh-transition-board p,.fh-transition-result p { text-align:center; color:var(--harmony-blue); }
 .fh-transition-board svg,.fh-transition-result svg { display:block; width:100%; height:auto; }
+.fh-transition-board .fh-penta-position { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; color:var(--position-color); font-size:.9rem; margin:4px 0; }
+.fh-penta-position[hidden] { display:none !important; }
+.fh-penta-position b { background:var(--position-color); color:#101d30; border-radius:4px; padding:2px 6px; }
+.fh-transition-step { display:grid; justify-items:center; align-content:start; gap:4px; min-width:0; }
+.fh-transition-step small { color:var(--ui-muted); font-size:.75rem; white-space:nowrap; }
 .fh-board-label { fill:var(--ui-muted); font-size:10px; }
 .fh-transition-legend,.fh-transition-notes { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:6px 0; }
 .fh-transition-legend span { color:var(--ui-muted); font-size:.9rem; }
