@@ -5,7 +5,7 @@
   --page-reading-width: 88ch;
   --page-border: color-mix(in srgb, var(--ui-theory-accent) 24%, var(--ui-bg));
 }
-.theory-page :is(.site-header,.page-nav,.page-content,.public-shell>.home-footer) {
+.theory-page :is(.site-header,.page-nav,.theory-breadcrumb,.page-content,.public-shell>.home-footer) {
   width: min(calc(100% - clamp(24px, 5vw, 72px)), var(--page-width));
 }
 .theory-page .page-nav {
@@ -16,14 +16,37 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
   padding: 8px 14px; border: 1px solid color-mix(in srgb,var(--ui-accent) 35%,var(--ui-bg));
   border-radius: var(--ui-radius); font-size: 1.05rem; line-height: 1.4;
-  color: var(--ui-text); background: var(--ui-button-fill);
+  color: var(--ui-text); background: var(--ui-button-fill); min-width: 0; max-width: 100%;
 }
-.theory-page .page-nav a:hover,.theory-page .page-nav a[aria-current="page"] {
+.theory-page .page-nav a:hover,.theory-page .page-nav a[aria-current] {
   color: var(--ui-text); border-color: var(--ui-accent);
   box-shadow: inset 0 -3px var(--ui-accent);
 }
 .theory-icon { flex: 0 0 auto; object-fit: contain; width: 44px; height: 44px; filter: drop-shadow(0 0 5px color-mix(in srgb,var(--ui-accent) 55%,transparent)); }
 .page-nav .theory-icon { width: 26px; height: 26px; }
+/* Keep the catalogue menu on every lesson. The trail is separate, compact and
+   wraps between crumbs instead of scrolling out of view on small screens. */
+.theory-breadcrumb { margin-inline: auto; margin-block: 0 8px; }
+.theory-breadcrumb ol {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap;
+  align-items: center; gap: 2px 8px; font-size: .95rem; line-height: 1.4;
+}
+.theory-breadcrumb li { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.theory-breadcrumb a {
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 0;
+  color: var(--ui-accent); text-decoration: underline; text-underline-offset: .2em;
+}
+.theory-breadcrumb a:hover { color: var(--ui-text); }
+.theory-crumb-separator {
+  flex: 0 0 auto; color: var(--ui-accent); font-size: 1.45rem; line-height: 1;
+  background: linear-gradient(135deg,var(--ui-text),var(--ui-accent));
+  background-clip: text; -webkit-text-fill-color: transparent;
+}
+[dir="rtl"] .theory-crumb-separator { transform: scaleX(-1); }
+.theory-breadcrumb [aria-current="page"] {
+  min-width: 0; overflow-wrap: anywhere; color: var(--ui-text); font-weight: 700;
+  padding: 6px 10px; border-radius: 6px; background: linear-gradient(110deg,var(--ui-tint),transparent);
+}
 .theory-page .page-hero {
   padding: clamp(20px, 4vw, 48px); margin-block: 12px 24px;
   border: 1px solid color-mix(in srgb,var(--ui-accent) 45%,var(--ui-bg));
@@ -103,8 +126,9 @@
 @media (max-width:1000px) { .theory-page .note-map { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:800px) {
   .theory-page .orientation-steps { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
-  .theory-page .page-nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
-  .theory-page .page-nav a { flex:0 0 auto; max-width:min(82vw,360px); }
+  .theory-page .page-nav { gap: 6px; }
+  .theory-page .page-nav a { min-height: 44px; padding: 6px 10px; font-size: .95rem; gap: 6px; }
+  .theory-page .page-nav .theory-icon { width: 22px; height: 22px; }
   .theory-page .page-hero h1 { font-size:clamp(2rem,7vw,3rem); }
   .theory-page .theory-card-heading h3 { font-size:1.3rem; }
 }
@@ -152,5 +176,5 @@
  .theory-page .lesson-body:has(>.theory-toc) { display:block; }
  .theory-page .lesson-body > section.content-section,.theory-page .theory-example { background:none; border-color:#aaa; }
  .theory-page .lesson-body > section.content-section :is(h2,p) { color:#111; }
- .theory-toc,.theory-search,.theory-icon { display:none; }
+ .theory-toc,.theory-search,.theory-icon,.theory-breadcrumb { display:none; }
 }

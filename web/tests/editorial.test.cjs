@@ -57,6 +57,36 @@ test('Editorial catalogue and articles reuse the home icons and the single share
  }
 });
 
+test('Theory keeps all categories and a localized, navigable breadcrumb on every lesson',async()=>{
+ const {renderTheoryNavigation,editorialCategoryLinks,editorialLesson}=await import('../../scripts/lessons/editorial-render.mjs');
+ const {editorialTopics}=await import('../../scripts/lessons/editorial-topics.mjs');
+ const {lessonCopy}=await import('../../scripts/lessons/translations.mjs');
+ const {escape}=await import('../../scripts/pages/components.mjs');
+ const legacy={notes:'fretboard',penta:'scales',triads:'harmony',chords:'harmony',routine:'rhythm',tabs:'fundamentals'};
+ for(const locale of routes.languages)for(const instrument of routes.instruments){
+  const text=lessonCopy(locale),home=routes.route(locale,instrument),categories=editorialCategoryLinks(locale);
+  const catalogue=renderTheoryNavigation(locale,instrument,'home',text,text.nav[0]);
+  assert.equal((catalogue.match(/<a /g)||[]).length,7);
+  assert.ok(catalogue.includes('href="'+home+'" data-family="theory" aria-current="page"'));
+  assert.ok(!catalogue.includes('class="theory-breadcrumb"'));
+  const topics=[...Object.entries(legacy).map(([id,category])=>({id,category,label:text.nav[routes.topics.indexOf(id)]})),
+   ...editorialTopics.map(({id,category})=>({id,category,label:editorialLesson(locale,id,text.notation).title}))];
+  for(const {id,category,label} of topics){
+   const html=renderTheoryNavigation(locale,instrument,id,text,label);
+   const [menu,breadcrumb]=html.split('</nav>');
+   assert.equal((menu.match(/<a /g)||[]).length,7);
+   assert.equal((menu.match(/aria-current="location"/g)||[]).length,1);
+   for(const {id:categoryId} of categories)assert.ok(menu.includes('href="'+home+'#theory-'+categoryId+'"'));
+   assert.ok(menu.includes('href="'+home+'#theory-'+category+'" aria-current="location"'));
+   assert.ok(breadcrumb.includes('class="theory-breadcrumb"'));
+   assert.ok(breadcrumb.includes('data-theory-link href="'+home+'">'+escape(text.nav[0])+'</a>'));
+   assert.ok(breadcrumb.includes('data-theory-link href="'+home+'#theory-'+category+'">'+escape(categories.find(item=>item.id===category).label)+'</a>'));
+   assert.ok(breadcrumb.includes('<span aria-current="page">'+escape(label)+'</span>'));
+   assert.equal((breadcrumb.match(/class="theory-crumb-separator"/g)||[]).length,2);
+  }
+ }
+});
+
 test('The expanded topics include all 14 localized definitions, exercises and checks',async()=>{
  const {expansionTopics,expansionCopy}=await import('../../scripts/lessons/editorial-expansion.mjs');
  assert.equal(expansionTopics.length,6);
