@@ -1,6 +1,8 @@
 # Music Theory: editorial library
 
-The library contains six existing lessons and 26 additional topics, for guitar, bass and ukulele in all 14 app locales. The existing public URLs are retained. The source of truth for new lessons is `scripts/lessons/editorial-topics.mjs`, the locale modules in `scripts/lessons/`, and `editorial-render.mjs`. Each new lesson uses the common note-name translation table and existing native SVG fretboard renderer where appropriate.
+The library contains six existing lessons and 32 additional topics, for guitar, bass and ukulele in all 14 app locales. The existing public URLs are retained. The source of truth for new lessons is `scripts/lessons/editorial-topics.mjs`, the locale modules in `scripts/lessons/`, and `editorial-render.mjs`. Each new lesson uses the common note-name translation table and existing native SVG fretboard renderer where appropriate.
+
+The December expansion adds relative and parallel keys, harmonic minor, arpeggios, voice leading, syncopation and call-and-response. All six have original localized definitions, exercises and checkpoints. Five include note diagrams using the existing instrument tuning and notation. The responsive editorial theme reuses home artwork and family colors, and the tablature orientation uses a static HTML/CSS neck.
 
 ## Generation
 

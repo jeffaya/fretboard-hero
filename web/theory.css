@@ -1,45 +1,156 @@
-/* Music Theory is an editorial layout, separate from Legal/About. */
+/* Editorial layout: use the same family tokens and icon artwork as the home.
+   Privacy/About keep their independent reading layout. */
 .theory-page {
-  --page-reading-width: 760px;
-  --page-border: color-mix(in srgb, var(--ui-theory-accent) 18%, var(--ui-bg));
+  --page-width: 1560px;
+  --page-reading-width: 88ch;
+  --page-border: color-mix(in srgb, var(--ui-theory-accent) 24%, var(--ui-bg));
+}
+.theory-page :is(.site-header,.page-nav,.page-content,.public-shell>.home-footer) {
+  width: min(calc(100% - clamp(24px, 5vw, 72px)), var(--page-width));
 }
 .theory-page .page-nav {
   gap: 8px; padding-block: 12px; border-bottom: 0;
-  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+  flex-wrap: wrap; align-items: stretch;
 }
 .theory-page .page-nav a {
-  flex: 0 0 auto; padding: 10px 14px; border: 1px solid var(--page-border);
-  border-radius: var(--ui-radius); font-size: .95rem; line-height: 1.4;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
+  padding: 8px 14px; border: 1px solid color-mix(in srgb,var(--ui-accent) 35%,var(--ui-bg));
+  border-radius: var(--ui-radius); font-size: 1.05rem; line-height: 1.4;
+  color: var(--ui-text); background: var(--ui-button-fill);
 }
-.theory-page .page-nav a[aria-current="page"] {
-  color: var(--ui-theory-accent); border-color: var(--ui-theory-accent);
-  background: color-mix(in srgb, var(--ui-theory-tint) 75%, var(--ui-bg));
+.theory-page .page-nav a:hover,.theory-page .page-nav a[aria-current="page"] {
+  color: var(--ui-text); border-color: var(--ui-accent);
+  box-shadow: inset 0 -3px var(--ui-accent);
 }
+.theory-icon { flex: 0 0 auto; object-fit: contain; width: 44px; height: 44px; filter: drop-shadow(0 0 5px color-mix(in srgb,var(--ui-accent) 55%,transparent)); }
+.page-nav .theory-icon { width: 26px; height: 26px; }
 .theory-page .page-hero {
-  padding: clamp(24px, 5vw, 48px); margin-block: 16px 24px;
-  border: 1px solid var(--page-border); border-radius: var(--ui-radius);
-  background: linear-gradient(125deg, var(--ui-theory-tint), var(--ui-bg) 85%);
+  padding: clamp(20px, 4vw, 48px); margin-block: 12px 24px;
+  border: 1px solid color-mix(in srgb,var(--ui-accent) 45%,var(--ui-bg));
+  border-radius: var(--ui-radius);
+  background: linear-gradient(125deg, var(--ui-tint), var(--ui-bg) 85%);
+  box-shadow: inset 0 0 40px color-mix(in srgb,var(--ui-accent) 6%,transparent);
 }
-.theory-page .eyebrow { color: var(--ui-theory-accent); }
-.theory-page .related-pages { padding-block: 16px 40px; }
-.theory-page .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
-.theory-page .card { padding: 20px; transition: border-color .15s ease; }
-.theory-page .card:focus-visible { border-color: var(--ui-theory-accent); }
-.theory-page .card p { font-size: .95rem; line-height: 1.5; }
-.theory-page .lesson-body { max-width: var(--page-reading-width); margin-inline: auto; }
+.theory-page .page-hero .theory-icon { width: 68px; height: 68px; }
+.theory-page .page-hero .eyebrow { color: var(--ui-accent); margin-bottom: 6px; }
+.theory-page .page-hero h1 { margin-block: 8px 16px; }
+.theory-page .page-intro { max-width: 88ch; color: var(--ui-text); }
+.theory-page .related-pages { padding-block: 20px 32px; }
+.theory-page .theory-category {
+  margin-block: 20px; padding: clamp(14px,2.4vw,26px);
+  border: 1px solid color-mix(in srgb,var(--ui-accent) 32%,var(--ui-bg));
+  border-radius: var(--ui-radius);
+  background: linear-gradient(120deg,color-mix(in srgb,var(--ui-tint) 75%,var(--ui-bg)),var(--ui-bg) 72%);
+}
+.theory-category h2,.theory-related h2 { display: flex; align-items: center; gap: 12px; color: var(--ui-text); }
+.theory-category h2 .theory-icon,.theory-related h2 .theory-icon { width: 48px; height: 48px; }
+.theory-count { margin-inline-start: auto; color: var(--ui-accent); font-size: 1rem; border: 1px solid currentColor; border-radius: 999px; padding: 2px 12px; }
+.theory-page .cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 14px; }
+.theory-page .card {
+  padding: clamp(14px,1.5vw,20px); min-width: 0; height: 100%;
+  border-color: color-mix(in srgb,var(--ui-accent) 42%,var(--ui-bg));
+  background: var(--ui-button-fill); box-shadow: var(--ui-button-shadow);
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.theory-page .card:is(:hover,:focus-visible) {
+  border-color: var(--ui-accent); box-shadow: var(--ui-button-shadow),0 0 14px color-mix(in srgb,var(--ui-accent) 30%,transparent);
+}
+@media (hover:hover) { .theory-page .card:hover { transform: translateY(-2px); } }
+.theory-card-heading { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.theory-page .theory-card-heading h3 { flex: 1; margin: 0; font-size: 1.35rem; min-width: 0; }
+.theory-card-arrow { color: var(--ui-accent); font-size: 1.5rem; }
+.theory-page .card p { font-size: 1.05rem; line-height: 1.5; }
+.theory-page .lesson-body { max-width: none; margin-inline: 0; min-width: 0; }
+.theory-page .lesson-body > :is(section,.theory-example) { min-width: 0; }
+.theory-page .lesson-body > section.content-section {
+  border: 1px solid color-mix(in srgb,var(--ui-accent) 30%,var(--ui-bg));
+  border-inline-start: 4px solid var(--ui-accent);
+  border-radius: var(--ui-radius); padding: clamp(16px,2.5vw,30px);
+  margin-block: 16px; background: linear-gradient(115deg,color-mix(in srgb,var(--ui-tint) 65%,var(--ui-bg)),var(--ui-bg) 80%);
+}
+.theory-page .lesson-body > section.content-section h2 { color: var(--ui-accent); }
+.theory-page .lesson-body > section.content-section > p { max-width: var(--page-reading-width); color: var(--ui-text); }
+.theory-page .lesson-body .tuning-note { border-left: 0; border-inline-start: 3px solid var(--ui-accent); padding: 10px 16px; }
+.theory-page .lesson-body .diagram,.theory-page .lesson-body .tab-bar,.theory-page .theory-example {
+  max-width: none; border-color: color-mix(in srgb,var(--ui-accent) 32%,var(--ui-bg));
+}
+.theory-page .theory-example {
+  border: 1px solid color-mix(in srgb,var(--ui-accent) 32%,var(--ui-bg));
+  padding: clamp(12px,2vw,24px); border-radius: var(--ui-radius); background: var(--ui-surface);
+}
+.theory-page .note-map { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.theory-page .note-map .diagram { min-width: 0; }
 .theory-page :is(.theory-category,.lesson-body section) { scroll-margin-block-start: 24px; }
-.theory-search { display:grid; gap:8px; max-width:760px; margin-block:24px; }
-.theory-search label { color:var(--ui-text); font-weight:700; }
-.theory-search input { font:inherit; color:var(--ui-text); background:var(--ui-bg); border:1px solid var(--page-border); border-radius:var(--ui-radius); min-height:48px; padding:10px 14px; min-width:0; }
+.theory-search { display:grid; gap:8px; max-width:none; margin-block:24px; }
+.theory-search label { color:var(--ui-text); font-weight:800; }
+.theory-search input { font:inherit; color:var(--ui-text); background:var(--ui-bg); border:1px solid var(--ui-theory-accent); border-radius:var(--ui-radius); min-height:48px; padding:10px 14px; min-width:0; }
 .theory-search input:focus-visible { outline:2px solid var(--ui-theory-accent); outline-offset:3px; }
-.theory-search output { font-size:.9rem; color:var(--ui-muted); }
-.theory-toc { border:1px solid var(--page-border); border-radius:var(--ui-radius); padding:16px 22px; background:var(--ui-surface); }
+.theory-search output { font-size:1rem; color:var(--ui-muted); }
+.theory-toc { border:1px solid color-mix(in srgb,var(--ui-accent) 35%,var(--ui-bg)); border-radius:var(--ui-radius); padding:16px 22px; background:var(--ui-button-fill); }
 .theory-toc ol { margin:0; padding-inline-start:24px; }
-.theory-toc a { text-decoration:underline; text-underline-offset:.2em; }
-.theory-toc li::marker { color:var(--ui-theory-accent); font-weight:700; }
+.theory-toc a { display:inline-block; padding-block:6px; text-decoration:underline; text-underline-offset:.2em; }
+.theory-toc li::marker { color:var(--ui-accent); font-weight:800; }
 .theory-note-sequence { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.theory-note-sequence span { display:inline-grid; place-items:center; min-width:38px; min-height:38px; padding:4px 10px; border:1px solid var(--page-border); border-radius:999px; color:var(--ui-text); }
-.theory-note-sequence .theory-root { border-color:var(--ui-theory-accent); font-weight:800; }
-.theory-example { margin-block:24px; }
+.theory-note-sequence span { display:inline-grid; place-items:center; min-width:42px; min-height:42px; padding:4px 10px; border:1px solid color-mix(in srgb,var(--ui-accent) 45%,var(--ui-bg)); background:var(--ui-tint); border-radius:999px; color:var(--ui-text); }
+.theory-note-sequence .theory-root { border-color:var(--ui-accent); font-weight:800; box-shadow:0 0 10px color-mix(in srgb,var(--ui-accent) 22%,transparent); }
+.theory-example { margin-block:16px; }
+@media (min-width:1100px) {
+  .theory-page .lesson-body:has(>.theory-toc) { display:grid; grid-template-columns:minmax(180px,230px) minmax(0,1fr); column-gap:24px; align-items:start; }
+  .theory-page .lesson-body:has(>.theory-toc)>:not(.theory-toc) { grid-column:2; margin-block:0 18px; }
+  .theory-page .theory-toc { grid-column:1; grid-row:1 / span 4; position:sticky; top:20px; }
+}
+@media (min-width:801px) { .theory-page .orientation-steps { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:1000px) { .theory-page .note-map { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:800px) {
+  .theory-page .orientation-steps { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
+  .theory-page .page-nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+  .theory-page .page-nav a { flex:0 0 auto; max-width:min(82vw,360px); }
+  .theory-page .page-hero h1 { font-size:clamp(2rem,7vw,3rem); }
+  .theory-page .theory-card-heading h3 { font-size:1.3rem; }
+}
+@media (max-width:520px) {
+  .theory-page .orientation-steps,.theory-page .cards,.theory-page .tab-grid { grid-template-columns:minmax(0,1fr); }
+  .theory-page .page-hero .theory-icon { width:52px; height:52px; }
+  .theory-page .theory-category { padding:12px; }
+}
+/* One HTML/CSS neck, two orientations and the corresponding tab. Strings follow the
+   shared instrument tuning; the app's ebony, metal, root and pink accents are reused. */
+.theory-page .orientation-step { background:var(--ui-button-fill); border:1px solid color-mix(in srgb,var(--ui-accent) 40%,var(--ui-bg)); padding:clamp(12px,1.5vw,20px); }
+.theory-page .orientation-step h3 { min-height:0; margin-bottom:16px; }
+.theory-page .orientation-step h3 span { color:var(--ui-accent); font-size:1.5rem; }
+.theory-page .orientation-board {
+  --string-color:#bacbd2; --nut:#e4d8bf;
+  display:flex; flex-direction:column; justify-content:center; width:100%; min-width:0;
+  height:250px; margin:auto 0; padding:6px 0; gap:0;
+}
+.orientation-string { --string-color:#bacbd2; display:grid; grid-template-columns:clamp(44px,5vw,64px) minmax(0,1fr); align-items:center; min-width:0; min-height:28px; }
+.orientation-string:first-child { --string-color:#7ce5fa; }
+.orientation-string:last-child { --string-color:#ff73c7; }
+.orientation-string-label { display:flex; align-items:center; justify-content:flex-start; gap:4px; padding-inline:4px; color:var(--string-color); font-weight:800; font-size:clamp(.85rem,1.4vw,1.15rem); white-space:nowrap; }
+.orientation-string-label small { color:var(--ui-muted); font-weight:500; }
+.orientation-track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); min-width:0; align-self:stretch; }
+.orientation-cell { position:relative; display:grid; place-items:center; min-height:28px; min-width:0; }
+.orientation-turned .orientation-cell,.orientation-front .orientation-cell { background:linear-gradient(180deg,#25262e,#12151e 15%,#080b12 48%,#161922 85%,#30303b); }
+.orientation-turned .orientation-cell:not(:first-child) { border-inline-start:2px solid #899ca9; }
+.orientation-turned .orientation-cell:nth-child(2) { border-inline-start:4px solid var(--nut); }
+.orientation-turned .orientation-cell:first-child,.orientation-front .orientation-cell:first-child { background:transparent; }
+.orientation-cell::before { content:""; position:absolute; inset-inline:0; top:50%; height:2px; background:var(--string-color); box-shadow:0 1px 2px #000; }
+.orientation-note { position:relative; z-index:1; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; color:var(--ui-text); background:#10152c; border:2px solid var(--string-color); font-size:1rem; line-height:1; box-shadow:0 0 7px color-mix(in srgb,var(--string-color) 45%,transparent); }
+.orientation-front { flex-direction:row-reverse!important; align-items:stretch; max-width:310px; align-self:center; }
+.orientation-front .orientation-string { flex:1; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(24px,auto) minmax(0,1fr); }
+.orientation-front .orientation-string-label { flex-direction:column; gap:0; line-height:1.1; justify-content:center; padding:0; }
+.orientation-front .orientation-track { grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(4,minmax(0,1fr)); }
+.orientation-front .orientation-cell:not(:first-child) { border-block-start:2px solid #899ca9; }
+.orientation-front .orientation-cell:nth-child(2) { border-block-start:4px solid var(--nut); }
+.orientation-front .orientation-cell::before { inset-inline:auto; left:50%; top:0; bottom:0; width:2px; height:auto; }
+.orientation-tab .orientation-note { border-radius:5px; background:var(--ui-bg); border-color:transparent; color:var(--string-color); }
+.theory-page .orientation-step figcaption { margin-top:14px; }
 @media (prefers-reduced-motion: reduce) { .theory-page .card { transition:none; } }
-@media print { .theory-page .page-hero { background:none; padding:0; border:0; } .theory-toc,.theory-search { display:none; } }
+@media print {
+ .theory-page .page-content { width:100%; max-width:none; }
+ .theory-page .page-hero { background:none; padding:0; border:0; }
+ .theory-page .lesson-body:has(>.theory-toc) { display:block; }
+ .theory-page .lesson-body > section.content-section,.theory-page .theory-example { background:none; border-color:#aaa; }
+ .theory-page .lesson-body > section.content-section :is(h2,p) { color:#111; }
+ .theory-toc,.theory-search,.theory-icon { display:none; }
+}

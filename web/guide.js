@@ -43,6 +43,7 @@
      card.hidden=!!query&&!normal(card.textContent).includes(query);
      if(!card.hidden)matches++;
     }
+    const badge=group.querySelector('.theory-count');if(badge)badge.textContent=String(matches);
     group.hidden=matches===0;count+=matches;
    }
    output.textContent=output.dataset.resultsLabel+': '+count;
