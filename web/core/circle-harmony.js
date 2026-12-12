@@ -115,10 +115,15 @@
     section.id='circleTransitions';
     section.tabIndex=-1;
     section.setAttribute('aria-label',text('Transitions'));
-    section.innerHTML='<h3>Chord transitions</h3><div class="fh-transition-pair"></div><div class="fh-transition-modes" role="group"></div><div class="fh-transition-position"><button type="button" data-shape-prev aria-label="Previous position">‹</button><span data-shape-label></span><button type="button" data-shape-next aria-label="Next position">›</button></div><div class="fh-transition-board"><p data-scale></p><p data-penta-position class="fh-penta-position" hidden></p><svg role="img" aria-label="Fretboard"></svg><div class="fh-transition-legend"></div></div><div class="fh-transition-levels" role="group"></div><div class="fh-transition-result"><h3>Suggested transition</h3><div class="fh-transition-notes"></div><svg role="img" aria-label="Tablature"></svg><p data-target></p></div><button type="button" class="fh-transition-next">Next transition →</button>';
-    panel.querySelector('.fh-sequence').after(section);
+    section.innerHTML='<h3>Chord transitions</h3><p class="fh-transition-flow" data-transition-flow data-no-i18n></p><div class="fh-transition-pair"></div><div class="fh-transition-modes" role="group"></div><div class="fh-transition-position"><button type="button" data-shape-prev aria-label="Previous position">‹</button><span data-shape-label></span><button type="button" data-shape-next aria-label="Next position">›</button></div><div class="fh-transition-board"><p data-scale></p><p data-penta-position class="fh-penta-position" hidden></p><svg role="img" aria-label="Fretboard"></svg><div class="fh-transition-legend"></div></div><div class="fh-transition-levels" role="group"></div><div class="fh-transition-result"><h3>Suggested transition</h3><div class="fh-transition-notes"></div><svg role="img" aria-label="Tablature"></svg><p data-target></p></div><button type="button" class="fh-transition-next">Next transition →</button>';
+    panel.querySelector('.fh-overview').after(section);
     const get=s=>section.querySelector(s);
     let mode='overlay', level='intermediate', position=0, selection;
+    const positionColors=PentatonicRenderer.positionColors();
+    const boardSvg=get('.fh-transition-board svg');
+    let boardWidth=370;
+    const measuredBoardWidth=()=>getComputedStyle(boardSvg).getPropertyValue('--fh-board-fluid').trim()==='1'
+      ? Math.max(370,Math.min(900,Math.round(boardSvg.getBoundingClientRect().width))) : 370;
     const modes=[['penta','Penta'],['positions',instrument.family==='guitar'?'CAGED':'Positions'],['overlay','Overlay']];
     function buttons(selector,items,choose) {
       return items.map(([id,label])=>{
@@ -136,12 +141,16 @@
       if(!selection)return;
       const {key,from,to}=selection;
       const data=CircleHarmonyData.transition(key,from,to,instrument,position,level);selection.data=data;
-      const {start,end,alternatives,board,penta,tones,maxFret,phrase,pentaPositions}=data;
-      const positionColors=PentatonicRenderer.positionColors();
+      const {start,end,alternatives,phrase,pentaPositions}=data;
+      const strings=from.tuning.length;
       modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===mode)));
       levels.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===level)));
       get('.fh-transition-position').hidden=mode==='penta';
       get('[data-shape-label]').textContent=note(to.symbol)+' · '+(end.shape?end.shape+' · ':'')+(position+1)+' / '+alternatives.length;
+      const flow=get('[data-transition-flow]');
+      const source=document.createElement('span'),destination=document.createElement('span');
+      source.textContent=note(from.symbol);destination.textContent=note(to.symbol);
+      flow.replaceChildren(source,' → ',destination);
       const pair=get('.fh-transition-pair');pair.replaceChildren();
       for(const [chord,grip] of [[from,start],[to,end]]) {
         const figure=document.createElement('figure'), title=document.createElement('strong');
@@ -169,20 +178,50 @@
         positionLabel.style.setProperty('--position-color',positionColors[active.id-1]);
         positionLabel.append(badge,document.createTextNode(text('Frets '+active.from+'–'+active.to)));
       }
-      const svg=get('.fh-transition-board svg'), strings=from.tuning.length, height=40+strings*27, dx=330/maxFret;
-      svg.setAttribute('viewBox','0 0 370 '+(height+(showPenta?22:0)));svg.replaceChildren();
+      boardWidth=measuredBoardWidth();
+      renderBoard(key,from,data);
+      const legend=get('.fh-transition-legend');legend.replaceChildren();
+      for(const [label,color,visible] of [['Pentatonic','var(--ui-purple)',showPenta],[instrument.family==='bass'?'Arpeggio':'Chord','var(--ui-green)',showChord],['Transition','var(--feedback-close)',mode==='overlay']])if(visible){const item=document.createElement('span');item.style.setProperty('--legend-color',color);item.textContent=text(label);legend.append(item)}
+      const chips=get('.fh-transition-notes');chips.replaceChildren();
+      phrase.forEach((n,i)=>{
+        const step=document.createElement('span'),chip=document.createElement('b'),positions=document.createElement('small');
+        step.className='fh-transition-step';
+        chip.textContent=pcLabel(key,n.pc);
+        if(i===phrase.length-1)chip.className='is-target';
+        const ids=pentaPositions.phrasePositions[i];
+        positions.textContent=ids.length?ids.map(id=>'P'+id).join(' / '):text('Root');
+        positions.setAttribute('data-no-i18n','');
+        step.append(chip,positions);chips.append(step);
+      });
+      const tab=get('.fh-transition-result svg');tab.setAttribute('viewBox','0 0 370 '+(strings*20+35));tab.replaceChildren();
+      const tadd=(tag,attrs,label)=>tab.append(svgEl(tag,attrs,label)), ty=s=>34+(strings-1-s)*20;
+      tadd('text',{x:40,y:15,fill:'var(--ui-blue)','text-anchor':'middle','font-weight':800},note(from.symbol));
+      tadd('text',{x:345,y:15,fill:'var(--ui-green)','text-anchor':'middle','font-weight':800},note(to.symbol));
+      const num=(x,s,value,color)=>{tadd('rect',{x:x-10,y:ty(s)-9,width:20,height:18,fill:'#0d192b'});tadd('text',{x,y:ty(s)+4,fill:color,'text-anchor':'middle','font-weight':800},String(value))};
+      from.stringNames.forEach((name,s)=>{tadd('line',{x1:20,x2:365,y1:ty(s),y2:ty(s),stroke:'#48617b'});tadd('text',{x:3,y:ty(s)+4,class:'fh-board-label'},note(name));for(const [grip,x,color] of [[start,40,'var(--ui-blue)'],[end,345,'var(--ui-green)']])if(grip.frets[s]>=0||instrument.family!=='bass')num(x,s,grip.frets[s]<0?'×':grip.frets[s],color)});
+      phrase.forEach((n,i)=>num(90+i*200/Math.max(1,phrase.length-1),n.string,n.fret,i===phrase.length-1?'var(--ui-green)':'var(--feedback-close)'));
+      get('[data-target]').textContent=text('Target note')+' · '+pcLabel(key,to.rootMidiClass)+' · '+text('Root')+' · '+note(to.symbol);
+    }
+    // The musical data is unchanged on resize: only the horizontal SVG geometry
+    // is redrawn. The phone retains its original 370-unit viewBox.
+    function renderBoard(key,from,{end,board,penta,tones,maxFret,phrase,pentaPositions}){
+      const showPenta=mode==='penta'||mode==='overlay',showChord=mode!=='penta';
+      const active=mode==='overlay'?pentaPositions.active:null;
+      const svg=boardSvg, strings=from.tuning.length, height=40+strings*27, dx=(boardWidth-40)/maxFret;
+      const rightEdge=boardWidth-4;
+      svg.setAttribute('viewBox','0 0 '+boardWidth+' '+(height+(showPenta?22:0)));svg.replaceChildren();
       const add=(tag,attrs,label)=>svg.append(svgEl(tag,attrs,label));
       const x=f=>28+f*dx,y=s=>30+(strings-1-s)*27;
-      const boundary=f=>Math.min(366,Math.max(18,f===0?18:x(f)+dx/2));
+      const boundary=f=>Math.min(rightEdge,Math.max(18,f===0?18:x(f)+dx/2));
       if(active){
-        const color=positionColors[active.id-1],left=Math.max(18,x(active.from)-dx/2),right=Math.min(366,x(active.to)+dx/2);
+        const color=positionColors[active.id-1],left=Math.max(18,x(active.from)-dx/2),right=Math.min(rightEdge,x(active.to)+dx/2);
         add('rect',{x:left,y:20,width:right-left,height:height-36,rx:4,fill:color,'fill-opacity':.07,stroke:color,'stroke-opacity':.5,'stroke-dasharray':'3 3',class:'fh-penta-window','data-position':active.id});
       }
       for(let f=0;f<=maxFret;f++){
         add('text',{x:x(f),y:13,'text-anchor':'middle',class:'fh-board-label'},String(f));
         if(f)add('line',{x1:x(f)-dx/2,x2:x(f)-dx/2,y1:20,y2:height-16,stroke:'#425a73'});
       }
-      from.stringNames.forEach((name,s)=>{add('line',{x1:18,x2:366,y1:y(s),y2:y(s),stroke:'#8299b2'});add('text',{x:3,y:y(s)+4,class:'fh-board-label'},note(name));});
+      from.stringNames.forEach((name,s)=>{add('line',{x1:18,x2:rightEdge,y1:y(s),y2:y(s),stroke:'#8299b2'});add('text',{x:3,y:y(s)+4,class:'fh-board-label'},note(name));});
       if(active){
         active.pairs.forEach(([low,high],string)=>{
           if(high<0||low>maxFret)return;
@@ -192,7 +231,7 @@
       const chordAt=n=>instrument.family==='bass'?tones.includes(n.pc):end.frets[n.string]===n.fret;
       const marker=(n,fill,stroke,ink,opacity=1)=>{
         const group=svgEl('g',{opacity,'data-string':n.string,'data-fret':n.fret});
-        group.append(svgEl('circle',{cx:x(n.fret),cy:y(n.string),r:Math.min(10,dx*.43),fill,stroke,'stroke-width':1.7}),svgEl('text',{x:x(n.fret),y:y(n.string)+3.5,'text-anchor':'middle',fill:ink,'font-size':10,'font-weight':800},pcLabel(key,n.pc)));
+        group.append(svgEl('circle',{cx:x(n.fret),cy:y(n.string),r:Math.min(boardWidth>500?10.5:10,dx*.43),fill,stroke,'stroke-width':1.7}),svgEl('text',{x:x(n.fret),y:y(n.string)+3.5,'text-anchor':'middle',fill:ink,'font-size':boardWidth>500?11:10,'font-weight':800},pcLabel(key,n.pc)));
         svg.append(group);
       };
       for(const n of board){
@@ -221,28 +260,14 @@
           svg.append(group);
         });
       }
-      const legend=get('.fh-transition-legend');legend.replaceChildren();
-      for(const [label,color,visible] of [['Pentatonic','var(--ui-purple)',showPenta],[instrument.family==='bass'?'Arpeggio':'Chord','var(--ui-green)',showChord],['Transition','var(--feedback-close)',mode==='overlay']])if(visible){const item=document.createElement('span');item.style.setProperty('--legend-color',color);item.textContent=text(label);legend.append(item)}
-      const chips=get('.fh-transition-notes');chips.replaceChildren();
-      phrase.forEach((n,i)=>{
-        const step=document.createElement('span'),chip=document.createElement('b'),positions=document.createElement('small');
-        step.className='fh-transition-step';
-        chip.textContent=pcLabel(key,n.pc);
-        if(i===phrase.length-1)chip.className='is-target';
-        const ids=pentaPositions.phrasePositions[i];
-        positions.textContent=ids.length?ids.map(id=>'P'+id).join(' / '):text('Root');
-        positions.setAttribute('data-no-i18n','');
-        step.append(chip,positions);chips.append(step);
-      });
-      const tab=get('.fh-transition-result svg');tab.setAttribute('viewBox','0 0 370 '+(strings*20+35));tab.replaceChildren();
-      const tadd=(tag,attrs,label)=>tab.append(svgEl(tag,attrs,label)), ty=s=>34+(strings-1-s)*20;
-      tadd('text',{x:40,y:15,fill:'var(--ui-blue)','text-anchor':'middle','font-weight':800},note(from.symbol));
-      tadd('text',{x:345,y:15,fill:'var(--ui-green)','text-anchor':'middle','font-weight':800},note(to.symbol));
-      const num=(x,s,value,color)=>{tadd('rect',{x:x-10,y:ty(s)-9,width:20,height:18,fill:'#0d192b'});tadd('text',{x,y:ty(s)+4,fill:color,'text-anchor':'middle','font-weight':800},String(value))};
-      from.stringNames.forEach((name,s)=>{tadd('line',{x1:20,x2:365,y1:ty(s),y2:ty(s),stroke:'#48617b'});tadd('text',{x:3,y:ty(s)+4,class:'fh-board-label'},note(name));for(const [grip,x,color] of [[start,40,'var(--ui-blue)'],[end,345,'var(--ui-green)']])if(grip.frets[s]>=0||instrument.family!=='bass')num(x,s,grip.frets[s]<0?'×':grip.frets[s],color)});
-      phrase.forEach((n,i)=>num(90+i*200/Math.max(1,phrase.length-1),n.string,n.fret,i===phrase.length-1?'var(--ui-green)':'var(--feedback-close)'));
-      get('[data-target]').textContent=text('Target note')+' · '+pcLabel(key,to.rootMidiClass)+' · '+text('Root')+' · '+note(to.symbol);
     }
+    const boardObserver=new ResizeObserver(()=>{
+      const width=measuredBoardWidth();
+      if(width===boardWidth||!selection?.data)return;
+      boardWidth=width;
+      renderBoard(selection.key,selection.from,selection.data);
+    });
+    boardObserver.observe(boardSvg);
     return {update(key,from,to){if(!selection||selection.key.index!==key.index||selection.from.symbol!==from.symbol||selection.to.symbol!==to.symbol)position=0;selection={key,from,to};render()}};
   }
 
