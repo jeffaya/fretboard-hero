@@ -198,3 +198,75 @@ test('Mobile circle footer uses the selected language',async({page})=>{
   await footer.scrollIntoViewIfNeeded();
   await expect(footer).toBeInViewport();
 });
+
+test('Circle adapts the harmony and transition grid to desktop, tablet and phone widths',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/guitar/circle-of-fifths?lang=en');
+  const circle=page.locator('#circle');
+  const board=circle.locator('.fh-transition-board svg');
+  const mode=circle.locator('[data-value=overlay]');
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  const measure=()=>page.evaluate(()=>{
+    const rect=selector=>{
+      const {x,y,width,height,right,bottom}=document.querySelector(selector).getBoundingClientRect();
+      return {x,y,width,height,right,bottom};
+    };
+    return {
+      wheel:rect('#circleWheelPanel'),overview:rect('.fh-overview'),
+      detail:rect('.fh-detail'),sequence:rect('.fh-sequence'),
+      transitions:rect('#circleTransitions'),board:rect('.fh-transition-board'),
+      pair:rect('.fh-transition-pair'),result:rect('.fh-transition-result'),
+      content:rect('.circle-content'),
+      boardViewWidth:document.querySelector('.fh-transition-board svg').viewBox.baseVal.width,
+      overflow:document.querySelector('.circle-content').scrollWidth-document.querySelector('.circle-content').clientWidth
+    };
+  });
+
+  for(const [width,height] of [[1440,900],[1024,768],[768,1024]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(async()=> (await measure()).boardViewWidth).toBeGreaterThan(370);
+    const layout=await measure();
+    expect(Math.abs(layout.wheel.y-layout.overview.y)).toBeLessThan(3);
+    expect(layout.transitions.y).toBeGreaterThanOrEqual(Math.max(layout.wheel.bottom,layout.overview.bottom)-1);
+    expect(Math.abs(layout.transitions.x-layout.wheel.x)).toBeLessThan(3);
+    expect(Math.abs(layout.transitions.right-layout.overview.right)).toBeLessThan(3);
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    if(width>950){
+      expect(layout.detail.right).toBeLessThanOrEqual(layout.sequence.x+1);
+      expect(layout.board.right).toBeLessThanOrEqual(layout.result.x+1);
+    }else{
+      expect(layout.sequence.y).toBeGreaterThanOrEqual(layout.detail.bottom-1);
+      expect(layout.board.width/layout.transitions.width).toBeGreaterThan(.9);
+      expect(layout.pair.y).toBeGreaterThanOrEqual(layout.board.bottom-1);
+      expect(layout.result.y).toBeGreaterThanOrEqual(layout.board.bottom-1);
+    }
+    await expect(circle.locator('.fh-transition-flow')).toBeVisible();
+    await expect(circle.locator('.fh-penta-guide[data-active=true]')).toHaveCount(1);
+  }
+
+  for(const [width,height] of [[390,844],[844,390]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(async()=> (await measure()).boardViewWidth).toBe(370);
+    await expect(circle.locator('.fh-transition-flow')).toBeHidden();
+    await expect(circle.locator('.circle-footer')).toBeVisible();
+    await expect(circle.locator('.fh-overview')).toHaveCSS('display','contents');
+    await expect(board).toBeVisible();
+    const layout=await measure();
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    if(width<height){
+      expect(layout.detail.y).toBeGreaterThanOrEqual(layout.wheel.bottom-1);
+      expect(layout.sequence.y).toBeGreaterThanOrEqual(layout.detail.bottom-1);
+    }
+  }
+
+  // Breakpoint changes must preserve the selected voicing and difficulty.
+  await circle.locator('[data-value=advanced]').click();
+  await expect(circle.locator('.fh-transition-notes b')).toHaveCount(5);
+  await circle.locator('[data-shape-next]').click();
+  const shape=await circle.locator('[data-shape-label]').textContent();
+  await page.setViewportSize({width:1440,height:900});
+  await expect.poll(async()=> (await measure()).boardViewWidth).toBeGreaterThan(370);
+  await expect(circle.locator('[data-value=advanced]')).toHaveAttribute('aria-pressed','true');
+  await expect(circle.locator('[data-shape-label]')).toHaveText(shape);
+  await expect(circle.locator('.fh-transition-notes b')).toHaveCount(5);
+});
