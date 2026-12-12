@@ -41,6 +41,12 @@ for (const platform of ['android','ios']) test(`Native music theory stays inside
  await expect(page).toHaveURL(origin+'/fr/basse/index.html');
  await page.locator('.related-pages .card[href*="triades"]').click();
  await expect(page).toHaveURL(origin+'/fr/basse/triades/index.html');
+ const breadcrumb=page.locator('.theory-breadcrumb');
+ await expect(breadcrumb.locator('a').first()).toHaveAttribute('href','/fr/basse/index.html');
+ await expect(breadcrumb.locator('a').last()).toHaveAttribute('href','/fr/basse/index.html#theory-harmony');
+ await breadcrumb.locator('a').last().click();
+ await expect(page).toHaveURL(origin+'/fr/basse/index.html#theory-harmony');
+ await page.locator('.related-pages .card[href*="triades"]').click();
  await page.locator('.related-pages a[href="/fr/basse/accords/index.html"]').click();
  await page.locator('[data-chord-root="9"]').click();
  await page.locator('.home-footer .language-trigger').click();
@@ -375,6 +381,38 @@ for(const platform of ['web','android','ios'])test(`Japanese editorial notes and
  await expect(page.locator('html')).toHaveAttribute('lang','ja');
  expect(new URL(page.url()).origin).toBe(origin);
  expect(context.pages()).toHaveLength(1);
+});
+
+test('Theory retains the menu and a clickable breadcrumb on all viewport sizes',async({page})=>{
+ await page.goto('/fr/guitare/triades/');
+ const menu=page.locator('.page-nav'),trail=page.locator('.theory-breadcrumb');
+ await expect(menu.getByRole('link')).toHaveCount(7);
+ await expect(menu.locator('[aria-current="location"]')).toHaveText('Harmonie');
+ await expect(trail.getByRole('link')).toHaveCount(2);
+ await expect(trail.getByRole('link',{name:'Théorie musicale'})).toHaveAttribute('href','/fr/guitare/');
+ await expect(trail.getByRole('link',{name:'Harmonie'})).toHaveAttribute('href','/fr/guitare/#theory-harmony');
+ await expect(trail.locator('[aria-current="page"]')).toHaveText('Triades');
+ for(const localePath of ['/fr/guitare/triades/','/ar/guitar/major-scale/','/ja/guitar/major-pentatonic/']){
+  await page.goto(localePath);
+  await expect(menu.getByRole('link')).toHaveCount(7);
+  await expect(trail.locator('[aria-current="page"]')).toBeVisible();
+  expect(await page.evaluate(()=>[...document.querySelectorAll('.page-nav a,.theory-breadcrumb li')].every(node=>{
+   const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1;
+  }))).toBe(true);
+ }
+ await page.goto('/fr/guitare/triades/');
+ await trail.getByRole('link',{name:'Harmonie'}).click();
+ await expect(page).toHaveURL(/\/fr\/guitare\/#theory-harmony$/);
+ await expect(trail).toHaveCount(0);
+ await expect(menu.getByRole('link')).toHaveCount(7);
+ await page.locator('#theory-harmony a[href="/fr/guitare/triades/"]').click();
+ await menu.getByRole('link',{name:'Gammes'}).click();
+ await expect(page).toHaveURL(/\/fr\/guitare\/#theory-scales$/);
+ await page.locator('#theory-scales a[href="/fr/guitare/gamme-majeure/"]').click();
+ await expect(trail.locator('[aria-current="page"]')).toBeVisible();
+ await trail.getByRole('link',{name:'Théorie musicale'}).click();
+ await expect(page).toHaveURL(/\/fr\/guitare\/$/);
+ await expect(trail).toHaveCount(0);
 });
 
 test('Theory uses the full responsive layout, family icons and one shared footer',async({page},testInfo)=>{

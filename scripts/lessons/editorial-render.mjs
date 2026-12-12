@@ -248,15 +248,25 @@ export function renderEditorialLibrary(locale,instrument,text){
  }).join('\n');
  return '<div id="theory-catalogue"><form class="theory-search" role="search" data-theory-search hidden><label for="theory-query">'+e(search)+'</label><input id="theory-query" type="search" autocomplete="off"><output for="theory-query" aria-live="polite" data-results-label="'+e(results)+'"></output></form>'+cards+'</div>';
 }
+const breadcrumbLabels={en:'Breadcrumb',fr:'Fil d’Ariane',es:'Ruta de navegación',de:'Brotkrumennavigation',it:'Percorso di navigazione','pt-BR':'Caminho de navegação',hi:'नेविगेशन पथ',id:'Jalur navigasi',ja:'パンくずリスト',ko:'탐색 경로','zh-CN':'面包屑导航',ar:'مسار التنقل',bn:'নেভিগেশন পথ',ru:'Навигационная цепочка'};
 export function renderTheoryNavigation(locale,instrument,topic,text,topicLabel){
  const home=routes.route(locale,instrument),links=editorialCategoryLinks(locale);
- const current=topic==='home'?' aria-current="page"':'';
- const root='<a href="'+e(home)+'" data-family="theory"'+current+'>'+theoryIcon('home',instrument)+e(text.nav[0])+'</a>';
+ const isHome=topic==='home';
  const category=editorialTopics.find(item=>item.id===topic)?.category||legacyCategories[topic];
  const categoryLink=links.find(item=>item.id===category);
- return '<nav class="page-nav" aria-label="'+e(text.nav[0])+'">'+root+(topic==='home'?
- links.map(item=>'<a data-family="'+theoryTheme(item.id,instrument).family+'" href="#theory-'+item.id+'">'+theoryIcon(item.id,instrument)+e(item.label)+'</a>').join(''):
- (categoryLink?'<a data-family="'+theoryTheme(categoryLink.id,instrument).family+'" href="'+e(home)+'#theory-'+categoryLink.id+'">'+theoryIcon(categoryLink.id,instrument)+e(categoryLink.label)+'</a>':'')+'<a data-family="'+theoryTheme(topic,instrument).family+'" href="#main-content" aria-current="page">'+theoryIcon(topic,instrument)+e(topicLabel)+'</a>')+'</nav>';
+ const root='<a href="'+e(home)+'" data-family="theory"'+(isHome?' aria-current="page"':'')+'>'+theoryIcon('home',instrument)+e(text.nav[0])+'</a>';
+ const menu='<nav class="page-nav" aria-label="'+e(text.nav[0])+'">'+root+links.map(item=>{
+  const href=(isHome?'':home)+'#theory-'+item.id;
+  return '<a data-family="'+theoryTheme(item.id,instrument).family+'" href="'+e(href)+'"'+(item.id===category?' aria-current="location"':'')+'>'+theoryIcon(item.id,instrument)+e(item.label)+'</a>';
+ }).join('')+'</nav>';
+ if(isHome)return menu;
+ const separator='<span class="theory-crumb-separator" aria-hidden="true">›</span>';
+ const parent=(label,href,family,first=false)=>'<li data-family="'+family+'">'+(first?'':separator)+'<a data-theory-link href="'+e(href)+'">'+e(label)+'</a></li>';
+ const breadcrumb='<nav class="theory-breadcrumb" aria-label="'+e(breadcrumbLabels[locale])+'"><ol role="list">'+
+  parent(text.nav[0],home,'theory',true)+
+  (categoryLink?parent(categoryLink.label,home+'#theory-'+categoryLink.id,theoryTheme(categoryLink.id,instrument).family):'')+
+  '<li data-family="'+theoryTheme(topic,instrument).family+'">'+separator+'<span aria-current="page">'+e(topicLabel)+'</span></li></ol></nav>';
+ return menu+breadcrumb;
 }
 export function renderEditorialRelated(locale,instrument,lesson,text){
  const connections={
