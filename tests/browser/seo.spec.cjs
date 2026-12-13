@@ -60,7 +60,7 @@ for (const platform of ['android','ios']) test(`Native music theory stays inside
  await expect(page.locator('html')).toHaveAttribute('data-instrument','bass-4');
  await expect(page.locator('html')).toHaveAttribute('lang','fr');
  await page.goBack();
- await page.locator('.site-header .brand').click();
+ await page.locator('.site-header .nav-back').click();
  await ready(page);
  await expect(page.locator('.guide-card')).toHaveAttribute('href','/fr/basse/index.html');
  expect(new URL(page.url()).origin).toBe(origin);
@@ -117,7 +117,8 @@ test('Privacy and guides retain the shared responsive shell and logo with separa
   if(route.includes('/triades/'))await expect(page.locator('body')).toHaveAttribute('data-family','theory');
   else await expect(page.locator('body')).not.toHaveAttribute('data-family','theory');
   expect(shell.font).toContain('Hero Condensed');
-  await expect(page.locator('.brand svg image')).toHaveAttribute('href',/assets\/home\/product-wordmarks\.webp$/);
+  if(route.includes('/triades/'))await expect(page.locator('.site-header .nav-back')).toBeVisible();
+  else await expect(page.locator('.brand svg image')).toHaveAttribute('href',/assets\/home\/product-wordmarks\.webp$/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  }
  await expect(page.locator('.brand')).toHaveAttribute('aria-label','Ukulele Fretboard Hero');
@@ -146,12 +147,12 @@ test('Localized logo follows the selected instrument, guide and language picker'
  expect(JSON.parse(await page.locator('#productStructuredData').textContent()).name).toBe('ベース 指板の英雄');
  await expect(logo.locator('svg')).toHaveAttribute('viewBox','900 0 900 550');
  await page.locator('.guide-card').click();
- await expect(page.locator('.brand')).toHaveAccessibleName('ベース 指板の英雄');
- await expect(page.locator('.brand image')).toHaveAttribute('href','/assets/home/product-wordmarks-ja.webp');
+ await expect(page.locator('.site-header .nav-back')).toBeVisible();
+ await expect(page.locator('.site-header .brand')).toHaveCount(0);
  await page.locator('.language-trigger').click();
  await page.getByRole('menuitemradio',{name:'Français',exact:true}).click();
- await expect(page.locator('.brand')).toHaveAccessibleName('Bass Fretboard Hero');
- await page.locator('.brand').click();await ready(page);
+ await expect(page.locator('.site-header .nav-back')).toBeVisible();
+ await page.locator('.site-header .nav-back').click();await ready(page);
  await expect(logo).toHaveAccessibleName('Bass Fretboard Hero');
  await expect(logo.locator('image')).toHaveAttribute('href','/assets/home/product-wordmarks.webp');
 });
@@ -230,10 +231,8 @@ for(const [locale,label] of [['ar','العربية'],['bn','বাংলা'],['
  await page.locator('.guide-card').click();
  await page.locator(`.related-pages a[href="/${locale}/ukulele/chords/"]`).click();
  await expect(page.locator('html')).toHaveAttribute('lang',locale);
- const wordmark = getWordmark(locale, 'Ukulele');
- await expect(page.locator('.brand')).toHaveAccessibleName(wordmark.name);
- await expect(page.locator('.brand image')).toHaveAttribute('href', '/' + wordmark.asset);
- await expect(page.locator('.brand svg')).toHaveAttribute('viewBox','1800 0 900 550');
+ await expect(page.locator('.site-header .nav-back')).toBeVisible();
+ await expect(page.locator('.site-header .brand')).toHaveCount(0);
  await expect(page.locator('[data-chord-root]')).toHaveCount(12);
  await page.locator('[data-chord-root="1"]').click();
  const sharpC={ar:'دو♯',bn:'সি♯',ru:'До♯',hi:'सी♯',ja:'ド♯',ko:'도♯','zh-CN':'C♯',es:'Do♯',de:'C♯',it:'Do♯',id:'Do♯','pt-BR':'Dó♯'};
@@ -274,15 +273,15 @@ test('Root selection shows every chord family, preserves links and has no outer 
  await expect(page.locator('[data-chord-family="dim"] h2')).toContainText('Si♭dim');
  await page.reload();await expect(page.locator('[data-chord-family="dim"] h2')).toContainText('Si♭dim');
  await expect(page.locator('nav a[href*="/basse/"]')).toHaveCount(0);
- await page.locator('.site-header .brand').click();await ready(page);
+ await page.locator('.site-header .nav-back').click();await ready(page);
  await page.locator('[data-home-instrument="bass-4"]').click();
  await expect(page.locator('.guide-card')).toHaveAttribute('href','/fr/basse/');
  await page.locator('.guide-card').click();
  await page.locator('.related-pages a[href="/fr/basse/accords/"]').click();
- await expect(page.locator('.brand')).toHaveAttribute('aria-label','Bass Fretboard Hero');
+ await expect(page.locator('.site-header .nav-back')).toBeVisible();
  await page.goto('/fr/basse/accords/?root=10');
  await expect(page).toHaveURL(/\/fr\/basse\/accords\/\?root=10$/);
- await expect(page.locator('.brand')).toHaveAttribute('aria-label','Bass Fretboard Hero');
+ await expect(page.locator('.site-header .nav-back')).toBeVisible();
  await expect(page.locator('[data-chord-family]')).toHaveCount(12);
  await expect(page.locator('#chord-positions .neck-diagram')).toHaveCount(24);
  await expect(page.locator('[data-chord-family="dim"] h2')).toContainText('Si♭dim');
@@ -386,6 +385,9 @@ for(const platform of ['web','android','ios'])test(`Japanese editorial notes and
 test('Theory retains the menu and a clickable breadcrumb on all viewport sizes',async({page})=>{
  await page.goto('/fr/guitare/triades/');
  const menu=page.locator('.page-nav'),trail=page.locator('.theory-breadcrumb');
+ await expect(page.locator('.site-header.topbar .section-heading strong')).toHaveText('Théorie musicale');
+ await expect(menu).toHaveCSS('flex-wrap','nowrap');
+ await expect(menu).toHaveCSS('overflow-x','auto');
  await expect(menu.getByRole('link')).toHaveCount(7);
  await expect(menu.locator('[aria-current="location"]')).toHaveText('Harmonie');
  await expect(trail.getByRole('link')).toHaveCount(2);
@@ -396,7 +398,7 @@ test('Theory retains the menu and a clickable breadcrumb on all viewport sizes',
   await page.goto(localePath);
   await expect(menu.getByRole('link')).toHaveCount(7);
   await expect(trail.locator('[aria-current="page"]')).toBeVisible();
-  expect(await page.evaluate(()=>[...document.querySelectorAll('.page-nav a,.theory-breadcrumb li')].every(node=>{
+  expect(await page.evaluate(()=>[...document.querySelectorAll('.page-nav,.theory-breadcrumb li')].every(node=>{
    const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1;
   }))).toBe(true);
  }

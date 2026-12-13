@@ -100,10 +100,10 @@ ${isAbout?`<article class="lesson-body">${aboutPage.sections.map(renderSection).
 ${topic!=='home'&&!isAbout?related:''}`;
  const nav=editorialEnabled&&!isAbout?renderTheoryNavigation(locale,instrument,topic,text,topicLabel):`<nav class="page-nav" aria-label="${escape(text.nav[0])}">${routes.topics.map((t,i)=>`<a href="${routes.route(locale,instrument,t)}"${!isAbout&&t===topic?' aria-current="page"':''}>${escape(i===0?catalog.Fundamentals:text.nav[i])}</a>`).join('')}</nav>`;
  const themedBody=editorialEnabled&&!isAbout?body.replace(/<section class="(page-hero[^\"]*)">/,(_,classes)=>`<section class="${classes}" data-family="${theoryTheme(topic,instrument).family}">`).replace('<h1>',theoryIcon(topic,instrument)+'<h1>').replace('<article class="lesson-body">',`<article class="lesson-body" data-family="${theoryTheme(topic,instrument).family}">`):body;
- return renderPage({locale,head,body:themedBody,skipLabel:text.ui.skip,header:{home,branding:brand},navigation:nav,
+ return renderPage({locale,head,body:themedBody,skipLabel:text.ui.skip,header:{home,branding:brand,...(editorialEnabled&&!isAbout?{screenTitle:catalog['Music theory'],screenContext:catalog['Explanations, diagrams and tips']}: {})},navigation:nav,
   family:editorialEnabled&&!isAbout?'theory':undefined,
-  styles:[...documentStyles,...(editorialEnabled&&!isAbout?['/theory.css?v=10.67.0']:[])],
-  scripts:[...documentScripts,'/core/chord-library.js?v=10.53.0','/core/lesson-diagrams.js?v=10.57.0',editorialEnabled&&!isAbout?'/guide.js?v=10.66.0':'/guide.js?v=10.61.0'],
+  styles:[...documentStyles,...(editorialEnabled&&!isAbout?['/controls.css?v=10.68.0','/theory.css?v=10.68.0']:[])],
+  scripts:[...documentScripts,'/core/chord-library.js?v=10.53.0','/core/lesson-diagrams.js?v=10.57.0',editorialEnabled&&!isAbout?'/guide.js?v=10.68.0':'/guide.js?v=10.61.0'],
   footerHTML:renderDocumentFooter({locale,instrument,languages:pageLanguages,ui:text.ui,configId:'guideConfig',notation:topic==='chords'?text.notation:undefined})
  });
 }

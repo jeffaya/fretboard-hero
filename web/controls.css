@@ -1107,7 +1107,8 @@
 .fretmap-screen>.topbar,
 .quiz-screen>.topbar,
 .circle-screen>.topbar,
-.routine-screen>.topbar {
+.routine-screen>.topbar,
+.theory-page .topbar {
   display: grid;
   grid-template-columns: 42px minmax(0,1fr) 42px;
   align-items: center;

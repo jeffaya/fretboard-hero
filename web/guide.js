@@ -30,6 +30,12 @@
  // relabel a guitar lesson as bass or display the wrong number of strings.
  window.FretboardDocumentBranding.apply(data.instrument,'/').catch(error=>console.error('Guide branding unavailable',error));
  window.FretboardDocumentShell.mount(data).catch(error=>console.error('Guide controls unavailable',error));
+ const activeCategory=document.querySelector('.theory-page .page-nav [aria-current="location"]');
+ if(activeCategory){
+  const menu=activeCategory.parentElement;
+  const item=activeCategory.getBoundingClientRect(),bounds=menu.getBoundingClientRect();
+  if(item.left<bounds.left||item.right>bounds.right)menu.scrollLeft+=(item.left+item.right-bounds.left-bounds.right)/2;
+ }
  const search=document.querySelector('[data-theory-search]');
  if(search){
   const input=search.querySelector('input'),output=search.querySelector('output');
