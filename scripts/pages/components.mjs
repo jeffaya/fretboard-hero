@@ -9,7 +9,13 @@ export function renderLink({href,label,attrs}) {
   return `<a href="${escape(href)}"${attributes(attrs)}>${escape(label)}</a>`;
 }
 
-export function renderHeader({home,assetBase,branding}) {
+export function renderHeader({home,assetBase,branding,screenTitle,screenContext}) {
+  if(screenTitle)return `<header class="site-header topbar">
+<a class="nav-back ui-back" data-app-screen="home" href="${escape(home.href)}" aria-label="${escape(home.label)}"><span class="back-icon" aria-hidden="true">←</span></a>
+<div class="section-heading"><strong>${escape(screenTitle)}</strong><small class="screen-context">${escape(screenContext)}</small></div>
+<span class="topbar-spacer" aria-hidden="true"></span>
+</header>`;
+
   return `<header class="site-header">
 <a class="brand" href="${escape(home.href)}" aria-label="${escape(branding?.name||'Guitar Fretboard Hero')}"${attributes(home.attrs)}>
 <svg viewBox="${escape(branding?.viewport||'0 0 900 550')}" width="152" height="93" aria-hidden="true" focusable="false"><image href="${assetBase}${escape(branding?.asset||'assets/home/product-wordmarks.webp')}" width="2700" height="550"/></svg>

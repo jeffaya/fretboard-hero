@@ -8,15 +8,26 @@
 .theory-page :is(.site-header,.page-nav,.theory-breadcrumb,.page-content,.public-shell>.home-footer) {
   width: min(calc(100% - clamp(24px, 5vw, 72px)), var(--page-width));
 }
+.theory-page .topbar {
+  --screen-nav-h: 76px;
+  --sa-top: 6px;
+  --content-gutter-left: 0px;
+  --content-gutter-right: 0px;
+  border: 0;
+  background: transparent;
+}
+.theory-page .topbar .section-heading strong { text-transform: uppercase; }
+.theory-page .topbar .nav-back { text-decoration: none; }
 .theory-page .page-nav {
   gap: 8px; padding-block: 12px; border-bottom: 0;
-  flex-wrap: wrap; align-items: stretch;
+  flex-wrap: nowrap; align-items: stretch; overflow-x: auto;
+  scrollbar-width: thin; overscroll-behavior-inline: contain;
 }
 .theory-page .page-nav a {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
   padding: 8px 14px; border: 1px solid color-mix(in srgb,var(--ui-accent) 35%,var(--ui-bg));
   border-radius: var(--ui-radius); font-size: 1.05rem; line-height: 1.4;
-  color: var(--ui-text); background: var(--ui-button-fill); min-width: 0; max-width: 100%;
+  color: var(--ui-text); background: var(--ui-button-fill); flex: 0 0 auto; white-space: nowrap;
 }
 .theory-page .page-nav a:hover,.theory-page .page-nav a[aria-current] {
   color: var(--ui-text); border-color: var(--ui-accent);
