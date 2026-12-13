@@ -106,7 +106,11 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   assert.equal(r.c.opens,0);
  });
  test(`Lifetime access on ${instrument} still allows other roots`,()=>{
-  const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');r.choose('#qualityControls','quality','major');
+  const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');
+  assert.deepEqual(r.all('#rootControls button').filter(b=>b.classList.contains('active')).map(b=>b.dataset.root),['C']);
+  r.choose('#qualityControls','quality','major');
+  assert.deepEqual(r.all('#qualityControls button').filter(b=>b.classList.contains('active')).map(b=>b.dataset.quality),['major']);
+  
   assert.equal(r.get('#featureTitle').textContent,'C MAJOR');assert.equal(r.c.opens,0);
  });
  if(instrument!=='bass-4')test(`Every movable ${instrument} chord has a complete voicing in the mobile fret window`,()=>{

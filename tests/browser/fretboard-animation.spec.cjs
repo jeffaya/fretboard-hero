@@ -21,6 +21,7 @@ test('Shared fretboard motion follows actual notes on Penta, Map, Triads and CAG
   const penta=await clickAndInspect(page,feature,'#rootControls [data-root=B]');
   expect(penta).toEqual({notes:true,segments:true,guides:true});
   await expect(page.locator('#featureTitle')).toHaveText('B MINOR');
+  await expect(page.locator('#rootControls button.active')).toHaveAttribute('data-root','B');
   await expect(page.locator(feature+' .neck-note[data-string="0"][data-fret="7"] text')).toHaveText('B');
   await expect.poll(()=>page.locator(feature+' [data-fretboard-motion-exit]').count()).toBe(0);
   // Rapid selection changes must never leave duplicate playable notes.
