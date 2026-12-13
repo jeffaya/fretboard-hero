@@ -323,9 +323,7 @@
   }
 
   const DEGREE_COLORS=FretboardAppearance.DEGREE_COLORS;
-  // Pentatonic positions deliberately reuse the site's degree-legend palette.
-  // P1 Root cyan, P2 3rd pink, P3 4th orange, P4 5th yellow, P5 7th green.
-  const PENTA_POSITION_COLORS=[DEGREE_COLORS.root,DEGREE_COLORS.third,DEGREE_COLORS.fourth,DEGREE_COLORS.fifth,DEGREE_COLORS.seventh];
+  const PENTA_POSITION_COLORS=PentatonicRenderer.positionColors();
   function fretCenter(fret,fretPos){return FretboardLayout.fretCenter(fret,fretPos)}
   function pentaAnchorFret(){
     const anchorQuality=state.quality==='minor'?rootPC():mod(rootPC()-3),anchorString=instrument.pentatonic?.anchorCourse||0;

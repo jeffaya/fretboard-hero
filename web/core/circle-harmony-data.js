@@ -49,6 +49,38 @@
       || Math.max(...a.frets) - Math.max(...b.frets));
   }
 
+  // Reuse the instrument's Penta geometry, including boxes crossing fret zero.
+  // Choose the closest box to the actual destination grip, not its CAGED name.
+  function pentatonicContext(key, profile, end, board, penta, maxFret, phrase) {
+    const anchor = mod(key.scalePCs[5] - profile.courses[profile.pentatonic.anchorCourse].pc);
+    const windows = PentatonicRenderer.visiblePairs({profile, anchor, maxFret});
+    const spans = PentatonicRenderer.positionSpans(windows, maxFret);
+    const contains = (window, n) => window.pairs[n.string].includes(n.fret);
+    const held = board.filter(n => end.frets[n.string] === n.fret);
+    const candidates = windows.flatMap(window => {
+      const frets = window.pairs.flat();
+      const from = Math.max(0, Math.min(...frets)), to = Math.min(maxFret, Math.max(...frets));
+      const span = spans.find(s => s.id === window.id && s.from === from && s.to === to);
+      if (!span) return [];
+      let distance = 0, matches = 0, centerDistance = 0;
+      for (const n of held) {
+        const [low, high] = window.pairs[n.string];
+        distance += Math.max(low - n.fret, n.fret - high, 0);
+        centerDistance += Math.abs(n.fret - (low + high) / 2);
+        if (contains(window, n)) matches++;
+      }
+      return [{window, span, distance, matches, centerDistance}];
+    });
+    candidates.sort((a, b) => a.distance - b.distance || b.matches - a.matches
+      || a.centerDistance - b.centerDistance || a.span.from - b.span.from || a.span.id - b.span.id);
+    const best = candidates[0];
+    const active = best ? {...best.span, pairs: best.window.pairs} : null;
+    const phrasePositions = phrase.map(n => penta.includes(n.pc)
+      ? [...new Set(windows.filter(window => contains(window, n)).map(window => window.id))]
+      : []);
+    return {spans, active, phrasePositions};
+  }
+
   function transition(key, from, to, profile, position = 0, difficulty = 'intermediate') {
     const engine = FretboardEngine.createInstrumentEngine(profile);
     const start = positions(from, profile)[0], alternatives = positions(to, profile);
@@ -81,7 +113,9 @@
       cost+=Math.abs(next.midi-source.midi)*.35+Math.abs(next.fret-source.fret);
       if(!best||cost<best.cost)best={cost,notes};
     }
-    return {start,end,alternatives,board,penta,tones,maxFret,phrase:[...(best?.notes||[]),target]};
+    const phrase = [...(best?.notes || []), target];
+    const pentaPositions = pentatonicContext(key, profile, end, board, penta, maxFret, phrase);
+    return {start,end,alternatives,board,penta,tones,maxFret,phrase,pentaPositions};
   }
   window.CircleHarmonyData = Object.freeze({chord,positions,transition});
 })();
