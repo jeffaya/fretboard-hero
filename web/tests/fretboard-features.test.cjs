@@ -55,7 +55,7 @@ function setup(instrument,unlocked=false,entry='home'){
   CircleHarmony:{create:()=>({setKey(key){c.panelKey=key},stop(){}})},
   RhythmSession:{create:()=>({enter(){},leave(){}})},RoutineSession:{create:()=>({enter(){},leave(){},resize(){}})},FretboardModal:{bindDismiss(){}},FRETBOARD_SITE_CONFIG:{},opens:0});c.window=c;
  const load=file=>vm.runInContext(fs.readFileSync(`web/${file}.js`,'utf8'),c,{filename:file});
- for(const file of ['core/music-theory','core/access','core/circle-of-fifths','core/circle-renderer','instruments/'+instrument,'core/fretboard-engine','core/fretboard-layout','core/pentatonic-renderer','core/triad-engine','core/chord-engine','core/arpeggio-engine','core/quiz-engine','core/controls','core/fretboard-map'])load(file);
+ for(const file of ['core/music-theory','core/access','core/circle-of-fifths','core/circle-renderer','instruments/'+instrument,'core/fretboard-engine','core/fretboard-layout','core/fretboard-animation','core/pentatonic-renderer','core/triad-engine','core/chord-engine','core/arpeggio-engine','core/quiz-engine','core/controls','core/fretboard-map'])load(file);
  const profile=Object.values(c.FRETBOARD_INSTRUMENTS)[0],key=Object.keys(c.FRETBOARD_INSTRUMENTS)[0];
  c.FRETBOARD_ACTIVE_PRODUCT={instrument:key};c.FRETBOARD_ACCESS=c.FretboardAccess.create(unlocked);
  c.FretboardAccess={...c.FretboardAccess,mount:()=>({open(){c.opens++},mark(button,feature,value){if(button)button.dataset.premiumLocked=String(!c.FRETBOARD_ACCESS.allows(feature,value))}})};
@@ -106,7 +106,11 @@ for(const instrument of ['guitar','bass-4','ukulele']){
   assert.equal(r.c.opens,0);
  });
  test(`Lifetime access on ${instrument} still allows other roots`,()=>{
-  const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');r.choose('#qualityControls','quality','major');
+  const r=setup(instrument,true,'pentatonic');r.choose('#rootControls','root','C');
+  assert.deepEqual(r.all('#rootControls button').filter(b=>b.classList.contains('active')).map(b=>b.dataset.root),['C']);
+  r.choose('#qualityControls','quality','major');
+  assert.deepEqual(r.all('#qualityControls button').filter(b=>b.classList.contains('active')).map(b=>b.dataset.quality),['major']);
+  
   assert.equal(r.get('#featureTitle').textContent,'C MAJOR');assert.equal(r.c.opens,0);
  });
  if(instrument!=='bass-4')test(`Every movable ${instrument} chord has a complete voicing in the mobile fret window`,()=>{

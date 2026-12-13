@@ -144,10 +144,10 @@
   const fretHost=$('#fretCountControls .control-options');if(fretHost){fretHost.innerHTML='';engine.fretOptions.forEach(f=>{const b=document.createElement('button');b.type='button';b.dataset.frets=String(f);b.textContent=`${f} FT`;fretHost.appendChild(b)});}
   NOTES.forEach(n=>{const b=document.createElement('button');b.textContent=window.FretboardI18n?.note(n)||n;b.dataset.root=n;if(n===state.root)b.classList.add('active');$('#rootControls').appendChild(b)});
    $$('#qualityControls button[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===state.quality));
-  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('root',b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature()});
-  $('#qualityControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('quality',b.dataset.quality)){premium.open();return}state.quality=b.dataset.quality;$$('#qualityControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature()});
+  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('root',b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature(true)});
+  $('#qualityControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('quality',b.dataset.quality)){premium.open();return}state.quality=b.dataset.quality;$$('#qualityControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature(true)});
   $('#fretCountControls').addEventListener('click',e=>{const b=e.target.closest('button[data-frets]');if(!b)return;state.maxFret=Number(b.dataset.frets);state.fretManual=true;renderFeature()});
-  $('#featurePositionButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;if(state.screen==='pentatonic'&&!access.allows('position',b.dataset.value)){premium.open();return}settings[state.screen]=b.dataset.value;renderFeature()});
+  $('#featurePositionButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;if(state.screen==='pentatonic'&&!access.allows('position',b.dataset.value)){premium.open();return}settings[state.screen]=b.dataset.value;renderFeature(true)});
   let resizeRenderFrame=0;
   window.addEventListener('resize',()=>{
     if(resizeRenderFrame)return;
@@ -167,24 +167,26 @@
   // Feature legend: tap a degree to isolate it; tap the active pill again to show everything.
   $('.feature-legend')?.addEventListener('click',e=>{
     const b=e.target.closest('[data-degree-filter]');if(!b||b.classList.contains('legend-muted'))return;
-    const next=b.dataset.degreeFilter;state.degreeFilter=state.degreeFilter===next?'all':next;renderFeature();
+    const next=b.dataset.degreeFilter;state.degreeFilter=state.degreeFilter===next?'all':next;renderFeature(true);
   });
 
   // Fretboard Map: all notes by default, or isolate one pitch class while learning it.
   NOTES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=window.FretboardI18n?.note(n)||n;b.dataset.mapNote=n;b.classList.add('neck-note-pill');b.style.setProperty('--note-color',FretboardMap.DEFAULT_COLORS[n]);$('#mapNoteControls')?.appendChild(b)});
-  $('#mapNoteControls')?.addEventListener('click',e=>{const b=e.target.closest('button[data-map-note]');if(!b)return;if(!access.allows('mapNote',b.dataset.mapNote)){premium.open();return}state.mapNote=b.dataset.mapNote;renderFretboardMap()});
+  $('#mapNoteControls')?.addEventListener('click',e=>{const b=e.target.closest('button[data-map-note]');if(!b)return;if(!access.allows('mapNote',b.dataset.mapNote)){premium.open();return}state.mapNote=b.dataset.mapNote;renderFretboardMap(true)});
   $$('#rootControls button').forEach(b=>premium.mark(b,'root',b.dataset.root));
   $$('#qualityControls button').forEach(b=>premium.mark(b,'quality',b.dataset.quality));
   $$('#mapNoteControls button').forEach(b=>premium.mark(b,'mapNote',b.dataset.mapNote));
   premium.mark($('#circlePrevious'),'circle');premium.mark($('#circleNext'),'circle');
   requestAnimationFrame(refreshAllSelects);
-  function renderFretboardMap(){
+  function renderFretboardMap(animate=false){
     requestAnimationFrame(refreshAllSelects);
     const svg=$('#mapFretboard');if(!svg)return;
     const maxFret=Math.min(engine.maxFret,state.mapMaxFret);
     $$('#mapFretControls button[data-map-frets]').forEach(b=>b.classList.toggle('active',Number(b.dataset.mapFrets)===maxFret));
     $$('#mapNoteControls button[data-map-note]').forEach(b=>{const on=b.dataset.mapNote===state.mapNote;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
-    FretboardMap.render({svg,engine,appearance,maxFret,selectedNote:state.mapNote,allowedNotes:access.notes,renderCore:renderFretboardCore,noteName});
+    FretboardAnimation.transition(svg,{mode:'fretmap',pitch:PC[state.mapNote]??null,selection:state.mapNote,maxFret},animate,()=>{
+      FretboardMap.render({svg,engine,appearance,maxFret,selectedNote:state.mapNote,allowedNotes:access.notes,renderCore:renderFretboardCore,noteName});
+    });
   }
 
   let circleHarmony;
@@ -305,7 +307,7 @@
     wrap.innerHTML='';feature.options.forEach(v=>{const b=document.createElement('button');b.type='button';b.dataset.value=v;b.textContent=v==='all'?'ALL':(window.FretboardI18n?.music(v)||v);b.classList.toggle('active',v===current);if(state.screen==='pentatonic')premium.mark(b,'position',v);wrap.appendChild(b)});
   }
 
-  function renderFeature(){
+  function renderFeature(animate=false){
     requestAnimationFrame(refreshAllSelects);
     const title=state.root+' '+state.quality.toUpperCase();
     $('#featureTitle').textContent=title;
@@ -319,7 +321,8 @@
     else if(usesTriadVoicings()){const groups=Object.keys(instrument.triadSets||{});$('#featureHint').textContent=featureValue()==='all'?`All close-voicing triads across ${groups.join(', ')}.`:`All root, 1st and 2nd inversion triads on ${featureValue()}.`;}
     else if(screen==='caged'||screen==='chords'){const label=(instrument.chords||instrument.caged)?.systemLabel||'chord';$('#featureHint').textContent=featureValue()==='all'?`All available ${label} shapes across the fretboard.`:`${featureValue()} ${label} shape across the fretboard.`;}
     else if(screen==='arpeggios')$('#featureHint').textContent='Chord tones across the full visible fretboard.';
-    renderFeatureBoard($('#featureFretboard'));
+    const svg=$('#featureFretboard');
+    FretboardAnimation.transition(svg,{mode:screen,pitch:screen==='pentatonic'?pentaAnchorFret():rootPC(),root:state.root,quality:state.quality,selection:featureValue(),filter:state.degreeFilter,maxFret:state.maxFret},animate,()=>renderFeatureBoard(svg));
   }
 
   const DEGREE_COLORS=FretboardAppearance.DEGREE_COLORS;
