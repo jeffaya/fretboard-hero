@@ -261,13 +261,24 @@
         });
       }
     }
-    const boardObserver=new ResizeObserver(()=>{
-      const width=measuredBoardWidth();
-      if(width===boardWidth||!selection?.data)return;
-      boardWidth=width;
-      renderBoard(selection.key,selection.from,selection.data);
-    });
-    boardObserver.observe(boardSvg);
+    // A viewBox change also changes the SVG's intrinsic height. Defer all
+    // writes to the next frame so WebKit never sees a resize feedback loop.
+    let boardResizeFrame=0;
+    function scheduleBoardResize(){
+      if(boardResizeFrame)return;
+      boardResizeFrame=requestAnimationFrame(()=>{
+        boardResizeFrame=0;
+        if(!selection?.data||!boardSvg.getClientRects().length)return;
+        const width=measuredBoardWidth();
+        if(width===boardWidth)return;
+        boardWidth=width;
+        renderBoard(selection.key,selection.from,selection.data);
+      });
+    }
+    const boardObserver=new ResizeObserver(scheduleBoardResize);
+    boardObserver.observe(boardSvg.parentElement);
+    // Media queries can change the fluid-width flag without changing the box.
+    window.addEventListener('resize',scheduleBoardResize);
     return {update(key,from,to){if(!selection||selection.key.index!==key.index||selection.from.symbol!==from.symbol||selection.to.symbol!==to.symbol)position=0;selection={key,from,to};render()}};
   }
 

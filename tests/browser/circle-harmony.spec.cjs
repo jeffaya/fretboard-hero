@@ -218,13 +218,20 @@ test('Circle adapts the harmony and transition grid to desktop, tablet and phone
       pair:rect('.fh-transition-pair'),result:rect('.fh-transition-result'),
       content:rect('.circle-content'),
       boardViewWidth:document.querySelector('.fh-transition-board svg').viewBox.baseVal.width,
+      expectedFluidWidth:Math.max(370,Math.min(900,Math.round(rect('.fh-transition-board svg').width))),
       overflow:document.querySelector('.circle-content').scrollWidth-document.querySelector('.circle-content').clientWidth
     };
   });
 
+  // Check the final geometry, not just a stale desktop-sized viewBox.
+  const expectFluidBoard=()=>expect.poll(async()=>{
+    const {boardViewWidth,expectedFluidWidth}=await measure();
+    return boardViewWidth>370&&boardViewWidth===expectedFluidWidth;
+  }).toBe(true);
+
   for(const [width,height] of [[1440,900],[1024,768],[768,1024]]){
     await page.setViewportSize({width,height});
-    await expect.poll(async()=> (await measure()).boardViewWidth).toBeGreaterThan(370);
+    await expectFluidBoard();
     const layout=await measure();
     expect(Math.abs(layout.wheel.y-layout.overview.y)).toBeLessThan(3);
     expect(layout.transitions.y).toBeGreaterThanOrEqual(Math.max(layout.wheel.bottom,layout.overview.bottom)-1);
@@ -265,7 +272,7 @@ test('Circle adapts the harmony and transition grid to desktop, tablet and phone
   await circle.locator('[data-shape-next]').click();
   const shape=await circle.locator('[data-shape-label]').textContent();
   await page.setViewportSize({width:1440,height:900});
-  await expect.poll(async()=> (await measure()).boardViewWidth).toBeGreaterThan(370);
+  await expectFluidBoard();
   await expect(circle.locator('[data-value=advanced]')).toHaveAttribute('aria-pressed','true');
   await expect(circle.locator('[data-shape-label]')).toHaveText(shape);
   await expect(circle.locator('.fh-transition-notes b')).toHaveCount(5);
