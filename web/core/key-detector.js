@@ -146,7 +146,7 @@
     }
     const total=sum(notes),bassTotal=sum(bass);
     if(!total)return null;
-    return {notes:notes.map(v=>v/total),bass:bass.map(v=>bassTotal?v/bassTotal:0),rms};
+    return {notes:notes.map(v=>v/total),bass:bass.map(v=>bassTotal?v/bassTotal:0)};
   }
   function correlation(a,b){
     const ma=sum(a)/12,mb=sum(b)/12;
@@ -173,21 +173,13 @@
   }
   function chordSequence(recent){
     const chords=[];
-    let current=null,count=0;
-    for(const frame of recent){
-      const chord=frame.chord;
-      if(!chord||!current||chord.root!==current.root||chord.quality!==current.quality){
-        if(current&&count>=3){
-          const last=chords.at(-1);
-          if(!last||last.root!==current.root||last.quality!==current.quality)chords.push(current);
-        }
-        current=chord;count=0;
-      }
-      if(chord)count++;
-    }
-    if(current&&count>=3){
-      const last=chords.at(-1);
-      if(!last||last.root!==current.root||last.quality!==current.quality)chords.push(current);
+    const same=(a,b)=>a&&b&&a.root===b.root&&a.quality===b.quality;
+    let previous=null,count=0;
+    for(const {chord} of recent){
+      count=same(chord,previous)?count+1:1;
+      previous=chord;
+      // Emit once when a chord becomes stable, including the final run.
+      if(chord&&count===3&&!same(chord,chords.at(-1)))chords.push(chord);
     }
     return chords;
   }
@@ -213,7 +205,7 @@
         plagal+=.55;
       }
     }
-    return {direction:Math.min(1,authentic*.85+modal*.45+plagal*.55),authentic,tonics};
+    return {direction:Math.min(1,authentic*.85+modal*.45+plagal*.55),tonics};
   }
   function estimate(notes,bass=notes,frames=WINDOW_FRAMES,chords=[],essentia=null){
     const total=sum(notes),bassTotal=sum(bass);
@@ -237,15 +229,15 @@
     const disagreement=essentia&&(essentia.root!==best.root||essentia.quality!==best.quality);
     // A frequency match alone cannot establish the tonic. In particular a
     // long dominant chord must never earn high reliability by its duration.
-    const hasDirection=chords.length>=3&&best.evidence.direction>=.55;
-    const confirmed=!disagreement&&hasDirection&&frames>=30&&best.profileScore>=.50&&margin>=.10&&(best.evidence.authentic>0||best.evidence.direction>=.85);
-    const strength=clamp(best.profileScore),separation=clamp(margin/.20),coverage=clamp(frames/60);
     const direction=best.evidence.direction;
+    const hasDirection=chords.length>=3&&direction>=.55;
+    const confirmed=!disagreement&&chords.length>=3&&direction>=.85&&frames>=30&&best.profileScore>=.50&&margin>=.10;
+    const strength=clamp(best.profileScore),separation=clamp(margin/.20),coverage=clamp(frames/60);
     const cap=confirmed?94:!hasDirection?69:79;
     const reliability=Math.min(cap,Math.round(100*(.35*strength+.25*separation+.20*coverage+.20*direction)));
-    const confidence=confirmed&&reliability>=85?'high':'uncertain';
-    return {root:best.root,quality:best.quality,score:best.score,
-      alternate:{root:alternate.root,quality:alternate.quality,score:alternate.score},confidence,reliability};
+    const confidence=reliability>=85?'high':'uncertain';
+    return {root:best.root,quality:best.quality,
+      alternate:{root:alternate.root,quality:alternate.quality},confidence,reliability};
   }
   function create(){
     const notes=Array(12).fill(0),bass=Array(12).fill(0);

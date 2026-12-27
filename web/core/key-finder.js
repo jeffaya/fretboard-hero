@@ -49,10 +49,10 @@
     function listenState(value){
       listening=value;
       ui.start.setAttribute('aria-pressed',String(value));
-      ui.start.setAttribute('aria-busy','false');
       ui.start.querySelector('span').textContent=FretboardI18n.text(value?'Stop listening':'Tap to listen');
       if(!value){
-        waveform?.close();waveform=null;
+        ui.start.setAttribute('aria-busy','false');
+        waveform?.close();waveform=null;analysis=null;
         zone.style.setProperty('--key-level','0');
         waves.forEach(wave=>wave.getAnimations?.().forEach(animation=>animation.cancel()));
         envelope=0;lastPulse=-Infinity;
@@ -82,14 +82,13 @@
       wave.getAnimations?.().forEach(animation=>animation.cancel());
       wave.animate?.([{transform:'scale(1)',opacity:.35+level*.45},{transform:'scale(1.52)',opacity:0}],{duration:900,easing:'ease-out'});
     }
-    function candidates(){
-      return [[ui.primary,result],[ui.relative,KeyDetector.relative(result)],[ui.alternate,ui.alternate.hidden?null:result.alternate]];
+    function candidates(relative=KeyDetector.relative(result)){
+      return [[ui.primary,result],[ui.relative,relative],[ui.alternate,ui.alternate.hidden?null:result.alternate]];
     }
-    function select(key,force=false){
-      if(!key)return;
+    function select(key,force=false,options=candidates()){
       const changed=!sameKey(chosen,key);
       chosen=key;
-      for(const [button,candidate] of candidates()){
+      for(const [button,candidate] of options){
         if(!candidate){button.classList.remove('active');button.setAttribute('aria-pressed','false');continue}
         const name=label(candidate);
         if(button.textContent!==name)button.textContent=name;
@@ -112,8 +111,9 @@
       }
       const relative=KeyDetector.relative(found);
       ui.alternate.hidden=found.confidence==='high'||sameKey(found.alternate,relative);
-      const selection=!changed&&candidates().some(([,key])=>sameKey(key,chosen))?chosen:found;
-      select(selection,force);status('');
+      const options=candidates(relative);
+      const selection=!changed&&options.some(([,key])=>sameKey(key,chosen))?chosen:found;
+      select(selection,force,options);status('');
     }
     const mic=FretboardMicrophone.create({fftSize:32768,interval:160,
       onState(state,error){
@@ -142,11 +142,10 @@
       }
       analysis=KeyDetector.create();result=null;chosen=null;lastEstimate=-Infinity;
       ui.result.hidden=true;
-      listenState(true);ui.start.setAttribute('aria-busy','true');
-      status('Waiting for microphone…');mic.start();
+      listenState(true);mic.start();
     }
     ui.start.addEventListener('click',start);
-    ui.primary.addEventListener('click',()=>select(result));
+    ui.primary.addEventListener('click',()=>{if(result)select(result)});
     ui.relative.addEventListener('click',()=>{if(result)select(KeyDetector.relative(result))});
     ui.alternate.addEventListener('click',()=>{if(result&&!ui.alternate.hidden)select(result.alternate)});
     ui.open.addEventListener('click',()=>{if(chosen)openPenta(chosen)});
