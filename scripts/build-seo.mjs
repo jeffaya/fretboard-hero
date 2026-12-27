@@ -111,6 +111,7 @@ export function generatedFiles({editorial=false}={}){
  const files=new Map([['web/privacy.html',renderPrivacy()]]);
  const summaries = {
   home: ['Learn the fretboard','Learn notes, scales, triads and chords. Build a daily routine and test your fretboard knowledge.'],
+  keyfinder: ['Key Finder','Find the key of a song'],
   tuner: ['Tuner','Tune your instrument'], routine: ['Daily Routine','Guided exercises in one key'],
   pentatonic:['Pentatonic','Explore pentatonic positions'], triads:['Triads','Explore triad inversions'],
   arpeggios:['Arpeggios','Play chord tones one at a time'], caged:['CAGED','Connect the five chord shapes'],
@@ -130,7 +131,7 @@ export function generatedFiles({editorial=false}={}){
  const metadata = {}, menuLabels = {};
  for(const locale of routes.languages){
   const catalog=require(`../web/locales/${locale}.json`);
-  menuLabels[locale]=Object.fromEntries(['Fretboard','Training','Music theory','Penta','Map','Fundamentals','Explanations, diagrams and tips'].map(key=>[key,catalog[key]]));
+  menuLabels[locale]=Object.fromEntries(['Fretboard','Training','Tools','Music theory','Penta','Map','Fundamentals','Explanations, diagrams and tips'].map(key=>[key,catalog[key]]));
   const lessons=lessonCopy(locale);
   metadata[locale]=Object.fromEntries(Object.entries(summaries).map(([screen,keys])=>{
    const pair=keys.map(key=>catalog[key]);

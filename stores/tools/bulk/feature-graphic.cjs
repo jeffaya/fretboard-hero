@@ -6,7 +6,7 @@ const {homeFeature} = require('../../../web/core/feature-menu.js');
 async function renderFeatureGraphic({page, listing}) {
   const home = page.locator('#home.active');
   const slots = await home.locator('[data-feature-slot]').evaluateAll(links => links.map(link => link.dataset.featureSlot));
-  if (slots.length !== 10 || new Set(slots).size !== slots.length) throw Error('Expected ten distinct home features');
+  if (slots.length !== 11 || new Set(slots).size !== slots.length) throw Error('Expected eleven distinct home features');
   const features = slots.map(slot => homeFeature(slot, listing.appInstrument));
   await page.addStyleTag({path: path.join(__dirname, 'feature-graphic.css')});
   await home.evaluate(async (root, {features, language, appInstrument}) => {

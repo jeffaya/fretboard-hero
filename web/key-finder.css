@@ -1,0 +1,18 @@
+#keyfinder { --ui-accent:var(--cyan); --ui-tint:#052c39; flex-direction:column; height:100dvh; overflow-y:auto; }
+.key-finder-content { width:min(100%,1050px); margin:0 auto; padding:24px max(16px,var(--sa-right)) 32px; display:grid; gap:20px; text-align:center; }
+.key-finder-listen { display:grid; justify-items:center; gap:16px; }
+.key-finder-listen p { margin:0; color:#b8c7df; }
+.key-finder-listen .key-listen { width:150px; height:150px; border-radius:50%; display:grid; place-content:center; gap:10px; background:radial-gradient(circle,#0c4050,#081827); border:2px solid var(--cyan); color:var(--cyan); box-shadow:0 0 32px #27d7ff35; font-weight:700; }
+.key-listen svg { width:44px; height:44px; margin:auto; }
+#keyProgress { width:min(100%,440px); accent-color:var(--cyan); height:10px; }
+#keyResult { padding:18px; border:1px solid #27d7ff45; border-radius:18px; background:#0b1524; }
+#keyResult[hidden],#keyProgress[hidden],#keyAlternate[hidden] { display:none; }
+#keyDetectedTitle { font:800 clamp(30px,5vw,56px)/1.1 var(--ui-font); margin:0; color:var(--cyan); }
+#keyConfidence { color:#b8c7df; margin:8px 0 16px; }
+.key-choices { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+body #app #keyfinder .key-choices button.active { border-color:var(--pink); color:var(--pink); background:#341737; }
+.key-board { display:flex; justify-content:center; margin:18px 0; height:clamp(170px,35vw,340px); }
+.key-board svg { width:100%; height:100%; display:block; }
+@media (max-width:767px) and (orientation:portrait) { .key-board { height: min(72vh, 590px); } }
+@media (prefers-reduced-motion:no-preference) { .key-finder-listen:has(#keyProgress:not([hidden])) .key-listen { animation:key-pulse 1.8s infinite; } }
+@keyframes key-pulse { 50% { box-shadow:0 0 0 12px #27d7ff18,0 0 35px #27d7ff50; } }

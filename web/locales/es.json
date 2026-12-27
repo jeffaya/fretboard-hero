@@ -445,5 +445,20 @@
   "Transitions": "Transiciones",
   "Chord transitions": "Transiciones entre acordes",
   "Suggested transition": "Transición sugerida",
-  "Next transition →": "Siguiente transición →"
+  "Next transition →": "Siguiente transición →",
+  "Tools": "Herramientas",
+  "Key Finder": "Detector de tonalidad",
+  "Find the key of a song": "Encuentra la tonalidad de una canción",
+  "Play a song near your microphone.": "Reproduce una canción cerca del micrófono.",
+  "Tap to listen": "Toca para escuchar",
+  "Analysis progress": "Progreso del análisis",
+  "Waiting for microphone…": "Esperando al micrófono…",
+  "Possible key": "Tonalidad posible",
+  "High confidence": "Confianza alta",
+  "Possible key — try another section to confirm": "Tonalidad posible — prueba otro fragmento para confirmarla",
+  "No clear key found. Play a louder or longer section and try again.": "No se encontró una tonalidad clara. Reproduce un fragmento más largo o más alto e inténtalo de nuevo.",
+  "Play along with the detected scale.": "Toca con la escala detectada.",
+  "Open in Penta": "Abrir en Penta",
+  "On-device analysis": "Análisis en el dispositivo",
+  "Cancel": "Cancelar"
 }

@@ -3,7 +3,7 @@ import {escape,renderLink} from './components.mjs';
 import {homeFeature} from '../../web/core/feature-menu.js';
 const home=readFileSync(new URL('../../web/index.html',import.meta.url),'utf8');
 const footer=home.match(/<footer class="home-footer">[\s\S]*?<\/footer>/)[0];
-const slots = Array.from(home.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g), match => match[1]);
+const slots = Array.from(home.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g), match => match[1]).filter(slot=>slot!=='keyfinder');
 function menuTemplate(instrument) {
  const cards = slots.map(slot => {
    const {icon, label} = homeFeature(slot, instrument);

@@ -13,7 +13,7 @@
     artwork.setAttribute('href','/'+asset);
   });
   const CORE=[
-    'music-theory','circle-of-fifths','circle-renderer','microphone','pitch-detector','chord-detector',
+    'music-theory','key-detector','key-finder','circle-of-fifths','circle-renderer','microphone','pitch-detector','chord-detector',
     'practice-completion','routine-guide','routine-melody','rhythm-patterns','routine-exercises','routine-renderer',
     'rhythm-input','rhythm-clock','rhythm-echo','rhythm-audio','rhythm-player','rhythm-session',
     'routine-encouragement','routine-session','tuning','fretboard-engine','fretboard-layout',
@@ -57,7 +57,7 @@
       await load('./core/guide-routes.js?v=10.61.0');
       await load('./home.js?v=10.61.0');
       await document.fonts.load('800 26px "Hero Condensed"').catch(()=>[]);
-      await load('./app.js?v=10.65.5');
+      await load('./app.js?v=10.66.0');
       FretboardBilling.attach();
       FretboardI18n.mount();
       FretboardNavigation.write(FretboardNavigation.read(),{replace:true});

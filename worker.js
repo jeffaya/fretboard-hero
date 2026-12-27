@@ -68,7 +68,7 @@ export default {
         }).replace(/</g, '\\u003c'), {html:true});
       } });
     // These are also the initial crawlable links before the app mounts.
-    for (const [selector, label] of Object.entries({homeFretboardLabel:'Fretboard',homeTrainingLabel:'Training',homeTheoryLabel:'Music theory'})) {
+    for (const [selector, label] of Object.entries({homeFretboardLabel:'Fretboard',homeTrainingLabel:'Training',homeToolsLabel:'Tools',homeTheoryLabel:'Music theory'})) {
       rewriter.on('#'+selector, {element(el) { el.setInnerContent(labels[label]); }});
     }
     for (const slot of [...screensForInstrument('guitar'),'fundamentals']) {

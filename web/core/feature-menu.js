@@ -9,6 +9,7 @@ const cards = {
   quiz: ['Quiz', 'quiz'],
   routine: ['Daily Routine', 'play'],
   rhythm: ['Rhythm', 'rhythm'],
+  keyfinder: ['Key Finder', 'key-finder'],
   tuner: ['Tuner', 'tuner'],
   circle: ['Circle of Fifths', 'circle'],
   fundamentals: ['Fundamentals', 'guide']

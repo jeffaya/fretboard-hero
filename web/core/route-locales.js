@@ -5,6 +5,10 @@ export const routeLocales = {
       "Learn the fretboard",
       "Learn notes, scales, triads and chords. Build a daily routine and test your fretboard knowledge."
     ],
+    "keyfinder": [
+      "Key Finder",
+      "Find the key of a song"
+    ],
     "tuner": [
       "Tuner",
       "Tune your instrument"
@@ -63,6 +67,10 @@ export const routeLocales = {
     "home": [
       "Apprenez le manche",
       "Apprenez les notes, gammes, triades et accords. Créez une routine quotidienne et testez votre connaissance du manche."
+    ],
+    "keyfinder": [
+      "Key Finder",
+      "Trouver la tonalité d’un morceau"
     ],
     "tuner": [
       "Accordeur",
@@ -123,6 +131,10 @@ export const routeLocales = {
       "Aprende el diapasón",
       "Aprende notas, escalas, tríadas y acordes. Crea una rutina diaria y pon a prueba tu dominio del diapasón."
     ],
+    "keyfinder": [
+      "Detector de tonalidad",
+      "Encuentra la tonalidad de una canción"
+    ],
     "tuner": [
       "Afinador",
       "Afina tu instrumento"
@@ -181,6 +193,10 @@ export const routeLocales = {
     "home": [
       "Lerne das Griffbrett",
       "Lerne Noten, Tonleitern, Dreiklänge und Akkorde. Entwickle eine tägliche Routine und teste dein Griffbrettwissen."
+    ],
+    "keyfinder": [
+      "Tonart erkennen",
+      "Finde die Tonart eines Songs"
     ],
     "tuner": [
       "Stimmgerät",
@@ -241,6 +257,10 @@ export const routeLocales = {
       "Impara a conoscere la tastiera",
       "Impara note, scale, triadi e accordi. Crea una routine quotidiana e metti alla prova la tua conoscenza della tastiera."
     ],
+    "keyfinder": [
+      "Rileva tonalità",
+      "Trova la tonalità di un brano"
+    ],
     "tuner": [
       "Accordatore",
       "Accorda il tuo strumento"
@@ -299,6 +319,10 @@ export const routeLocales = {
     "home": [
       "Aprenda o braço",
       "Aprenda notas, escalas, tríades e acordes. Crie uma rotina diária e teste seu conhecimento do braço."
+    ],
+    "keyfinder": [
+      "Detector de tonalidade",
+      "Encontre a tonalidade de uma música"
     ],
     "tuner": [
       "Afinador",
@@ -359,6 +383,10 @@ export const routeLocales = {
       "फ्रेटबोर्ड सीखें",
       "स्वर, स्केल, त्रिस्वर और कॉर्ड सीखें। दैनिक अभ्यास करें और फ्रेटबोर्ड का ज्ञान परखें।"
     ],
+    "keyfinder": [
+      "की खोजें",
+      "गाने की की खोजें"
+    ],
     "tuner": [
       "ट्यूनर",
       "अपना वाद्य ट्यून करें"
@@ -417,6 +445,10 @@ export const routeLocales = {
     "home": [
       "Pelajari fretboard",
       "Pelajari nada, tangga nada, triad, dan akor. Bangun latihan harian dan uji pengetahuan fretboard."
+    ],
+    "keyfinder": [
+      "Pendeteksi nada dasar",
+      "Temukan nada dasar lagu"
     ],
     "tuner": [
       "Tuner",
@@ -477,6 +509,10 @@ export const routeLocales = {
       "指板を学ぼう",
       "音・スケール・トライアド・コードを学び、毎日の練習とクイズで指板の知識を深めましょう。"
     ],
+    "keyfinder": [
+      "キー検出",
+      "曲のキーを見つける"
+    ],
     "tuner": [
       "チューナー",
       "楽器をチューニング"
@@ -535,6 +571,10 @@ export const routeLocales = {
     "home": [
       "지판 배우기",
       "음, 음계, 트라이어드와 코드를 배우세요. 매일 연습하고 지판 지식을 확인하세요."
+    ],
+    "keyfinder": [
+      "키 찾기",
+      "곡의 조성 찾기"
     ],
     "tuner": [
       "튜너",
@@ -595,6 +635,10 @@ export const routeLocales = {
       "学习指板",
       "学习音符、音阶、三和弦与和弦，建立每日练习习惯并检验指板知识。"
     ],
+    "keyfinder": [
+      "调性识别",
+      "查找歌曲的调性"
+    ],
     "tuner": [
       "调音器",
       "为乐器调音"
@@ -653,6 +697,10 @@ export const routeLocales = {
     "home": [
       "تعرّف إلى لوحة الأصابع",
       "تعلّم النغمات والسلالم والتآلفات الثلاثية والتآلفات الأخرى. أنشئ تمرينك اليومي واختبر معرفتك بلوحة الأصابع."
+    ],
+    "keyfinder": [
+      "كاشف المقام",
+      "اعثر على مقام الأغنية"
     ],
     "tuner": [
       "الموالف",
@@ -713,6 +761,10 @@ export const routeLocales = {
       "ফ্রেটবোর্ড শিখুন",
       "নোট, স্কেল, ত্রিস্বর কর্ড ও অন্যান্য কর্ড শিখুন। দৈনিক অনুশীলন সাজান এবং ফ্রেটবোর্ডে নিজের দক্ষতা যাচাই করুন।"
     ],
+    "keyfinder": [
+      "কী শনাক্তকারী",
+      "গানের কী খুঁজুন"
+    ],
     "tuner": [
       "টিউনার",
       "যন্ত্রের সুর মেলান"
@@ -771,6 +823,10 @@ export const routeLocales = {
     "home": [
       "Изучайте гриф",
       "Изучайте ноты, гаммы, трезвучия и аккорды. Составьте план ежедневных занятий и проверьте знание грифа."
+    ],
+    "keyfinder": [
+      "Определение тональности",
+      "Найдите тональность песни"
     ],
     "tuner": [
       "Тюнер",
@@ -831,6 +887,7 @@ export const menuLabels = {
   "en": {
     "Fretboard": "Fretboard",
     "Training": "Training",
+    "Tools": "Tools",
     "Music theory": "Music theory",
     "Penta": "Penta",
     "Map": "Map",
@@ -840,6 +897,7 @@ export const menuLabels = {
   "fr": {
     "Fretboard": "Manche",
     "Training": "Entraînement",
+    "Tools": "Outils",
     "Music theory": "Théorie musicale",
     "Penta": "Penta",
     "Map": "Carte",
@@ -849,6 +907,7 @@ export const menuLabels = {
   "es": {
     "Fretboard": "Diapasón",
     "Training": "Entrenamiento",
+    "Tools": "Herramientas",
     "Music theory": "Teoría musical",
     "Penta": "Penta",
     "Map": "Mapa",
@@ -858,6 +917,7 @@ export const menuLabels = {
   "de": {
     "Fretboard": "Griffbrett",
     "Training": "Training",
+    "Tools": "Werkzeuge",
     "Music theory": "Musiktheorie",
     "Penta": "Penta",
     "Map": "Karte",
@@ -867,6 +927,7 @@ export const menuLabels = {
   "it": {
     "Fretboard": "Tastiera",
     "Training": "Allenamento",
+    "Tools": "Strumenti",
     "Music theory": "Teoria musicale",
     "Penta": "Penta",
     "Map": "Mappa",
@@ -876,6 +937,7 @@ export const menuLabels = {
   "pt-BR": {
     "Fretboard": "Braço",
     "Training": "Treino",
+    "Tools": "Ferramentas",
     "Music theory": "Teoria musical",
     "Penta": "Penta",
     "Map": "Mapa",
@@ -885,6 +947,7 @@ export const menuLabels = {
   "hi": {
     "Fretboard": "फ्रेटबोर्ड",
     "Training": "अभ्यास",
+    "Tools": "उपकरण",
     "Music theory": "संगीत सिद्धांत",
     "Penta": "पेंटा",
     "Map": "नक्शा",
@@ -894,6 +957,7 @@ export const menuLabels = {
   "id": {
     "Fretboard": "Fretboard",
     "Training": "Latihan",
+    "Tools": "Alat",
     "Music theory": "Teori musik",
     "Penta": "Penta",
     "Map": "Peta",
@@ -903,6 +967,7 @@ export const menuLabels = {
   "ja": {
     "Fretboard": "指板",
     "Training": "トレーニング",
+    "Tools": "ツール",
     "Music theory": "音楽理論",
     "Penta": "ペンタ",
     "Map": "マップ",
@@ -912,6 +977,7 @@ export const menuLabels = {
   "ko": {
     "Fretboard": "지판",
     "Training": "트레이닝",
+    "Tools": "도구",
     "Music theory": "음악 이론",
     "Penta": "펜타",
     "Map": "지도",
@@ -921,6 +987,7 @@ export const menuLabels = {
   "zh-CN": {
     "Fretboard": "指板",
     "Training": "训练",
+    "Tools": "工具",
     "Music theory": "乐理",
     "Penta": "五声音阶",
     "Map": "指板图",
@@ -930,6 +997,7 @@ export const menuLabels = {
   "ar": {
     "Fretboard": "لوحة الأصابع",
     "Training": "تدريب",
+    "Tools": "الأدوات",
     "Music theory": "نظرية الموسيقى",
     "Penta": "خماسي",
     "Map": "خريطة",
@@ -939,6 +1007,7 @@ export const menuLabels = {
   "bn": {
     "Fretboard": "ফ্রেটবোর্ড",
     "Training": "অনুশীলন",
+    "Tools": "সরঞ্জাম",
     "Music theory": "সংগীততত্ত্ব",
     "Penta": "পেন্টাটোনিক",
     "Map": "মানচিত্র",
@@ -948,6 +1017,7 @@ export const menuLabels = {
   "ru": {
     "Fretboard": "Гриф",
     "Training": "Тренировка",
+    "Tools": "Инструменты",
     "Music theory": "Теория музыки",
     "Penta": "Пентатоника",
     "Map": "Карта",

@@ -11,7 +11,7 @@
   }
   function create(unlocked){
     // Circle navigation, pentatonic positions and both qualities are free.
-    const allows=(feature,value)=>unlocked||({root:value==='A',quality:true,mapNote:value==='A',routineRoot:value==='A',routineQuality:value==='minor',circle:true,position:true}[feature]===true);
+    const allows=(feature,value)=>unlocked||({root:value==='A',quality:true,mapNote:value==='A',routineRoot:value==='A',routineQuality:value==='minor',circle:true,position:true,keyFinder:true}[feature]===true);
     return Object.freeze({unlocked,allows,notes:unlocked?null:DEMO_MAP_NOTES});
   }
   function storeUrl(config,platform){
@@ -47,7 +47,7 @@
     // Home is the single source for menu order, labels and artwork.
     for(const menu of menus){
       const icon=menu.querySelector('.hero-icon img'),title=menu.querySelector('.home-card-copy strong');
-      if(!icon||!title)continue;
+      if(!icon||!title||menu.dataset?.featureSlot==='keyfinder')continue;
       const item=document.createElement('li'),label=document.createElement('span');
       label.textContent=title.textContent.trim();
       item.append(icon.cloneNode(true));item.append(label);

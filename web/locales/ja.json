@@ -445,5 +445,20 @@
   "Transitions": "つなぎ",
   "Chord transitions": "コード間のつなぎ",
   "Suggested transition": "おすすめのつなぎ",
-  "Next transition →": "次のつなぎ →"
+  "Next transition →": "次のつなぎ →",
+  "Tools": "ツール",
+  "Key Finder": "キー検出",
+  "Find the key of a song": "曲のキーを見つける",
+  "Play a song near your microphone.": "マイクの近くで曲を再生してください。",
+  "Tap to listen": "タップして聴く",
+  "Analysis progress": "解析の進行状況",
+  "Waiting for microphone…": "マイクを待機中…",
+  "Possible key": "推定キー",
+  "High confidence": "信頼度：高",
+  "Possible key — try another section to confirm": "推定キー — 別の箇所でも確認してください",
+  "No clear key found. Play a louder or longer section and try again.": "キーを特定できませんでした。より長い、または大きな音の箇所で再試行してください。",
+  "Play along with the detected scale.": "検出されたスケールで演奏しましょう。",
+  "Open in Penta": "Penta で開く",
+  "On-device analysis": "端末内で解析",
+  "Cancel": "キャンセル"
 }

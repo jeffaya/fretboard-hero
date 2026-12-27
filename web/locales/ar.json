@@ -445,5 +445,20 @@
   "Transitions": "الانتقالات",
   "Chord transitions": "الانتقالات بين التآلفات",
   "Suggested transition": "الانتقال المقترح",
-  "Next transition →": "الانتقال التالي ←"
+  "Next transition →": "الانتقال التالي ←",
+  "Tools": "الأدوات",
+  "Key Finder": "كاشف المقام",
+  "Find the key of a song": "اعثر على مقام الأغنية",
+  "Play a song near your microphone.": "شغّل أغنية بالقرب من الميكروفون.",
+  "Tap to listen": "اضغط للاستماع",
+  "Analysis progress": "تقدم التحليل",
+  "Waiting for microphone…": "بانتظار الميكروفون…",
+  "Possible key": "المقام المحتمل",
+  "High confidence": "ثقة عالية",
+  "Possible key — try another section to confirm": "مقام محتمل — جرّب مقطعًا آخر للتأكيد",
+  "No clear key found. Play a louder or longer section and try again.": "لم يُكتشف مقام واضح. شغّل مقطعًا أطول أو أعلى صوتًا وحاول مجددًا.",
+  "Play along with the detected scale.": "اعزف باستخدام السلم المكتشف.",
+  "Open in Penta": "افتح في Penta",
+  "On-device analysis": "تحليل على الجهاز",
+  "Cancel": "إلغاء"
 }

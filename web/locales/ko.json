@@ -445,5 +445,20 @@
   "Transitions": "전환",
   "Chord transitions": "코드 전환",
   "Suggested transition": "추천 전환",
-  "Next transition →": "다음 전환 →"
+  "Next transition →": "다음 전환 →",
+  "Tools": "도구",
+  "Key Finder": "키 찾기",
+  "Find the key of a song": "곡의 조성 찾기",
+  "Play a song near your microphone.": "마이크 근처에서 곡을 재생하세요.",
+  "Tap to listen": "탭하여 듣기",
+  "Analysis progress": "분석 진행률",
+  "Waiting for microphone…": "마이크 대기 중…",
+  "Possible key": "예상 조성",
+  "High confidence": "높은 신뢰도",
+  "Possible key — try another section to confirm": "예상 조성 — 다른 구간으로 확인하세요",
+  "No clear key found. Play a louder or longer section and try again.": "명확한 조성을 찾지 못했습니다. 더 길거나 큰 소리로 재생하고 다시 시도하세요.",
+  "Play along with the detected scale.": "감지된 스케일로 연주하세요.",
+  "Open in Penta": "Penta에서 열기",
+  "On-device analysis": "기기 내 분석",
+  "Cancel": "취소"
 }

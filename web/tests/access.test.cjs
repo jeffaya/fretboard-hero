@@ -10,7 +10,7 @@ test('Free access allows the circle, keeps fretboard features and Map in A and t
  for(const n of ['all','A#','B','C','C#','D','D#','E','F','F#','G','G#'])assert.equal(a.allows('mapNote',n),false);
  assert.equal(a.unlocked,false);assert.equal(a.allows('root','A'),true);
  for(const root of ['A#','B','C','C#','D','D#','E','F','F#','G','G#'])assert.equal(a.allows('root',root),false);
- assert.equal(a.allows('circle'),true);assert.equal(a.allows('routineRoot','A'),true);assert.equal(a.allows('routineRoot','C'),false);assert.equal(a.allows('routineQuality','minor'),true);assert.equal(a.allows('routineQuality','major'),false);assert.equal(a.allows('unknown'),false);
+ assert.equal(a.allows('circle'),true);assert.equal(a.allows('keyFinder'),true);assert.equal(a.allows('routineRoot','A'),true);assert.equal(a.allows('routineRoot','C'),false);assert.equal(a.allows('routineQuality','minor'),true);assert.equal(a.allows('routineQuality','major'),false);assert.equal(a.allows('unknown'),false);
  const full=Access.create(true);for(const f of ['circle','routineRoot','routineQuality','root','quality','mapNote','position'])assert.equal(full.allows(f,'anything'),true);assert.equal(full.notes,null);
 });
 test('All instruments have both free qualities and five pentatonic positions',()=>{
