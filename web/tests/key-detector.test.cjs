@@ -46,3 +46,32 @@ test('Relative major and minor retain the identical pentatonic pitch classes',()
   assert.deepEqual(scale(key),scale(relative));assert.deepEqual(detector.relative(relative),key);
  }
 });
+test('Returns a bounded reliability index and penalizes ambiguous or sparse evidence',()=>{
+ const session=detector.create();
+ const chordFrames=[[0,4,7],[5,9,12],[7,11,14]].map(chord=>frame(0,chord));
+ const feed=(count)=>{for(let i=0;i<count;i++)session.add(chordFrames[i%3===0?1:i%3===1?2:0]);};
+ feed(11);assert.equal(session.estimate(),null);
+ feed(4);const early=session.estimate();
+ assert.ok(early);
+ feed(60);const later=session.estimate();
+ assert.ok(later);
+ for(const result of [early,later])assert.ok(Number.isInteger(result.reliability)&&result.reliability>=0&&result.reliability<=100);
+ assert.ok(later.reliability>=early.reliability);
+ const uncertain=detector.estimate([1,0,1,0,1,1,0,1,0,1,0,1]);
+ assert.equal(uncertain.confidence,'uncertain');
+ assert.ok(uncertain.reliability<=79);
+});
+test('Live estimates follow a modulation and keep a bounded recent audio window',()=>{
+ const session=detector.create();
+ function feed(root,count){
+   const chords=[[0,4,7],[5,9,12],[7,11,14]].map(chord=>frame(root,chord));
+   for(let i=0;i<count;i++)session.add(chords[i%10<6?0:i%10<8?1:2]);
+ }
+ feed(7,100);
+ assert.equal(session.estimate().root,7);
+ feed(0,150);
+ const result=session.estimate();
+ assert.equal(result.root,0);
+ assert.equal(result.quality,'major');
+ assert.equal(session.frames,120);
+});

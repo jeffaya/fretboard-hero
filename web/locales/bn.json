@@ -449,16 +449,11 @@
   "Tools": "সরঞ্জাম",
   "Key Finder": "কী শনাক্তকারী",
   "Find the key of a song": "গানের কী খুঁজুন",
-  "Play a song near your microphone.": "মাইক্রোফোনের কাছে গান চালান।",
   "Tap to listen": "শুনতে ট্যাপ করুন",
-  "Analysis progress": "বিশ্লেষণের অগ্রগতি",
+  "Stop listening": "শোনা বন্ধ করুন",
+  "Reliability": "নির্ভরযোগ্যতা",
   "Waiting for microphone…": "মাইক্রোফোনের অপেক্ষায়…",
-  "Possible key": "সম্ভাব্য কী",
-  "High confidence": "উচ্চ আস্থা",
-  "Possible key — try another section to confirm": "সম্ভাব্য কী — নিশ্চিত হতে অন্য অংশ চেষ্টা করুন",
   "No clear key found. Play a louder or longer section and try again.": "স্পষ্ট কী পাওয়া যায়নি। আরও দীর্ঘ বা জোরে অংশ চালিয়ে আবার চেষ্টা করুন।",
-  "Play along with the detected scale.": "শনাক্ত স্কেলে বাজান।",
   "Open in Penta": "Penta-তে খুলুন",
-  "On-device analysis": "ডিভাইসে বিশ্লেষণ",
   "Cancel": "বাতিল"
 }

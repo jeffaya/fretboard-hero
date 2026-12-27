@@ -1,4 +1,4 @@
-const {test,expect}=require('./fixtures.cjs');
+const {test,expect,ready}=require('./fixtures.cjs');
 const fs=require('node:fs');
 
 // Optional original IDMT recordings for desktop audio QA. CI uses local synthesized strokes.
@@ -16,7 +16,7 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     // The 175 ms acoustic delay is measured on this device's sample clock.
     class DeviceContext extends Context{
       constructor(...args){
-        if(speaker)return speaker;
+        if(speaker&&speaker.state!=='closed')return speaker;
         super(...args);
         speaker=this;
       }
@@ -37,18 +37,22 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
 
       async openDevice(){
         await super.resume();
-        if(this.currentTime>0)return;
+        if(this.currentTime>0&&this.state==='running')return;
         const waitForClock=async()=>{
-          const probe=this.createBufferSource();
+          const probe=this.createBufferSource(),start=this.currentTime;
           probe.buffer=this.createBuffer(1,128,this.sampleRate);
+          // Keep the native render graph active until it has actually advanced.
+          // A single short buffer can end before a macOS output has settled.
+          probe.loop=true;
           probe.connect(this.destination);
           nativeStart.call(probe);
-          const deadline=performance.now()+1000;
-          while(this.currentTime===0&&performance.now()<deadline){
-            await new Promise(resolve=>setTimeout(resolve,25));
-          }
-          probe.disconnect();
-          return this.currentTime>0;
+          try{
+            const deadline=performance.now()+3500;
+            while(this.currentTime<=start&&performance.now()<deadline){
+              await new Promise(resolve=>setTimeout(resolve,25));
+            }
+            return this.currentTime>start;
+          }finally{probe.stop();probe.disconnect()}
         };
         // A macOS WebKit output can report running before rendering its first
         // sample. Reopen that output once if its hardware clock stays at zero.
@@ -59,7 +63,15 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
       }
     }
     if(window.AudioContext)window.AudioContext=DeviceContext;else window.webkitAudioContext=DeviceContext;
-    const clips={},state=window.rhythmInput={mode:'guide',scheduled:[],guideReceived:false};
+    const clips={},state=window.rhythmInput={mode:'guide',scheduled:[],guideReceived:false,prepared:false,prepareError:null};
+    state.prepare=async()=>{
+      try{
+        const device=new DeviceContext();
+        await device.resume();
+        await microphone();
+        state.prepared=device.state==='running'&&device.currentTime>0;
+      }catch(error){state.prepareError=String(error)}
+    };
     const readSamples=AnalyserNode.prototype.getFloatTimeDomainData;
     AnalyserNode.prototype.getFloatTimeDomainData=function(samples){
       const result=readSamples.call(this,samples);
@@ -71,7 +83,8 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     state.output=()=>({
       ready:state.scheduled.length>=5,guideReceived:state.guideReceived,
       trackState:stream?.getAudioTracks()[0]?.readyState,scheduled:state.scheduled,state:speaker?.state,
-      renderTime:speaker?.currentTime,outputTimestamp:speaker?.getOutputTimestamp?.(),pageTime:performance.now()
+      renderTime:speaker?.currentTime,outputTimestamp:speaker?.getOutputTimestamp?.(),pageTime:performance.now(),
+      prepared:state.prepared,prepareError:state.prepareError
     });
     async function microphone(){
       if(stream)return stream;
@@ -129,6 +142,25 @@ test('Speaker guide and delayed guitar reach the live microphone analyser and on
     };
   },recordings);
   await page.goto('/?instrument=guitar&lang=en');
+  await ready(page);
+  // This integration test checks the actual render clock, delayed acoustic
+  // input and grading, not browser autoplay policy. Unlock and warm the
+  // virtual native audio device in its own real gesture before the app starts
+  // capture and preview concurrently. No clock or analyser samples are mocked.
+  await page.evaluate(()=>{
+    const button=document.createElement('button');
+    button.id='prepareRhythmAudio';
+    button.textContent='Prepare audio device';
+    button.style.cssText='position:fixed;top:8px;left:8px;z-index:10000';
+    button.addEventListener('click',()=>window.rhythmInput.prepare(),{once:true});
+    document.body.append(button);
+  });
+  const prepare=page.locator('#prepareRhythmAudio');
+  await prepare.click();
+  await expect.poll(()=>page.evaluate(()=>window.rhythmInput.output()),{
+    message:'The virtual audio device must have a running native render clock before opening Rhythm',timeout:12000
+  }).toMatchObject({prepared:true,prepareError:null,state:'running',trackState:'live',renderTime:expect.any(Number)});
+  await prepare.evaluate(button=>button.remove());
   await page.locator('#home [data-go="rhythm"]').click();
   await expect(page.locator('#rhythmMic')).toHaveAttribute('aria-busy','false');
   await expect(page.locator('#rhythmPreview')).toHaveAttribute('aria-pressed','true');

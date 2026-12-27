@@ -449,16 +449,11 @@
   "Tools": "Tools",
   "Key Finder": "Key Finder",
   "Find the key of a song": "Find the key of a song",
-  "Play a song near your microphone.": "Play a song near your microphone.",
   "Tap to listen": "Tap to listen",
-  "Analysis progress": "Analysis progress",
+  "Stop listening": "Stop listening",
+  "Reliability": "Reliability",
   "Waiting for microphone…": "Waiting for microphone…",
-  "Possible key": "Possible key",
-  "High confidence": "High confidence",
-  "Possible key — try another section to confirm": "Possible key — try another section to confirm",
   "No clear key found. Play a louder or longer section and try again.": "No clear key found. Play a louder or longer section and try again.",
-  "Play along with the detected scale.": "Play along with the detected scale.",
   "Open in Penta": "Open in Penta",
-  "On-device analysis": "On-device analysis",
   "Cancel": "Cancel"
 }

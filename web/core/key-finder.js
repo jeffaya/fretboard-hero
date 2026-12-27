@@ -1,74 +1,124 @@
 (() => {
   'use strict';
-  const DURATION=20000;
+  const sameKey=(a,b)=>a&&b&&a.root===b.root&&a.quality===b.quality;
   function create({renderBoard,openPenta}){
     const $=id=>document.getElementById(id);
-    const ui={start:$('keyListen'),status:$('keyStatus'),meter:$('keyProgress'),result:$('keyResult'),title:$('keyDetectedTitle'),confidence:$('keyConfidence'),primary:$('keyPrimary'),relative:$('keyRelative'),alternate:$('keyAlternate'),open:$('keyOpenPenta'),board:$('keyFretboard')};
-    let active=false, listening=false, startTime=null, deadline, analysis, result, chosen, lastCandidate;
+    const ui={start:$('keyListen'),status:$('keyStatus'),result:$('keyResult'),title:$('keyDetectedTitle'),reliability:$('keyReliability'),value:$('keyReliabilityValue'),primary:$('keyPrimary'),relative:$('keyRelative'),alternate:$('keyAlternate'),open:$('keyOpenPenta'),board:$('keyFretboard')};
+    const zone=ui.start.parentElement,waves=[...zone.querySelectorAll('.key-wave')],reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let active=false,listening=false,analysis,result,chosen,lastEstimate=-Infinity,envelope=0,lastPulse=-Infinity,waveIndex=0;
     const label=key=>FretboardI18n.keyName(MusicTheory.noteName(key.root),key.quality);
-    const status=message=>{ui.status.textContent=FretboardI18n.text(message)};
-    function stop(){
-      listening=false;clearTimeout(deadline);if(mic.state!=='off')mic.stop();
-      ui.start.querySelector('span').textContent='Tap to listen';ui.meter.hidden=true;
+    const status=message=>{
+      const text=message?FretboardI18n.text(message):'';
+      if(ui.status.textContent!==text)ui.status.textContent=text;
+      ui.status.hidden=!text;
+    };
+    function listenState(value){
+      listening=value;
+      ui.start.setAttribute('aria-pressed',String(value));
+      ui.start.setAttribute('aria-busy','false');
+      ui.start.querySelector('span').textContent=FretboardI18n.text(value?'Stop listening':'Tap to listen');
+      if(!value){
+        zone.style.setProperty('--key-level','0');
+        waves.forEach(wave=>wave.getAnimations?.().forEach(animation=>animation.cancel()));
+        envelope=0;lastPulse=-Infinity;
+      }
     }
-    function select(key){
+    function stop(){
+      listenState(false);
+      if(mic.state!=='off')mic.stop();
+    }
+    function pulse(frame){
+      // Use the most recent 40 ms rather than the long FFT window. A rising
+      // amplitude onset emits a ring; steady tones only modulate the glow.
+      const {samples,sampleRate,now}=frame;
+      if(!samples?.length||!sampleRate)return;
+      const from=Math.max(0,samples.length-Math.floor(sampleRate*.04));
+      let energy=0;
+      for(let i=from;i<samples.length;i++)energy+=samples[i]*samples[i];
+      const rms=Math.sqrt(energy/(samples.length-from));
+      if(!Number.isFinite(rms))return;
+      const level=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,1e-6))+60)/48));
+      zone.style.setProperty('--key-level',String(level));
+      const onset=rms>.003&&rms>envelope*1.2+.001&&now-lastPulse>=280;
+      envelope+=.3*(rms-envelope);
+      if(!onset||reducedMotion.matches)return;
+      lastPulse=now;
+      const wave=waves[waveIndex++%waves.length];
+      wave.getAnimations?.().forEach(animation=>animation.cancel());
+      wave.animate?.([{transform:'scale(1)',opacity:.35+level*.45},{transform:'scale(1.52)',opacity:0}],{duration:900,easing:'ease-out'});
+    }
+    function candidates(){
+      return [[ui.primary,result],[ui.relative,KeyDetector.relative(result)],[ui.alternate,ui.alternate.hidden?null:result.alternate]];
+    }
+    function select(key,force=false){
+      if(!key)return;
+      const changed=!sameKey(chosen,key);
       chosen=key;
-      for(const [button,candidate] of [[ui.primary,result],[ui.relative,KeyDetector.relative(result)],[ui.alternate,result.alternate]]){
-        if(!candidate)continue;
-        button.textContent=label(candidate);
-        const selected=key.root===candidate.root&&key.quality===candidate.quality;
+      for(const [button,candidate] of candidates()){
+        if(!candidate){button.classList.remove('active');button.setAttribute('aria-pressed','false');continue}
+        const name=label(candidate);
+        if(button.textContent!==name)button.textContent=name;
+        const selected=sameKey(key,candidate);
         button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
       }
-      renderBoard(ui.board,key);
+      if(changed||force)renderBoard(ui.board,key);
     }
-    function show(found){
-      result=found;ui.result.hidden=false;ui.title.textContent=label(found);
-      ui.confidence.textContent=found.confidence==='high'?'High confidence':'Possible key — try another section to confirm';
+    function show(found,force=false){
+      const changed=!sameKey(result,found);
+      result=found;ui.result.hidden=false;
+      const name=label(found);
+      if(ui.title.textContent!==name)ui.title.textContent=name;
+      const reliability=found.reliability;
+      if(ui.reliability.getAttribute('aria-valuenow')!==String(reliability)){
+        ui.reliability.setAttribute('aria-valuenow',String(reliability));
+        ui.reliability.style.setProperty('--reliability-fill',reliability+'%');
+        ui.reliability.dataset.level=reliability>=85?'high':reliability>=70?'medium':'low';
+        ui.value.textContent=new Intl.NumberFormat(FretboardI18n.locale,{style:'percent',maximumFractionDigits:0}).format(reliability/100);
+      }
       const relative=KeyDetector.relative(found);
-      ui.alternate.hidden=found.confidence==='high'||(found.alternate.root===relative.root&&found.alternate.quality===relative.quality);
-      select(found);
-      status('Play along with the detected scale.');
-    }
-    function finish(){
-      const found=analysis.estimate();stop();
-      if(found)show(found);
-      else status('No clear key found. Play a louder or longer section and try again.');
+      ui.alternate.hidden=found.confidence==='high'||sameKey(found.alternate,relative);
+      const selection=!changed&&candidates().some(([,key])=>sameKey(key,chosen))?chosen:found;
+      select(selection,force);status('');
     }
     const mic=FretboardMicrophone.create({fftSize:32768,interval:160,
       onState(state,error){
         if(!active)return;
         if(error){stop();status(FretboardMicrophone.errorMessage(error));return}
-        if(state==='pending'&&listening)status('Waiting for microphone…');
-        if(state==='on'&&listening){
-          if(startTime===null){startTime=performance.now();deadline=setTimeout(finish,DURATION)}
-          status('Listening…');
-        }
-        if(state==='off'&&listening){stop();status('Tap the microphone to start listening.')}
+        if(!listening)return;
+        if(state==='pending'){ui.start.setAttribute('aria-busy','true');status('Waiting for microphone…')}
+        if(state==='on'){ui.start.setAttribute('aria-busy','false');status(result?'':'Listening…')}
+        if(state==='off'){listenState(false);status('')}
       },
       onFrame(frame){
-        if(!active||!listening||startTime===null)return;
-        analysis.add(frame);
-        const elapsed=frame.now-startTime;ui.meter.value=Math.min(DURATION,elapsed);
-        if(elapsed>=5000){
-          const best=analysis.estimate(),candidate=best?label(best):null;
-          if(candidate!==lastCandidate){lastCandidate=candidate;if(candidate)ui.status.textContent=FretboardI18n.text('Possible key')+' · '+candidate;else status('Listening…')}
-        }
-        if(elapsed>=DURATION)finish();
+        if(!active||!listening)return;
+        pulse(frame);
+        if(!analysis.add(frame)||frame.now-lastEstimate<400)return;
+        lastEstimate=frame.now;
+        const found=analysis.estimate();
+        if(found)show(found);
       }
     });
     function start(){
-      if(listening){stop();status('Tap the microphone to start listening.');return}
-      analysis=KeyDetector.create();startTime=null;listening=true;lastCandidate=null;
-      ui.result.hidden=true;ui.meter.value=0;ui.meter.hidden=false;ui.start.querySelector('span').textContent='Cancel';
+      if(listening){
+        // Keep the last reliable estimate and scale when the user stops.
+        const heard=analysis.frames>0;
+        stop();status(!result&&heard?'No clear key found. Play a louder or longer section and try again.':'');return;
+      }
+      analysis=KeyDetector.create();result=null;chosen=null;lastEstimate=-Infinity;
+      ui.result.hidden=true;
+      listenState(true);ui.start.setAttribute('aria-busy','true');
       status('Waiting for microphone…');mic.start();
     }
     ui.start.addEventListener('click',start);
     ui.primary.addEventListener('click',()=>select(result));
-    ui.relative.addEventListener('click',()=>select(KeyDetector.relative(result)));
-    ui.alternate.addEventListener('click',()=>select(result.alternate));
+    ui.relative.addEventListener('click',()=>{if(result)select(KeyDetector.relative(result))});
+    ui.alternate.addEventListener('click',()=>{if(result&&!ui.alternate.hidden)select(result.alternate)});
     ui.open.addEventListener('click',()=>{if(chosen)openPenta(chosen)});
-    return {enter(){active=true;if(result)show(result);else status('Tap the microphone to start listening.')},
-      leave(){active=false;stop()},resize(){if(active&&chosen&&!ui.result.hidden)renderBoard(ui.board,chosen)}};
+    return {
+      enter(){active=true;if(result)show(result,true);else status('')},
+      leave(){active=false;stop();status('')},
+      resize(){if(active&&chosen&&!ui.result.hidden)renderBoard(ui.board,chosen)}
+    };
   }
   window.KeyFinder=Object.freeze({create});
 })();
