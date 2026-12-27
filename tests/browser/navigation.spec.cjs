@@ -1,5 +1,5 @@
 const {test,expect,ready,openMenu,installStore}=require('./fixtures.cjs');
-const commonRoutes = {pentatonic:'pentatonic', fretmap:'fretboard-map', quiz:'quiz', routine:'routine', rhythm:'rhythm', tuner:'tuner', circle:'circle-of-fifths'};
+const commonRoutes = {pentatonic:'pentatonic', fretmap:'fretboard-map', quiz:'quiz', routine:'routine', rhythm:'rhythm', keyfinder:'key-finder', tuner:'tuner', circle:'circle-of-fifths'};
 const instruments = {guitar:{triads:'triads',caged:'caged'}, 'bass-4':{arpeggios:'arpeggios',chords:'chords'}, ukulele:{triads:'triads',chords:'chords'}};
 async function loaded(page){await expect(page.locator('body')).toHaveAttribute('aria-busy','false');await expect(page.locator('#startupLoader')).toBeHidden()}
 async function closeButton(page,panel){
@@ -16,7 +16,7 @@ async function closeButton(page,panel){
  await button.click();
 }
 
-test('Home keeps the three feature groups in order at phone, tablet and desktop widths', async ({page}) => {
+test('Home keeps the four feature groups in order at phone, tablet and desktop widths', async ({page}) => {
   for (const [instrument,lang] of [['guitar','en'],['guitar','fr'],['bass-4','ar'],['ukulele','de']]) {
     await page.goto('/?lang=' + lang + '&instrument=' + instrument);
     await ready(page);
@@ -43,10 +43,10 @@ test('Home keeps the three feature groups in order at phone, tablet and desktop 
         };
       });
       expect(layout.overflows).toBe(false);
-      expect(layout.groups.map(g => g.family)).toEqual(['fretboard','training','theory']);
-      expect(new Set(layout.groups.map(g => g.accent)).size).toBe(3);
+      expect(layout.groups.map(g => g.family)).toEqual(['fretboard','training','tools','theory']);
+      expect(new Set(layout.groups.map(g => g.accent)).size).toBe(4);
       expect(layout.groups.map(g => g.cards.map(c => c.id))).toEqual([
-        ['pentatonic','triads','caged','fretmap'], ['quiz','routine','rhythm','tuner'], ['circle','fundamentals']
+        ['pentatonic','triads','caged','fretmap'], ['quiz','routine','rhythm'], ['keyfinder','tuner'], ['circle','fundamentals']
       ]);
       for (const {cards} of layout.groups) {
         const columns = layout.phone ? 1 : width < 1000 ? 2 : 4;

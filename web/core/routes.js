@@ -5,7 +5,7 @@ import {homeFeature} from './feature-menu.js';
 const instrumentSlugs = Object.freeze({guitar:'guitar', 'bass-4':'bass', ukulele:'ukulele'});
 const slugs = Object.freeze({
   pentatonic:'pentatonic', triads:'triads', arpeggios:'arpeggios', caged:'caged', chords:'chords',
-  fretmap:'fretboard-map', quiz:'quiz', routine:'routine', rhythm:'rhythm', tuner:'tuner', circle:'circle-of-fifths'
+  fretmap:'fretboard-map', quiz:'quiz', routine:'routine', rhythm:'rhythm', keyfinder:'key-finder', tuner:'tuner', circle:'circle-of-fifths'
 });
 const legacyPaths = new Map([
   ['/practice','learn'], ['/learn','learn'], ['/practice/learn','learn'],
@@ -15,7 +15,7 @@ const legacyPaths = new Map([
 
 export function screensForInstrument(instrument) {
   return ['pentatonic', homeFeature('triads',instrument).screen, homeFeature('caged',instrument).screen,
-    'fretmap', 'quiz', 'routine', 'rhythm', 'tuner', 'circle'];
+    'fretmap', 'quiz', 'routine', 'rhythm', 'keyfinder', 'tuner', 'circle'];
 }
 function supports(screen, instrument) {
   // Existing ukulele arpeggio bookmarks retain access to their seventh-chord settings.

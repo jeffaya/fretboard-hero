@@ -27,10 +27,16 @@
   const rootPC=()=>PC[state.root];
   const thirdPC=()=>mod(rootPC()+intervals[state.quality].third);
   const fifthPC=()=>mod(rootPC()+7);
+  let keyFinder, detectedPentaRoot=null;
+  const canSelectRoot=root=>access.allows('root',root)||(state.screen==='pentatonic'&&root===detectedPentaRoot);
   function go(screen,{history=true,userGesture=false}={}){
     const isFeature=Object.hasOwn(features,screen);
     const panel=isFeature?$('#featureBoard'):document.getElementById(screen);
     if(!panel?.classList.contains('screen'))return;
+    if(state.screen==='keyfinder'&&screen!=='keyfinder')keyFinder?.leave();
+    if(state.screen==='pentatonic'&&screen!=='pentatonic'&&detectedPentaRoot!==null){
+      detectedPentaRoot=null;if(!access.allows('root',state.root))state.root='A';
+    }
     if(state.screen==='circle'&&screen!=='circle')circleHarmony.stop();
     if(state.screen==='rhythm'&&screen!=='rhythm')rhythmSession.leave();
     if(state.screen==='routine'&&screen!=='routine')routineSession.leave();
@@ -41,6 +47,7 @@
     }
     document.body.dataset.screen=screen;state.screen=screen;
     $$('.screen').forEach(x=>x.classList.remove('active'));panel.classList.add('active');
+    if(screen==='keyfinder')keyFinder?.enter();
     if(screen==='routine')routineSession.enter();
     if(screen==='rhythm')rhythmSession.enter({userGesture});
     if(isFeature)renderFeature();
@@ -144,7 +151,7 @@
   const fretHost=$('#fretCountControls .control-options');if(fretHost){fretHost.innerHTML='';engine.fretOptions.forEach(f=>{const b=document.createElement('button');b.type='button';b.dataset.frets=String(f);b.textContent=`${f} FT`;fretHost.appendChild(b)});}
   NOTES.forEach(n=>{const b=document.createElement('button');b.textContent=window.FretboardI18n?.note(n)||n;b.dataset.root=n;if(n===state.root)b.classList.add('active');$('#rootControls').appendChild(b)});
    $$('#qualityControls button[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===state.quality));
-  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('root',b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature(true)});
+  $('#rootControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!canSelectRoot(b.dataset.root)){premium.open();return}state.root=b.dataset.root;$$('#rootControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature(true)});
   $('#qualityControls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!access.allows('quality',b.dataset.quality)){premium.open();return}state.quality=b.dataset.quality;$$('#qualityControls button').forEach(x=>x.classList.toggle('active',x===b));renderFeature(true)});
   $('#fretCountControls').addEventListener('click',e=>{const b=e.target.closest('button[data-frets]');if(!b)return;state.maxFret=Number(b.dataset.frets);state.fretManual=true;renderFeature()});
   $('#featurePositionButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-value]');if(!b)return;if(state.screen==='pentatonic'&&!access.allows('position',b.dataset.value)){premium.open();return}settings[state.screen]=b.dataset.value;renderFeature(true)});
@@ -159,6 +166,7 @@
       if(Object.hasOwn(features,state.screen))renderFeature();
       if(state.screen==='fretmap')renderFretboardMap();
       if(state.screen==='circle')renderCircle();
+      if(state.screen==='keyfinder')keyFinder?.resize();
       if(state.screen==='quiz')renderQuizBoard();
     });
   });
@@ -309,6 +317,8 @@
 
   function renderFeature(animate=false){
     requestAnimationFrame(refreshAllSelects);
+    $$('#rootControls button').forEach(b=>{b.classList.toggle('active',b.dataset.root===state.root);premium.mark(b,state.screen==='pentatonic'&&b.dataset.root===detectedPentaRoot?'keyFinder':'root',b.dataset.root)});
+    $$('#qualityControls button[data-quality]').forEach(b=>b.classList.toggle('active',b.dataset.quality===state.quality));
     const title=state.root+' '+state.quality.toUpperCase();
     $('#featureTitle').textContent=title;
     const screen=state.screen;
@@ -523,6 +533,27 @@
   $('#introBackHome')?.addEventListener('click',exitQuizToHome);
   $('#resultBackHome')?.addEventListener('click',exitQuizToHome);
   $('#shareScore').addEventListener('click',async()=>{const qz=state.quiz||{score:0,correct:0},{emoji,rank}=quizRank(qz.score);const text=`${emoji} I reached ${rank} with ${qz.score.toLocaleString(window.FretboardI18n?.locale||'en-US')} points and ${qz.correct} correct answers in ${quizSeconds()} seconds on ${product.name} ${product.shareEmoji||''}\nCan you beat my score? Try the free fretboard quiz!`,url=window.FretboardNavigation.publicURL('quiz');try{const localized=window.FretboardI18n?.text(text)||text;if(navigator.share)await navigator.share({title:product.name,text:localized,url});else{await navigator.clipboard.writeText(`${localized}\n${url}`);const shareLabel=$('#shareScore span');if(shareLabel){shareLabel.textContent='COPIED!';setTimeout(()=>shareLabel.textContent='SHARE MY SCORE',1400)}}}catch{}});
+  // Key Finder uses the same instrument engine, geometry and note appearance as Penta.
+  if($('#keyfinder'))keyFinder=KeyFinder.create({
+    renderBoard(svg,key){
+      const maxFret=Math.min(engine.maxFret,12);
+      FretboardAnimation.transition(svg,{mode:'keyfinder',pitch:key.root,root:noteName(key.root),quality:key.quality,selection:'all',filter:'all',maxFret},true,()=>{
+        const {isP,fretPos,visualStringPos}=renderFretboardCore(svg,{prefix:'keyfinder',maxFret});
+        const scale=new Set(MusicTheory.pentatonicPCs(key.root,key.quality));
+        for(let s=0;s<STRING_COUNT;s++)for(let f=0;f<=maxFret;f++){
+          const pc=noteAt(s,f);if(!scale.has(pc))continue;
+          const degree=MusicTheory.degreeFor(pc,key.root,key.quality),a=fretCenter(f,fretPos),b=visualStringPos(s);
+          appearance.note(svg,{x:isP?b:a,y:isP?a:b,isP,color:DEGREE_COLORS[degree],label:noteName(pc),target:degree==='root',attrs:{'data-string':s,'data-fret':f,'data-degree':degree}});
+        }
+      });
+    },
+    openPenta(key){
+      const root=noteName(key.root);
+      // The detected scale is free for this Penta visit, not a general unlock.
+      detectedPentaRoot=access.unlocked?null:root;state.root=root;state.quality=key.quality;
+      settings.pentatonic='all';state.degreeFilter='all';go('pentatonic');
+    }
+  });
   const entryScreen=window.FretboardNavigation.read();
   // Tuner opens a modal over the home page when its module initializes.
   if(entryScreen!=='home'&&entryScreen!=='tuner')go(entryScreen,{history:false});

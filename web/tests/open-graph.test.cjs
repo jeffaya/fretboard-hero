@@ -137,14 +137,14 @@ test('Server-rendered home menus link each translated card to its instrument bef
  const {routeLocales} = await import('../core/route-locales.js');
  const {homeFeature} = await import('../core/feature-menu.js');
  const slots = Array.from(html.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g), m => m[1]);
- assert.equal(slots.length,10);
+ assert.equal(slots.length,11);
  const assets = {ASSETS:{fetch: async () => new Response(html,{headers:{'content-type':'text/html'}})}};
  for (const instrument of instruments) for (const lang of languages) {
   const url = routeURL('home','https://fretboard-hero.com',instrument);
   url.searchParams.set('lang',lang);
   const {attributes} = await app.fetch(new Request(url),assets);
   const catalog = require('../locales/'+lang+'.json');
-  for (const [id,label] of [['homeFretboardLabel','Fretboard'],['homeTrainingLabel','Training'],['homeTheoryLabel','Music theory']]) {
+  for (const [id,label] of [['homeFretboardLabel','Fretboard'],['homeTrainingLabel','Training'],['homeToolsLabel','Tools'],['homeTheoryLabel','Music theory']]) {
    assert.equal(attributes.get('#'+id).textContent,catalog[label]);
   }
   for (const slot of slots) {

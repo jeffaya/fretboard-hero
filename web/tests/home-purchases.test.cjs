@@ -35,22 +35,22 @@ test('Website instrument destinations use the corresponding distinct Android app
  for(const instrument of ['guitar','bass-4','ukulele'])assert.equal(new URL(config.stores[instrument].android).searchParams.get('id'),catalog[instrument].appId);
 });
 
-test('Every instrument has ten ordered home features with matching download-dialog labels and artwork',async()=>{
+test('Every instrument has eleven ordered home features and excludes the free Key Finder from the paywall',async()=>{
  const {homeFeature}=await import('../core/feature-menu.js');
  const {screensForInstrument}=await import('../core/routes.js');
  const html=fs.readFileSync('web/index.html','utf8');
  const slots=Array.from(html.matchAll(/<a [^>]*data-feature-slot="([^"]+)"/g),match=>match[1]);
- assert.deepEqual(slots,['pentatonic','triads','caged','fretmap','quiz','routine','rhythm','tuner','circle','fundamentals']);
+ assert.deepEqual(slots,['pentatonic','triads','caged','fretmap','quiz','routine','rhythm','keyfinder','tuner','circle','fundamentals']);
  for(const instrument of ['guitar','bass-4','ukulele']){
   const menus=slots.map(slot=>homeFeature(slot,instrument));
   assert.deepEqual(menus.map(menu=>menu.screen),[...screensForInstrument(instrument),'fundamentals']);
   const family=instrument==='bass-4'?'bass':instrument;
   const guide=fs.readFileSync('web/en/'+family+'/index.html','utf8');
   const source=guide.split('<template id="documentAppMenu-'+instrument+'">')[1].split('</template>')[0];
-  assert.deepEqual(Array.from(source.matchAll(/<strong>([^<]+)<\/strong>/g),match=>match[1]),menus.map(menu=>menu.label));
+  assert.deepEqual(Array.from(source.matchAll(/<strong>([^<]+)<\/strong>/g),match=>match[1]),menus.filter(menu=>menu.screen!=='keyfinder').map(menu=>menu.label));
   for(const menu of menus){
    assert.ok(fs.existsSync('web'+menu.icon),menu.icon);
-   assert.ok(source.includes('src="'+menu.icon+'"'));
+   assert.equal(source.includes('src="'+menu.icon+'"'),menu.screen!=='keyfinder');
   }
  }
  assert.equal(new Set(['guitar','bass-4','ukulele'].map(i=>homeFeature('caged',i).icon)).size,3);

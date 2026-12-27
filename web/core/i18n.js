@@ -83,7 +83,7 @@
     trigger.setAttribute('aria-label',text('Language')+': '+caption.textContent);
     choices.forEach(([value,name])=>{
       const option=document.createElement('button');option.type='button';option.dataset.language=value;option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(value===selected));
-      option.textContent=name;option.autofocus=value===selected;if(value!=='auto')option.lang=value;
+      option.textContent=name;if(value!=='auto')option.lang=value;
       option.addEventListener('click',()=>{
         menu.hidePopover();
         try{if(value==='auto')localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,value)}catch{}
@@ -93,21 +93,34 @@
     });
     function positionMenu(){
       const r=trigger.getBoundingClientRect(),width=Math.min(240,innerWidth-24);
-      menu.style.width=width+'px';menu.style.maxHeight=Math.min(360,Math.max(44,r.top-20))+'px';
-      menu.style.left=Math.max(12,Math.min(r.left,innerWidth-width-12))+'px';
-      menu.style.bottom=Math.max(12,innerHeight-r.top+8)+'px';
+      // The footer is inside a scrolling home screen. Its anchor can move
+      // during focus, browser auto-scroll or a late font/layout update.
+      // Keep the open menu inside the viewport even when the anchor is clipped.
+      const edge=12,gap=8,clamp=value=>Math.max(edge,Math.min(innerHeight-edge,value));
+      const aboveEnd=clamp(r.top-gap),belowStart=clamp(r.bottom+gap);
+      const above=aboveEnd-edge,below=innerHeight-edge-belowStart;
+      const opensAbove=above>=below;
+      menu.style.width=width+'px';
+      menu.style.maxHeight=Math.min(360,Math.max(44,opensAbove?above:below))+'px';
+      menu.style.left=Math.max(edge,Math.min(r.left,innerWidth-width-edge))+'px';
+      menu.style.top=opensAbove?'auto':belowStart+'px';
+      menu.style.bottom=opensAbove?(innerHeight-aboveEnd)+'px':'auto';
     }
     trigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!menu.matches(':popover-open'))menu.showPopover()}});
     menu.addEventListener('beforetoggle',e=>{if(e.newState==='open')positionMenu()});
     menu.addEventListener('toggle',()=>{
       const isOpen=menu.matches(':popover-open');trigger.setAttribute('aria-expanded',String(isOpen));
       if(isOpen){
-        const focused=menu.contains(document.activeElement)?document.activeElement:menu.querySelector('[aria-checked="true"]');
-        menu.scrollTop=focused.offsetTop-(menu.clientHeight-focused.offsetHeight)/2;
+        positionMenu();
+        const focused=menu.querySelector('[aria-checked="true"]')||menu.querySelector('button');
+        // Explicitly focus the selected language without scrolling the home
+        // container as native autofocus can do on Chromium.
+        focused?.focus({preventScroll:true});
+        if(focused)menu.scrollTop=focused.offsetTop-(menu.clientHeight-focused.offsetHeight)/2;
       }
     });
     menu.addEventListener('keydown',e=>{
-      if(e.key==='Escape'){e.preventDefault();menu.hidePopover();trigger.focus();return}
+      if(e.key==='Escape'){e.preventDefault();menu.hidePopover();trigger.focus({preventScroll:true});return}
       const options=[...menu.querySelectorAll('button')],index=options.indexOf(document.activeElement);
       if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
         e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowDown'?1:options.length-1))%options.length;options[next].focus();
@@ -115,10 +128,10 @@
     });
     menu.addEventListener('focusout',e=>{if(e.relatedTarget&&e.relatedTarget!==trigger&&!menu.contains(e.relatedTarget)&&menu.matches(':popover-open'))menu.hidePopover()});
     window.addEventListener('resize',()=>{if(menu.matches(':popover-open'))positionMenu()});
+    // Native light-dismiss and Escape handle closing. A scroll event is
+    // not a dismissal gesture: Chromium can emit one immediately after open.
     scrollRoot.addEventListener('scroll',()=>{
-      if(!menu.matches(':popover-open'))return;
-      const r=trigger.getBoundingClientRect();
-      if(r.top<64||r.bottom>innerHeight)menu.hidePopover();else positionMenu();
+      if(menu.matches(':popover-open'))positionMenu();
     });
     window.addEventListener('languagechange',()=>{if(selected==='auto'&&detect(navigator.languages)!==locale)location.reload()});
     wrapper.replaceChildren(trigger,menu);
@@ -135,7 +148,7 @@
     const requested=new URL(location.href).searchParams.get('lang');
     locale=supported.has(pageLocale)?pageLocale:match(requested)||match(saved)||detect(navigator.languages?.length?navigator.languages:[navigator.language]);
     if(locale!=='en'){
-      try{const response=await fetch('/locales/'+locale+'.json?v=10.65.0');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
+      try{const response=await fetch('/locales/'+locale+'.json?v=10.66.0');if(!response.ok)throw Error('Locale unavailable');install(await response.json())}catch{locale=supported.has(pageLocale)?pageLocale:'en';install({})}
     }
     document.querySelector('a[href^="https://fretboard-hero.com/privacy"]')?.setAttribute('href','https://fretboard-hero.com/privacy?lang='+locale);
     document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';

@@ -445,5 +445,20 @@
   "Transitions": "Übergänge",
   "Chord transitions": "Akkordübergänge",
   "Suggested transition": "Vorgeschlagener Übergang",
-  "Next transition →": "Nächster Übergang →"
+  "Next transition →": "Nächster Übergang →",
+  "Tools": "Werkzeuge",
+  "Key Finder": "Tonart erkennen",
+  "Find the key of a song": "Finde die Tonart eines Songs",
+  "Play a song near your microphone.": "Spiele einen Song in der Nähe des Mikrofons ab.",
+  "Tap to listen": "Tippen zum Hören",
+  "Analysis progress": "Analysefortschritt",
+  "Waiting for microphone…": "Warten auf das Mikrofon…",
+  "Possible key": "Mögliche Tonart",
+  "High confidence": "Hohe Sicherheit",
+  "Possible key — try another section to confirm": "Mögliche Tonart — prüfe einen anderen Abschnitt",
+  "No clear key found. Play a louder or longer section and try again.": "Keine klare Tonart erkannt. Spiele einen längeren oder lauteren Abschnitt ab und versuche es erneut.",
+  "Play along with the detected scale.": "Spiele mit der erkannten Skala.",
+  "Open in Penta": "In Penta öffnen",
+  "On-device analysis": "Analyse auf dem Gerät",
+  "Cancel": "Abbrechen"
 }

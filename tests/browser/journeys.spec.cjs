@@ -159,3 +159,25 @@ test('Language and instrument selection survive reload and Privacy navigation',a
   await page.locator('.brand[data-policy-home]').click();await ready(page);
   await expect(page.locator('html')).toHaveAttribute('data-instrument','bass-4');await expect(page.locator('html')).toHaveAttribute('lang','fr');
 });
+
+test('Language picker remains open and reachable when the home footer scrolls out of view',async({page})=>{
+  await page.setViewportSize({width:1440,height:600});
+  await page.goto('/?instrument=guitar&lang=en');await ready(page);
+  const trigger=page.locator('.language-trigger'),menu=page.locator('#language-menu');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded','true');
+  await expect(menu).toBeVisible();
+  // Reproduce a scroll delivered after the native popover opens.
+  await page.locator('#home').evaluate(home=>{
+    home.scrollTop=0;
+    home.dispatchEvent(new Event('scroll'));
+  });
+  await expect(trigger).toHaveAttribute('aria-expanded','true');
+  await expect(menu).toBeVisible();
+  const bounds=await menu.boundingBox(),viewport=page.viewportSize();
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.y+bounds.height).toBeLessThanOrEqual(viewport.height+1);
+  await menu.locator('[data-language="fr"]').click();
+  await ready(page);
+  await expect(page.locator('html')).toHaveAttribute('lang','fr');
+});

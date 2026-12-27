@@ -24,7 +24,7 @@ test('Play feature graphic keeps the home artwork, translated menu and brand ins
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1024, 500]);
     expect(await artwork()).toEqual(before);
     const labels = await home.locator('.hero-btn strong').allTextContents();
-    expect(labels).toHaveLength(10);
+    expect(labels).toHaveLength(11);
     const messages = require('../../web/locales/' + listing.language + '.json');
     expect(labels.slice(1, 3)).toEqual(harmony.map(key => messages[key]));
     const fits = await home.evaluate(root => {

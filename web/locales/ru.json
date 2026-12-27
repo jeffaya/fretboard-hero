@@ -445,5 +445,20 @@
   "Transitions": "Переходы",
   "Chord transitions": "Переходы между аккордами",
   "Suggested transition": "Предлагаемый переход",
-  "Next transition →": "Следующий переход →"
+  "Next transition →": "Следующий переход →",
+  "Tools": "Инструменты",
+  "Key Finder": "Определение тональности",
+  "Find the key of a song": "Найдите тональность песни",
+  "Play a song near your microphone.": "Включите песню рядом с микрофоном.",
+  "Tap to listen": "Нажмите, чтобы слушать",
+  "Analysis progress": "Ход анализа",
+  "Waiting for microphone…": "Ожидание микрофона…",
+  "Possible key": "Возможная тональность",
+  "High confidence": "Высокая уверенность",
+  "Possible key — try another section to confirm": "Возможная тональность — проверьте другой фрагмент",
+  "No clear key found. Play a louder or longer section and try again.": "Ясная тональность не найдена. Включите более длинный или громкий фрагмент и повторите.",
+  "Play along with the detected scale.": "Играйте в найденной гамме.",
+  "Open in Penta": "Открыть в Penta",
+  "On-device analysis": "Анализ на устройстве",
+  "Cancel": "Отмена"
 }

@@ -445,5 +445,20 @@
   "Transitions": "ट्रांज़िशन",
   "Chord transitions": "कॉर्ड ट्रांज़िशन",
   "Suggested transition": "सुझाया गया ट्रांज़िशन",
-  "Next transition →": "अगला ट्रांज़िशन →"
+  "Next transition →": "अगला ट्रांज़िशन →",
+  "Tools": "उपकरण",
+  "Key Finder": "की खोजें",
+  "Find the key of a song": "गाने की की खोजें",
+  "Play a song near your microphone.": "माइक्रोफ़ोन के पास गाना चलाएँ।",
+  "Tap to listen": "सुनने के लिए टैप करें",
+  "Analysis progress": "विश्लेषण की प्रगति",
+  "Waiting for microphone…": "माइक्रोफ़ोन की प्रतीक्षा…",
+  "Possible key": "संभावित की",
+  "High confidence": "उच्च विश्वास",
+  "Possible key — try another section to confirm": "संभावित की — पुष्टि के लिए दूसरा भाग आज़माएँ",
+  "No clear key found. Play a louder or longer section and try again.": "स्पष्ट की नहीं मिली। लंबा या तेज़ भाग चलाकर फिर कोशिश करें।",
+  "Play along with the detected scale.": "पहचाने गए स्केल के साथ बजाएँ।",
+  "Open in Penta": "Penta में खोलें",
+  "On-device analysis": "डिवाइस पर विश्लेषण",
+  "Cancel": "रद्द करें"
 }
