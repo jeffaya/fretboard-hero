@@ -215,7 +215,7 @@
     }
     return {direction:Math.min(1,authentic*.85+modal*.45+plagal*.55),authentic,tonics};
   }
-  function estimate(notes,bass=notes,frames=WINDOW_FRAMES,chords=[]){
+  function estimate(notes,bass=notes,frames=WINDOW_FRAMES,chords=[],essentia=null){
     const total=sum(notes),bassTotal=sum(bass);
     if(!total||notes.filter(x=>x/total>.035).length<4)return null;
     const normalized=notes.map(x=>x/total),bassNorm=bass.map(x=>bassTotal?x/bassTotal:0);
@@ -225,16 +225,20 @@
       const rotated=notes.map((_,i)=>profile[mod(i-root)]);
       const profileScore=correlation(normalized,rotated)+.26*bassNorm[root]+.08*bassNorm[mod(root+7)];
       const evidence=cadenceEvidence(chords,root,quality);
-      const score=profileScore+.60*evidence.direction+.08*Math.min(1,evidence.tonics/Math.max(1,chords.length)*3);
+      // KeyExtractor strength is a profile match, never a probability.
+      // Let the independent waveform estimate resolve close candidates.
+      const support=essentia&&essentia.root===root&&essentia.quality===quality?clamp(essentia.strength):0;
+      const score=.24*support+profileScore+.60*evidence.direction+.08*Math.min(1,evidence.tonics/Math.max(1,chords.length)*3);
       candidates.push({root,quality,score,profileScore,evidence});
     }
     candidates.sort((a,b)=>b.score-a.score);
     const [best,alternate]=candidates,margin=best.score-alternate.score;
     if(best.score<.36)return null;
+    const disagreement=essentia&&(essentia.root!==best.root||essentia.quality!==best.quality);
     // A frequency match alone cannot establish the tonic. In particular a
     // long dominant chord must never earn high reliability by its duration.
     const hasDirection=chords.length>=3&&best.evidence.direction>=.55;
-    const confirmed=hasDirection&&frames>=30&&best.profileScore>=.50&&margin>=.10&&(best.evidence.authentic>0||best.evidence.direction>=.85);
+    const confirmed=!disagreement&&hasDirection&&frames>=30&&best.profileScore>=.50&&margin>=.10&&(best.evidence.authentic>0||best.evidence.direction>=.85);
     const strength=clamp(best.profileScore),separation=clamp(margin/.20),coverage=clamp(frames/60);
     const direction=best.evidence.direction;
     const cap=confirmed?94:!hasDirection?69:79;
@@ -254,7 +258,7 @@
         return true;
       },
       get frames(){return recent.length},
-      estimate(){return recent.length>=MIN_FRAMES?estimate(notes,bass,recent.length,chordSequence(recent)):null}
+      estimate(essentia){return recent.length>=MIN_FRAMES?estimate(notes,bass,recent.length,chordSequence(recent),essentia):null}
     };
   }
   function relative({root,quality}){return {root:mod(root+(quality==='major'?9:3)),quality:quality==='major'?'minor':'major'}}

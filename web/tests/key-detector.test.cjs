@@ -143,3 +143,18 @@ test('librosa filters share energy across semitone boundaries without losing det
   }
  }
 });
+
+test('Essentia resolves close candidates and disagreement suppresses high reliability',()=>{
+ const session=detector.create();
+ for(const [intervals,count] of [[[2,5,9],20],[[7,11,14],20],[[0,4,7],20]]){
+  const sample=frame(0,intervals);
+  for(let i=0;i<count;i++)session.add(sample);
+ }
+ assert.equal(session.estimate().confidence,'high');
+ const conflict=session.estimate({root:7,quality:'major',strength:.8});
+ assert.equal(conflict.confidence,'uncertain');
+ assert.ok(conflict.reliability<=79);
+ const notes=[1,0,1,0,1,1,0,1,0,1,0,1];
+ assert.equal(detector.estimate(notes).root,0);
+ assert.equal(detector.estimate(notes,notes,60,[],{root:9,quality:'minor',strength:.8}).root,9);
+});
