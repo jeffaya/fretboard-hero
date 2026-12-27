@@ -449,16 +449,11 @@
   "Tools": "工具",
   "Key Finder": "调性识别",
   "Find the key of a song": "查找歌曲的调性",
-  "Play a song near your microphone.": "在麦克风附近播放歌曲。",
   "Tap to listen": "点击聆听",
-  "Analysis progress": "分析进度",
+  "Stop listening": "停止聆听",
+  "Reliability": "可靠度",
   "Waiting for microphone…": "正在等待麦克风…",
-  "Possible key": "可能的调性",
-  "High confidence": "高置信度",
-  "Possible key — try another section to confirm": "可能的调性 — 请尝试其他片段确认",
   "No clear key found. Play a louder or longer section and try again.": "未找到明确的调性。请播放更长或更响的片段后重试。",
-  "Play along with the detected scale.": "使用识别出的音阶演奏。",
   "Open in Penta": "在 Penta 中打开",
-  "On-device analysis": "设备本地分析",
   "Cancel": "取消"
 }

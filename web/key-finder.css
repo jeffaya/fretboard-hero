@@ -1,18 +1,122 @@
-#keyfinder { --ui-accent:var(--cyan); --ui-tint:#052c39; flex-direction:column; height:100dvh; overflow-y:auto; }
-.key-finder-content { width:min(100%,1050px); margin:0 auto; padding:24px max(16px,var(--sa-right)) 32px; display:grid; gap:20px; text-align:center; }
-.key-finder-listen { display:grid; justify-items:center; gap:16px; }
-.key-finder-listen p { margin:0; color:#b8c7df; }
-.key-finder-listen .key-listen { width:150px; height:150px; border-radius:50%; display:grid; place-content:center; gap:10px; background:radial-gradient(circle,#0c4050,#081827); border:2px solid var(--cyan); color:var(--cyan); box-shadow:0 0 32px #27d7ff35; font-weight:700; }
-.key-listen svg { width:44px; height:44px; margin:auto; }
-#keyProgress { width:min(100%,440px); accent-color:var(--cyan); height:10px; }
-#keyResult { padding:18px; border:1px solid #27d7ff45; border-radius:18px; background:#0b1524; }
-#keyResult[hidden],#keyProgress[hidden],#keyAlternate[hidden] { display:none; }
-#keyDetectedTitle { font:800 clamp(30px,5vw,56px)/1.1 var(--ui-font); margin:0; color:var(--cyan); }
-#keyConfidence { color:#b8c7df; margin:8px 0 16px; }
-.key-choices { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-body #app #keyfinder .key-choices button.active { border-color:var(--pink); color:var(--pink); background:#341737; }
-.key-board { display:flex; justify-content:center; margin:18px 0; height:clamp(170px,35vw,340px); }
+/* Key Finder uses the shared topbar, action buttons, theme and fretboard renderer. */
+.key-finder-screen {
+  --ui-accent:var(--cyan);
+  --ui-tint:#052c39;
+  flex-direction:column;
+  height:100dvh;
+  overflow-y:auto;
+}
+.key-finder-screen>.topbar { flex:0 0 auto; }
+.key-finder-screen .section-heading strong { text-transform:uppercase; }
+.key-finder-content {
+  width:min(100%,1050px);
+  margin:0 auto;
+  padding:0 var(--content-gutter-right) max(24px,var(--sa-bottom)) var(--content-gutter-left);
+  display:grid;
+  gap:12px;
+  text-align:center;
+}
+.key-finder-listen { display:grid; justify-items:center; gap:4px; }
+.key-listen-zone {
+  --key-level:0;
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  place-items:center;
+  width: min(100%,220px);
+  aspect-ratio:1;
+}
+.key-wave {
+  position:absolute;
+  z-index:-1;
+  width:144px;
+  height:144px;
+  border:1.5px solid var(--ui-accent);
+  border-radius:50%;
+  opacity:0;
+  pointer-events:none;
+}
+body #app .key-finder-screen button.key-listen {
+  --ui-radius:50%;
+  --ui-button-border:var(--ui-accent);
+  width:144px;
+  height:144px;
+  border:2px solid var(--ui-accent);
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:9px;
+  padding:14px;
+  background:radial-gradient(circle at 42% 25%,#124c60,var(--ui-tint) 42%,var(--ui-control-bg) 85%);
+  color:var(--ui-text);
+  box-shadow:0 0 calc(24px + var(--key-level)*20px) color-mix(in srgb,var(--ui-accent) 42%,transparent),inset 0 0 24px #27d7ff26;
+  font:800 16px/1.1 var(--ui-font);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.key-listen svg { width:38px; height:38px; color:var(--ui-accent); }
+.key-listen[aria-pressed="true"] { transform:scale(calc(1 + .055*var(--key-level))); transition:transform .12s,box-shadow .12s; }
+#keyStatus { color:var(--ui-muted); margin:0; max-width:32rem; }
+#keyResult { display:grid; justify-items:center; gap:12px; min-width:0; }
+#keyResult[hidden],#keyAlternate[hidden],#keyStatus[hidden] { display:none; }
+#keyDetectedTitle {
+  margin:0;
+  font:800 clamp(38px,6vw,56px)/1.05 var(--ui-font);
+  color:var(--ui-accent);
+  text-shadow:0 0 18px #27d7ff3a;
+  text-transform:uppercase;
+}
+.key-reliability {
+  --reliability-color:var(--feedback-close);
+  --reliability-fill:0%;
+  display:grid;
+  gap:8px;
+  width:min(100%,252px);
+  margin-bottom:4px;
+}
+.key-reliability[data-level="medium"] { --reliability-color:var(--ui-accent); }
+.key-reliability[data-level="high"] { --reliability-color:var(--feedback-good); }
+.key-reliability-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.key-reliability-head>span { color:var(--ui-muted); font:800 13px/1 var(--ui-font); letter-spacing:.12em; text-transform:uppercase; }
+body #app .key-reliability-value {
+  color:var(--reliability-color);
+  font:800 30px/.95 system-ui,sans-serif !important;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.045em;
+  text-shadow:0 0 15px color-mix(in srgb,var(--reliability-color) 45%,transparent);
+  transition:color .2s;
+}
+.key-reliability-meter {
+  height:12px;
+  background:#203044;
+  transform:skewX(-11deg);
+  border-radius:2px;
+  overflow:hidden;
+  direction:ltr;
+  /* Identical gaps on the track and its continuously filled value. */
+  mask-image:repeating-linear-gradient(to right,#000 0 calc(6.25% - 3px),transparent calc(6.25% - 3px) 6.25%);
+}
+.key-reliability-meter i {
+  display:block;
+  width:var(--reliability-fill);
+  height:100%;
+  background:linear-gradient(180deg,#ffffff38,transparent 48%),var(--reliability-color);
+  transition:width .25s ease-out,background .2s;
+}
+.key-choices { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--control-gap); width:min(100%,520px); }
+.key-choices button {
+  flex:1 1 105px;
+  min-height:var(--control-min-h);
+  padding:8px 12px;
+  font:800 16px/1.1 var(--ui-font);
+  text-transform:uppercase;
+}
+body #app #keyfinder .key-choices button.active { border-color:var(--ui-control-active); color:var(--ui-text); background:var(--ui-control-active-bg); box-shadow:0 0 12px #ff38c83a; }
+.key-board { display:flex; justify-content:center; width:100%; height:clamp(170px,35vw,340px); }
 .key-board svg { width:100%; height:100%; display:block; }
-@media (max-width:767px) and (orientation:portrait) { .key-board { height: min(72vh, 590px); } }
-@media (prefers-reduced-motion:no-preference) { .key-finder-listen:has(#keyProgress:not([hidden])) .key-listen { animation:key-pulse 1.8s infinite; } }
-@keyframes key-pulse { 50% { box-shadow:0 0 0 12px #27d7ff18,0 0 35px #27d7ff50; } }
+#keyOpenPenta { display:flex; align-items:center; justify-content:center; gap:8px; width:min(100%,520px); min-height:46px; padding:8px 16px; font:800 17px/1.1 var(--ui-font); text-transform:uppercase; }
+@media (max-width:767px) and (orientation:portrait) { .key-board { height:min(72vh,590px); } }
+@media (prefers-reduced-motion:reduce) {
+  .key-listen[aria-pressed="true"] { transform:none; }
+  .key-reliability-meter i,.key-reliability-value { transition:none; }
+}

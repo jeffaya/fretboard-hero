@@ -44,7 +44,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="/assets/instruments/guitar/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/instruments/guitar/apple-touch-icon-180.png">
   <link rel="stylesheet" href="/styles.css?v=10.49.13">
-  <link rel="stylesheet" href="/controls.css?v=10.68.0">
+  <link rel="stylesheet" href="/controls.css?v=10.68.1">
   <link rel="stylesheet" href="/fretboard.css?v=10.61.0">
   <link rel="stylesheet" href="/quiz.css?v=10.60.3">
   <link rel="stylesheet" href="/circle.css?v=10.65.3">
@@ -57,7 +57,7 @@
   <link rel="stylesheet" href="/locales.css?v=10.61.0">
   <script id="productStructuredData" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Guitar Fretboard Hero","url":"https://fretboard-hero.com/","description":"Guitar practice tools with a free demo in A: pentatonic positions, notes, triads and daily routine.","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","isAccessibleForFree":true,"inLanguage":"en"}</script>
   <link rel="stylesheet" href="/tuner.css?v=10.34.1">
-  <link rel="stylesheet" href="/key-finder.css?v=1">
+  <link rel="stylesheet" href="/key-finder.css?v=2">
 </head>
 <body data-loading="true" aria-busy="true">
   <div id="startupLoader" class="startup-loader" role="status" aria-label="Loading your instrument">
@@ -331,7 +331,7 @@
       
     </section>
 
-    <section id="keyfinder" class="screen" aria-label="Key Finder">
+    <section id="keyfinder" class="screen key-finder-screen" aria-label="Key Finder">
       <header class="topbar">
         <button class="icon-btn nav-back ui-back" data-go="home" aria-label="Back home"><span class="back-icon" aria-hidden="true">←</span></button>
         <div class="section-heading"><strong>Key Finder</strong><small class="screen-context">Find the key of a song</small></div>
@@ -339,26 +339,31 @@
       </header>
       <div class="key-finder-content">
         <div class="key-finder-listen">
-          <p>Play a song near your microphone.</p>
-          <button type="button" class="key-listen" id="keyListen">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
-            <span>Tap to listen</span>
-          </button>
-          <progress id="keyProgress" max="20000" value="0" aria-label="Analysis progress" hidden></progress>
-          <p id="keyStatus" role="status" aria-live="polite">Tap the microphone to start listening.</p>
+          <div class="key-listen-zone">
+            <span class="key-wave" aria-hidden="true"></span>
+            <span class="key-wave" aria-hidden="true"></span>
+            <span class="key-wave" aria-hidden="true"></span>
+            <button type="button" class="key-listen" id="keyListen" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
+              <span>Tap to listen</span>
+            </button>
+          </div>
+          <p id="keyStatus" role="status" aria-live="polite" hidden></p>
         </div>
         <section id="keyResult" aria-labelledby="keyDetectedTitle" hidden>
-          <h2 id="keyDetectedTitle" data-no-i18n></h2>
-          <p id="keyConfidence"></p>
+          <h2 id="keyDetectedTitle" aria-live="polite" data-no-i18n></h2>
+          <div id="keyReliability" class="key-reliability" role="meter" aria-label="Reliability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="key-reliability-head"><span>Reliability</span><strong id="keyReliabilityValue" class="key-reliability-value" data-no-i18n>0%</strong></div>
+            <div class="key-reliability-meter" aria-hidden="true"><i></i></div>
+          </div>
           <div class="key-choices" role="group" aria-label="Pentatonic">
             <button type="button" class="ui-secondary" id="keyPrimary" data-no-i18n></button>
             <button type="button" class="ui-secondary" id="keyRelative" data-no-i18n></button>
             <button type="button" class="ui-secondary" id="keyAlternate" data-no-i18n hidden></button>
           </div>
           <div class="key-board"><svg id="keyFretboard" role="img" aria-label="Pentatonic"></svg></div>
-          <button type="button" class="ui-primary" id="keyOpenPenta">Open in Penta</button>
+          <button type="button" class="ui-primary" id="keyOpenPenta"><span>Open in Penta</span><span class="back-icon" aria-hidden="true" data-no-i18n>→</span></button>
         </section>
-        <p>On-device analysis</p>
       </div>
     </section>
 
@@ -496,7 +501,7 @@
     </div>
   </div>
 
-  <script src="/bootstrap.js?v=10.66.0" defer></script>
+  <script src="/bootstrap.js?v=10.66.1" defer></script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 
 </body>

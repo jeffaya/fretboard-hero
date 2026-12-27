@@ -449,16 +449,11 @@
   "Tools": "Alat",
   "Key Finder": "Pendeteksi nada dasar",
   "Find the key of a song": "Temukan nada dasar lagu",
-  "Play a song near your microphone.": "Putar lagu di dekat mikrofon.",
   "Tap to listen": "Ketuk untuk mendengarkan",
-  "Analysis progress": "Progres analisis",
+  "Stop listening": "Berhenti mendengarkan",
+  "Reliability": "Keandalan",
   "Waiting for microphone…": "Menunggu mikrofon…",
-  "Possible key": "Kemungkinan nada dasar",
-  "High confidence": "Keyakinan tinggi",
-  "Possible key — try another section to confirm": "Kemungkinan nada dasar — coba bagian lain untuk memastikan",
   "No clear key found. Play a louder or longer section and try again.": "Nada dasar belum jelas. Putar bagian yang lebih panjang atau lebih keras dan coba lagi.",
-  "Play along with the detected scale.": "Mainkan dengan tangga nada yang terdeteksi.",
   "Open in Penta": "Buka di Penta",
-  "On-device analysis": "Analisis di perangkat",
   "Cancel": "Batal"
 }

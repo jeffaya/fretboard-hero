@@ -449,16 +449,11 @@
   "Tools": "Strumenti",
   "Key Finder": "Rileva tonalità",
   "Find the key of a song": "Trova la tonalità di un brano",
-  "Play a song near your microphone.": "Riproduci un brano vicino al microfono.",
   "Tap to listen": "Tocca per ascoltare",
-  "Analysis progress": "Avanzamento analisi",
+  "Stop listening": "Interrompi ascolto",
+  "Reliability": "Affidabilità",
   "Waiting for microphone…": "In attesa del microfono…",
-  "Possible key": "Tonalità possibile",
-  "High confidence": "Confidenza elevata",
-  "Possible key — try another section to confirm": "Tonalità possibile — prova un altro passaggio per confermare",
   "No clear key found. Play a louder or longer section and try again.": "Nessuna tonalità chiara. Riproduci un passaggio più lungo o più forte e riprova.",
-  "Play along with the detected scale.": "Suona con la scala rilevata.",
   "Open in Penta": "Apri in Penta",
-  "On-device analysis": "Analisi sul dispositivo",
   "Cancel": "Annulla"
 }

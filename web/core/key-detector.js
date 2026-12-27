@@ -6,6 +6,8 @@
   const minor=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
   const mod=n=>(n%12+12)%12;
   const sum=a=>a.reduce((s,n)=>s+n,0);
+  const MIN_FRAMES=12,WINDOW_FRAMES=120;
+  const clamp=value=>Math.max(0,Math.min(1,value));
   function chroma({spectrum,samples,sampleRate,fftSize}){
     if(!spectrum?.length||!samples?.length||!sampleRate||!fftSize)return null;
     let energy=0;for(const sample of samples)energy+=sample*sample;
@@ -44,7 +46,7 @@
     for(let i=0;i<12;i++){const x=a[i]-ma,y=b[i]-mb;ab+=x*y;aa+=x*x;bb+=y*y}
     return aa&&bb?ab/Math.sqrt(aa*bb):0;
   }
-  function estimate(notes,bass=notes){
+  function estimate(notes,bass=notes,frames=WINDOW_FRAMES){
     const total=sum(notes),bassTotal=sum(bass);
     if(!total||notes.filter(x=>x/total>.035).length<4)return null;
     const normalized=notes.map(x=>x/total),bassNorm=bass.map(x=>bassTotal?x/bassTotal:0);
@@ -58,13 +60,26 @@
     candidates.sort((a,b)=>b.score-a.score);
     const [best,alternate]=candidates,margin=best.score-alternate.score;
     if(best.score<.36)return null;
-    return {...best,alternate,confidence:best.score>=.72&&margin>=.08?'high':'uncertain'};
+    const confidence=best.score>=.72&&margin>=.08?'high':'uncertain';
+    // Heuristic evidence index (not a calibrated probability). Penalize
+    // ambiguity between keys and sparse audio even when correlation is high.
+    const strength=clamp(best.score),separation=clamp(margin/.16),coverage=clamp(frames/60);
+    const reliability=Math.min(confidence==='high'?100:79,Math.round(100*(.50*strength+.30*separation+.20*coverage)));
+    return {...best,alternate,confidence,reliability};
   }
   function create(){
     const notes=Array(12).fill(0),bass=Array(12).fill(0);
-    let frames=0;
-    return {add(frame){const c=chroma(frame);if(!c)return false;frames++;for(let i=0;i<12;i++){notes[i]+=c.notes[i];bass[i]+=c.bass[i]}return true},
-      get frames(){return frames},estimate(){return frames>=30?estimate(notes,bass):null}};
+    const recent=[];
+    return {
+      add(frame){
+        const c=chroma(frame);if(!c)return false;
+        recent.push(c);const expired=recent.length>WINDOW_FRAMES?recent.shift():null;
+        for(let i=0;i<12;i++){notes[i]=Math.max(0,notes[i]+c.notes[i]-(expired?.notes[i]||0));bass[i]=Math.max(0,bass[i]+c.bass[i]-(expired?.bass[i]||0))}
+        return true;
+      },
+      get frames(){return recent.length},
+      estimate(){return recent.length>=MIN_FRAMES?estimate(notes,bass,recent.length):null}
+    };
   }
   function relative({root,quality}){return {root:mod(root+(quality==='major'?9:3)),quality:quality==='major'?'minor':'major'}}
   const api={chroma,estimate,create,relative};
