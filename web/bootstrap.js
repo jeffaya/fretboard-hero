@@ -24,7 +24,7 @@
   const fail=err=>{document.body.setAttribute('aria-busy','false');console.error(err);document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;background:#05080b;color:#f8fbff;font-family:system-ui;padding:24px"><div><h1 style="color:#ff3ec9">CONFIGURATION ERROR</h1><p>${String(err.message||err)}</p><p>Check <code>site.config.json</code> and README.md.</p></div></main>`;};
   (async()=>{
     try{
-      await Promise.all([load('./core/i18n.js?v=10.65.0'),load('./core/product-wordmarks.js')]);
+      await Promise.all([load('./core/i18n.js?v=10.66.0'),load('./core/product-wordmarks.js')]);
       await FretboardI18n.initialize();
       const response=await fetch('/site.config.json',{cache:'no-store'});if(!response.ok)throw new Error(`site.config.json returned HTTP ${response.status}`);
       const config=await response.json();
