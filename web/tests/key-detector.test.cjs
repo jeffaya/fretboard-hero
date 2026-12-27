@@ -123,3 +123,23 @@ test('Detects low E bass below the former 55 Hz floor',()=>{
  assert.ok(chroma);
  assert.ok(chroma.bass[7]>.5);
 });
+
+test('librosa filters share energy across semitone boundaries without losing detuned peaks',()=>{
+ for(const cents of [-43,43]){
+  const base=110*2**(cents/1200);
+  const c=detector.chroma(frame(4,[0],{base}));
+  assert.ok(c);
+  const neighbour=mod(4+Math.sign(cents));
+  assert.ok(c.notes[4]>c.notes[neighbour]&&c.notes[neighbour]>.12);
+  for(let root=0;root<12;root++){
+   const session=detector.create();
+   for(const [intervals,count] of [[[0,3,7],10],[[5,8,12],8],[[7,11,14],25],[[0,3,7],15]]){
+    const sample=frame(root,intervals,{base});
+    for(let i=0;i<count;i++)session.add(sample);
+   }
+   const result=session.estimate();
+   assert.equal(result?.root,root,`root ${root} at ${cents} cents`);
+   assert.equal(result.quality,'minor');
+  }
+ }
+});
