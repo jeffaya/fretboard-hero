@@ -1,0 +1,109 @@
+name: Generate iOS App
+run-name: "Generate iOS App · ${{ inputs.instrument }} · ${{ inputs.target }} · version ${{ inputs.version_name }} · build ${{ inputs.build_number || github.run_number }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      instrument:
+        description: "Instrument (bass-4 = bass; all = all three applications)"
+        required: true
+        default: all
+        type: choice
+        options: [guitar, bass-4, ukulele, all]
+      target:
+        description: "Build target (device builds require signing before installation)"
+        required: true
+        default: simulator
+        type: choice
+        options: [simulator, device]
+      version_name:
+        description: "iOS marketing version"
+        type: string
+        required: true
+        default: '1.0.0'
+      build_number:
+        description: "iOS build number (blank = workflow run number)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: "Build ${{ matrix.instrument }} · ${{ inputs.target }} · Release"
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        instrument: ${{ fromJSON(inputs.instrument == 'all' && '["guitar","bass-4","ukulele"]' || format('["{0}"]', inputs.instrument)) }}
+    env:
+      INSTRUMENT: ${{ matrix.instrument }}
+      TARGET: ${{ inputs.target }}
+      VERSION: ${{ inputs.version_name }}
+      BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Check version and Xcode
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::Use a version like 1.0.0"; exit 1; }
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Use a positive integer build number"; exit 1; }
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install Capacitor dependencies
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare Store assets and sync Capacitor iOS
+        shell: pwsh
+        run: ./scripts/prepare-ios.ps1 -Instrument $env:INSTRUMENT -Profile Store
+
+      - name: Compile iPhone and iPad app
+        shell: bash
+        run: |
+          case "$TARGET" in
+            simulator) platform='iOS Simulator'; sdk=iphonesimulator ;;
+            device) platform=iOS; sdk=iphoneos ;;
+            *) exit 1 ;;
+          esac
+          xcodebuild build -project app/ios/App/App.xcodeproj -scheme App \
+            -configuration Release -destination "generic/platform=$platform" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO
+          echo "APP_PATH=$RUNNER_TEMP/DerivedData/Build/Products/Release-$sdk/App.app" >> "$GITHUB_ENV"
+
+      - name: Verify bundle identity and Store access
+        shell: bash
+        run: |
+          export BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw "$APP_PATH/Info.plist")"
+          test -x "$APP_PATH/App"
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const { APP_PATH, BUNDLE_ID, INSTRUMENT } = process.env;
+          const config = require(APP_PATH + '/public/site.config.json');
+          assert.equal(BUNDLE_ID, require('./app/instruments.json')[INSTRUMENT].appId);
+          assert.equal(config.appId, BUNDLE_ID);
+          assert.equal(config.instrument, INSTRUMENT);
+          assert.equal(config.accessProfile, 'Store');
+          assert.equal(config.nativeBilling, true);
+          assert.equal(config.unlocked, false);
+          NODE
+
+      - name: Package unsigned app with executable permissions
+        run: tar -czf "fretboard-hero-$INSTRUMENT-$TARGET-$VERSION-$BUILD_NUMBER.tar.gz" -C "$(dirname "$APP_PATH")" App.app
+
+      - name: Upload compiled iOS app
+        uses: actions/upload-artifact@v7
+        with:
+          name: fretboard-hero-ios-${{ matrix.instrument }}-${{ inputs.target }}-${{ inputs.version_name }}-${{ env.BUILD_NUMBER }}
+          path: fretboard-hero-*.tar.gz
+          if-no-files-found: error
