@@ -26,10 +26,7 @@ fretboard dimensions, missing drawing content or broken interactions.
 | `iphone-webkit` | WebKit / macOS | iPhone 13 emulation |
 | `ipad-webkit` | WebKit / macOS | iPad Pro 11 emulation |
 
-The iPhone project runs in two Playwright shards on separate macOS runners.
-Each shard uses one worker so high-density WebKit views have their own runner
-resources. To reproduce either check, append `--shard=1/2 --workers=1` or
-`--shard=2/2 --workers=1` to the iPhone test command.
+The full iPhone project runs on one macOS runner with one Playwright worker.
 
 Quiz journeys resize portrait/landscape during play. Browser billing runs on the
 Android and iPhone profiles with the corresponding PlayBilling/StoreBilling test
@@ -54,7 +51,7 @@ From `tests/browser`:
 npm ci
 npx playwright install --with-deps
 npm test
-npm test -- --project=iphone-webkit
+npm test -- --project=iphone-webkit --workers=1
 ```
 
 Use Node 22 or later. Each test gets a fresh browser context; retries are disabled
@@ -63,7 +60,7 @@ to turn an interaction failure green. Fix a test when its expectation is wrong;
 fix the application when a real user cannot complete the intended action.
 
 On GitHub, inspect the failing `Browser / ...` check. Reports use the check's
-profile or shard name, for example `browser-report-iphone-webkit-2-of-2`.
+profile name, for example `browser-report-iphone-webkit`.
 Each artifact contains an HTML report and guide/Privacy preview screenshots for 14 days, plus Playwright
 traces and failure screenshots when a test fails. Open a downloaded
 trace with `npx playwright show-trace path/to/trace.zip` from `tests/browser`.
