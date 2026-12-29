@@ -4,9 +4,12 @@ const instruments = {guitar:{triads:'triads',caged:'caged'}, 'bass-4':{arpeggios
 async function loaded(page){await expect(page.locator('body')).toHaveAttribute('aria-busy','false');await expect(page.locator('#startupLoader')).toBeHidden()}
 async function closeButton(page,panel){
  const button=page.locator(`${panel} .ui-modal-close`);await expect(button).toBeVisible();
- // Measure once the entrance animation has settled and the control can be tapped.
+ // Read both rectangles in one frame, even if the panel is still sliding into place.
  await button.click({trial:true});
- const bounds=await button.boundingBox(),container=await page.locator(panel).boundingBox();
+ const {bounds,container}=await button.evaluate((node,selector)=>({
+   bounds:node.getBoundingClientRect().toJSON(),
+   container:node.closest(selector).getBoundingClientRect().toJSON()
+ }),panel);
  // Firefox can report 43.999984px for a 44px control; compare at CSS hundredth precision.
  expect(Math.round(bounds.width*100)/100).toBeGreaterThanOrEqual(44);expect(Math.round(bounds.height*100)/100).toBeGreaterThanOrEqual(44);
  expect(container.x+container.width-bounds.x-bounds.width).toBeLessThan(12);expect(bounds.y-container.y).toBeLessThan(12);

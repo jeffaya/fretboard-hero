@@ -203,24 +203,22 @@ jobs:
             node tests/browser/android-device-microphone.cjs
   browser:
     if: github.event_name != 'workflow_dispatch'
-    name: Browser / ${{ matrix.label }}
+    name: Browser / ${{ matrix.project }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.shard && 20 || 15 }}
+    timeout-minutes: ${{ matrix.project == 'iphone-webkit' && 35 || 15 }}
     strategy:
       fail-fast: false
       matrix:
         # The desktop Chromium job runs on both events. PRs add the other profiles.
         project: [desktop-chromium]
-        label: [desktop-chromium]
         engine: [chromium]
         os: [ubuntu-latest]
         include: >-
           ${{ fromJSON(github.event_name == 'pull_request' && '[
-            {"project":"desktop-firefox","label":"desktop-firefox","engine":"firefox","os":"ubuntu-latest"},
-            {"project":"android-chromium","label":"android-chromium","engine":"chromium","os":"ubuntu-latest"},
-            {"project":"iphone-webkit","label":"iphone-webkit-1-of-2","engine":"webkit","os":"macos-latest","shard":"1/2"},
-            {"project":"iphone-webkit","label":"iphone-webkit-2-of-2","engine":"webkit","os":"macos-latest","shard":"2/2"},
-            {"project":"ipad-webkit","label":"ipad-webkit","engine":"webkit","os":"macos-latest"}
+            {"project":"desktop-firefox","engine":"firefox","os":"ubuntu-latest"},
+            {"project":"android-chromium","engine":"chromium","os":"ubuntu-latest"},
+            {"project":"iphone-webkit","engine":"webkit","os":"macos-latest"},
+            {"project":"ipad-webkit","engine":"webkit","os":"macos-latest"}
           ]' || '[]') }}
     defaults:
       run:
@@ -263,11 +261,11 @@ jobs:
           esac
       - name: Generate Music Theory library
         run: node ../../scripts/build-seo.mjs --editorial
-      - run: npm test -- --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0} --workers=1', matrix.shard) || '' }}
+      - run: npm test -- --project=${{ matrix.project }} ${{ matrix.project == 'iphone-webkit' && '--workers=1' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: browser-report-${{ matrix.label }}
+          name: browser-report-${{ matrix.project }}
           path: |
             tests/browser/playwright-report/
             tests/browser/test-results/
